@@ -1,5 +1,5 @@
 // src/components/LandingInfoSections.jsx
-import React, { useMemo } from 'react';
+import React, { useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   GraduationCap, MapPin, ArrowRight, ShieldCheck, Video, FileCheck,
@@ -9,12 +9,19 @@ import { CollegeLogo } from './CollegeLogo';
 
 // --- INSTAGRAM SETTINGS (Edit these anytime) ---
 const INSTAGRAM_HANDLE = '@dna_girlsflagfootball';
-const INSTAGRAM_PROFILE_URL = 'https://www.instagram.com/dna_girlsflagfootball/';
-const INSTAGRAM_EMBED_URL = 'https://www.instagram.com/dna_girlsflagfootball/embed';
+const INSTAGRAM_PROFILE_URL = 'httconst BEHOLD_FEED_ID = 'hqxM0A49SqJJfyX5S1Vv';ps://www.instagram.com/dna_girlsflagfootball/';
+
 
 export const LandingInfoSections = ({ colleges = [] }) => {
   const navigate = useNavigate();
-
+useEffect(() => {
+    if (window.__bhldScript) return;
+    window.__bhldScript = true;
+    const s = document.createElement('script');
+    s.type = 'module';
+    s.src = 'https://w.behold.so/widget.js';
+    document.head.append(s);
+  }, []);
   // Pull the 6 most recently added college programs
   const newestColleges = useMemo(() => {
     return [...colleges]
@@ -219,17 +226,9 @@ export const LandingInfoSections = ({ colleges = [] }) => {
           </a>
         </div>
 
-        {INSTAGRAM_EMBED_URL ? (
-          <div className="w-full overflow-hidden rounded-xl bg-white border border-slate-200">
-            <iframe
-              src={INSTAGRAM_EMBED_URL}
-              title="DNA Flag Instagram Feed"
-              className="w-full h-[460px] border-0"
-              scrolling="no"
-              allowTransparency="true"
-            />
-          </div>
-        ) : (
+        <div className="w-full overflow-hidden rounded-xl bg-white border border-slate-200 p-3 sm:p-4">
+          <behold-widget feed-id={BEHOLD_FEED_ID}></behold-widget>
+        </div>: (
           <div className="bg-white border border-dashed border-slate-300 rounded-xl p-8 text-center space-y-3">
             <p className="text-sm font-semibold text-slate-800">
               Live Instagram Feed Ready to Connect
