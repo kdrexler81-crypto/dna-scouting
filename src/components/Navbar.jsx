@@ -77,27 +77,29 @@ export const Navbar = ({
             ))}
           </nav>
 
-          {/* Right: Footer-Matched Gradient CTA + Translucent Menu Button */}
+          {/* Right: Dashboard (when signed in) + Brand Gradient Menu Button */}
           <div className="flex items-center gap-3">
-            {authRole ? (
+            {authRole && (
               <button
                 type="button"
                 onClick={() => goTo(dashboardRoute)}
-                className="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white hover:opacity-95 transition-opacity shadow-xs"
-                style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+                className="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold uppercase tracking-wider transition-colors border border-slate-800"
               >
                 <LayoutDashboard size={15} /> Dashboard
               </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setMenuOpen(true)}
-                className="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white hover:opacity-95 transition-opacity shadow-xs"
-                style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
-              >
-                <Lock size={14} /> Portal Login
-              </button>
             )}
+
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              className="px-5 py-2.5 rounded-xl text-white hover:opacity-95 transition-opacity flex items-center gap-2 shadow-xs"
+              style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+              aria-label="Open navigation menu"
+            >
+              <span className="text-xs font-extrabold uppercase tracking-wider">Menu</span>
+              <Menu size={18} className="text-white" />
+            </button>
+          </div>
 
             <button
               type="button"
