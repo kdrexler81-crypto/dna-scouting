@@ -33,8 +33,8 @@ export const Navbar = ({
 
   return (
     <>
-      {/* Brand Blue Sticky Top Banner */}
-      <header className="sticky top-0 z-40 bg-[#1c7ed6] text-white shadow-md border-b border-white/15 print:hidden">
+      {/* Semi-Translucent Dark Navy Blue Sticky Top Banner */}
+      <header className="sticky top-0 z-40 bg-[#0f2b5b]/85 backdrop-blur-md text-white shadow-md border-b border-white/15 print:hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-24 sm:h-32 flex items-center justify-between gap-6">
           {/* Left: Enlarged Brand Logo + Wordmark */}
           <button
@@ -189,7 +189,7 @@ export const Navbar = ({
                   <button
                     type="button"
                     onClick={() => goTo(dashboardRoute)}
-                    className="w-full py-3 px-4 rounded-xl bg-[#1c7ed6] hover:bg-[#1971c2] text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+                    className="w-full py-3 px-4 rounded-xl bg-[#0f2b5b] hover:bg-[#1c7ed6] text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
                   >
                     <LayoutDashboard size={15} /> Go to Dashboard
                   </button>
@@ -206,7 +206,7 @@ export const Navbar = ({
                   <button
                     type="button"
                     onClick={() => triggerLogin('athlete_login')}
-                    className="w-full py-2.5 px-4 rounded-xl bg-[#1c7ed6] hover:bg-[#1971c2] text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+                    className="w-full py-2.5 px-4 rounded-xl bg-[#0f2b5b] hover:bg-[#1c7ed6] text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
                   >
                     <Trophy size={14} /> Athlete Login
                   </button>
@@ -239,4 +239,4 @@ export const Navbar = ({
       )}
     </>
   );
-<header className="sticky top-0 z-40 bg-[#0f2b5b]/85 backdrop-blur-md text-white shadow-md border-b border-white/15 print:hidden"></header>
+};
