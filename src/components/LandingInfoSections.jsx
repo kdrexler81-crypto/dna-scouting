@@ -9,7 +9,8 @@ import { CollegeLogo } from './CollegeLogo';
 
 // --- INSTAGRAM SETTINGS (Edit these anytime) ---
 const INSTAGRAM_HANDLE = '@dna_girlsflagfootball';
-const INSTAGRAM_PROFILE_URL = 'httconst BEHOLD_FEED_ID = 'hqxM0A49SqJJfyX5S1Vv';ps://www.instagram.com/dna_girlsflagfootball/';
+const INSTAGRAM_PROFILE_URL = 'https://www.instagram.com/dna_girlsflagfootball/';
+const BEHOLD_FEED_ID = 'hqxM0A49SqJJfyX5S1Vv';
 
 
 export const LandingInfoSections = ({ colleges = [] }) => {
