@@ -354,6 +354,7 @@ export default function App() {
           <Route path="/roster" element={<RosterPage onSelect={handlePlayerSelect} onBack={() => navigate('/')} />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/player/:id" element={<ProfilePage onBack={() => navigate(-1)} />} />
+          <Route path="/profile/:id" element={<ProfilePage onBack={() => navigate(-1)} />} />
           <Route path="/admin" element={authRole === 'admin' ? <AdminPanel onLogout={handleLogout} onBack={() => navigate('/')} /> : <Navigate to="/" replace />} />
           <Route path="/scout" element={(authRole === 'recruiter' || authRole === 'scout') ? <RecruiterPortal onSelect={handlePlayerSelect} onLogout={handleLogout} onBack={() => navigate('/')} /> : <Navigate to="/" replace />} />
           <Route path="/parent" element={authRole === 'parent' ? <FamilyDashboard viewMode="parent" onLogout={handleLogout} /> : <Navigate to="/" replace />} />
