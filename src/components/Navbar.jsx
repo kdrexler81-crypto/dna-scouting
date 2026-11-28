@@ -83,7 +83,7 @@ export const Navbar = ({
               <button
                 type="button"
                 onClick={() => goTo(dashboardRoute)}
-                className="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-[#1c7ed6] bg-white hover:bg-blue-50 transition-colors shadow-xs"
+                className="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-[#0f2b5b] bg-white hover:bg-blue-50 transition-colors shadow-xs"
               >
                 <LayoutDashboard size={15} /> Dashboard
               </button>
@@ -91,7 +91,7 @@ export const Navbar = ({
               <button
                 type="button"
                 onClick={() => setMenuOpen(true)}
-                className="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-[#1c7ed6] bg-white hover:bg-blue-50 transition-colors shadow-xs"
+                className="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-[#0f2b5b] bg-white hover:bg-blue-50 transition-colors shadow-xs"
               >
                 <Lock size={14} /> Portal Login
               </button>
@@ -239,4 +239,4 @@ export const Navbar = ({
       )}
     </>
   );
-};
+<header className="sticky top-0 z-40 bg-[#0f2b5b]/85 backdrop-blur-md text-white shadow-md border-b border-white/15 print:hidden"></header>
