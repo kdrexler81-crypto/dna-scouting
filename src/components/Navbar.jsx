@@ -33,7 +33,7 @@ export const Navbar = ({
 
   return (
     <>
-      {/* Exact Footer-Matched Top Banner (bg-slate-950 + Pink Accent + Brand Gradient CTA) */}
+      {/* Exact Footer-Matched Top Banner (bg-slate-950 + Pink Accent + Brand Gradient Menu) */}
       <header className="sticky top-0 z-40 bg-slate-950 text-slate-300 shadow-md border-b border-slate-800 print:hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-24 sm:h-32 flex items-center justify-between gap-6">
           {/* Left: Enlarged Brand Logo + Footer-Matched Wordmark */}
@@ -97,17 +97,6 @@ export const Navbar = ({
               aria-label="Open navigation menu"
             >
               <span className="text-xs font-extrabold uppercase tracking-wider">Menu</span>
-              <Menu size={18} className="text-white" />
-            </button>
-          </div>
-
-            <button
-              type="button"
-              onClick={() => setMenuOpen(true)}
-              className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center gap-2 border border-slate-800"
-              aria-label="Open navigation menu"
-            >
-              <span className="text-xs font-bold uppercase tracking-wider">Menu</span>
               <Menu size={18} className="text-white" />
             </button>
           </div>
