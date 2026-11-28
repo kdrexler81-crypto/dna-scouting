@@ -97,7 +97,7 @@ export const PublicHub = ({ onSelect }) => {
       <HeroSlideshow onScrollToLeaderboard={scrollToLeaderboard} />
 
       {/* 2. FEATURED ATHLETE SPOTLIGHT */}
-      <FeaturedAthleteBanner players={players} />
+      <FeaturedAthleteBanner players={players} onSelect={onSelect} />
 
       {/* 3. MAIN CONTENT: LEADERBOARD (LEFT) & LIVE NEWS WIRE (RIGHT) */}
       <div ref={leaderboardRef} className="max-w-[1600px] mx-auto px-4 sm:px-6 py-12 sm:py-16 scroll-mt-28">
