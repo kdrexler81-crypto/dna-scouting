@@ -33,10 +33,10 @@ export const Navbar = ({
 
   return (
     <>
-      {/* Semi-Translucent Dark Navy Blue Sticky Top Banner */}
-      <header className="sticky top-0 z-40 bg-slate-950 text-white shadow-md border-b border-slate-800 print:hidden">
+      {/* Exact Footer-Matched Top Banner (bg-slate-950 + Pink Accent + Brand Gradient CTA) */}
+      <header className="sticky top-0 z-40 bg-slate-950 text-slate-300 shadow-md border-b border-slate-800 print:hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-24 sm:h-32 flex items-center justify-between gap-6">
-          {/* Left: Enlarged Brand Logo + Wordmark */}
+          {/* Left: Enlarged Brand Logo + Footer-Matched Wordmark */}
           <button
             type="button"
             onClick={() => goTo('/')}
@@ -49,10 +49,10 @@ export const Navbar = ({
               onError={(e) => { e.target.style.display = 'none'; }}
             />
             <div>
-              <span className="block text-2xl sm:text-4xl font-extrabold tracking-tight text-white leading-none">
-                DNA Flag Ratings
+              <span className="block text-2xl sm:text-4xl font-extrabold uppercase tracking-wider text-white leading-none font-display">
+                DNA Flag <span className="text-[#d6336c]">Ratings</span>
               </span>
-              <span className="hidden sm:block text-xs font-semibold tracking-[0.16em] uppercase text-blue-100 mt-1.5">
+              <span className="hidden sm:block text-xs font-semibold tracking-[0.16em] uppercase text-slate-400 mt-1.5">
                 Verified Girls&apos; Flag Recruiting
               </span>
             </div>
@@ -70,20 +70,21 @@ export const Navbar = ({
                 key={item.path}
                 type="button"
                 onClick={() => goTo(item.path)}
-                className="text-sm font-semibold text-white/90 hover:text-white transition-colors"
+                className="text-sm font-semibold text-slate-300 hover:text-white transition-colors"
               >
                 {item.label}
               </button>
             ))}
           </nav>
 
-          {/* Right: Crisp White CTA + Menu Button */}
+          {/* Right: Footer-Matched Gradient CTA + Translucent Menu Button */}
           <div className="flex items-center gap-3">
             {authRole ? (
               <button
                 type="button"
                 onClick={() => goTo(dashboardRoute)}
-                className="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-slate-900 bg-white hover:bg-blue-50 transition-colors shadow-xs"
+                className="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white hover:opacity-95 transition-opacity shadow-xs"
+                style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
               >
                 <LayoutDashboard size={15} /> Dashboard
               </button>
@@ -91,7 +92,8 @@ export const Navbar = ({
               <button
                 type="button"
                 onClick={() => setMenuOpen(true)}
-                className="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-slate-900 bg-white hover:bg-blue-50 transition-colors shadow-xs"
+                className="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white hover:opacity-95 transition-opacity shadow-xs"
+                style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
               >
                 <Lock size={14} /> Portal Login
               </button>
@@ -100,7 +102,7 @@ export const Navbar = ({
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
-              className="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white transition-colors flex items-center gap-2 border border-white/20"
+              className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center gap-2 border border-slate-800"
               aria-label="Open navigation menu"
             >
               <span className="text-xs font-bold uppercase tracking-wider">Menu</span>
@@ -114,7 +116,7 @@ export const Navbar = ({
       {menuOpen && (
         <div className="fixed inset-0 z-50 flex justify-end animate-in fade-in">
           <div
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
             onClick={() => setMenuOpen(false)}
           />
 
@@ -189,7 +191,8 @@ export const Navbar = ({
                   <button
                     type="button"
                     onClick={() => goTo(dashboardRoute)}
-                    className="w-full py-3 px-4 rounded-xl bg-[#0f2b5b] hover:bg-[#1c7ed6] text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+                    className="w-full py-3 px-4 rounded-xl text-white text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 hover:opacity-95 transition-opacity"
+                    style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
                   >
                     <LayoutDashboard size={15} /> Go to Dashboard
                   </button>
@@ -206,7 +209,8 @@ export const Navbar = ({
                   <button
                     type="button"
                     onClick={() => triggerLogin('athlete_login')}
-                    className="w-full py-2.5 px-4 rounded-xl bg-[#0f2b5b] hover:bg-[#1c7ed6] text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+                    className="w-full py-2.5 px-4 rounded-xl text-white text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 hover:opacity-95 transition-opacity"
+                    style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
                   >
                     <Trophy size={14} /> Athlete Login
                   </button>
