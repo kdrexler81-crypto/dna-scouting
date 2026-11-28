@@ -29,7 +29,7 @@ export const AboutPage = () => {
         <div className="absolute -right-40 -top-40 w-[500px] h-[500px] bg-[#1c7ed6] rounded-full blur-[140px] opacity-20 pointer-events-none"></div>
         <div className="absolute -left-40 -bottom-40 w-[500px] h-[500px] bg-[#d6336c] rounded-full blur-[140px] opacity-20 pointer-events-none"></div>
         
-        <div className="max-w-7xl mx-auto px-4 relative z-10 text-center">
+        <div className="max-w-[1600px] mx-auto px-4 relative z-10 text-center">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500/15 border border-emerald-400/30 mb-6 backdrop-blur-md">
             <Shield size={15} className="text-emerald-400" />
             <span className="text-[11px] font-bold uppercase tracking-widest text-emerald-300">
@@ -92,7 +92,7 @@ export const AboutPage = () => {
       {/* ===================================================================== */}
       {/* THE 5-STEP PARENT & ATHLETE WALKTHROUGH                               */}
       {/* ===================================================================== */}
-      <div className="max-w-7xl mx-auto px-4 py-20 space-y-28">
+      <div className="max-w-[1600px] mx-auto px-4 py-20 space-y-28">
 
         {/* ------------------------------------------------------------------- */}
         {/* STEP 1: CLAIMING & PROTECTING HER PROFILE                           */}
@@ -590,7 +590,7 @@ export const AboutPage = () => {
       {/* SECONDARY SECTION: FOR COLLEGE SCOUTS & RECRUITERS (.EDU PORTAL)      */}
       {/* ===================================================================== */}
       <div id="college-scouts" className="bg-white border-t border-slate-200 py-20 scroll-mt-16">
-        <div className="max-w-7xl mx-auto px-4">
+        <div className="max-w-[1600px] mx-auto px-4">
           <div className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 rounded-3xl p-8 md:p-10 text-white shadow-xl border border-blue-500/30 mb-12">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div>

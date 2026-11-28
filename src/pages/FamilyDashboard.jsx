@@ -520,7 +520,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
   const pendingOutbound = parentMessages.filter(m => m.status === 'draft' && m.senderRole === 'athlete');
 
   return (
-    <div className="max-w-7xl mx-auto p-4 py-8 animate-in fade-in">
+    <div className="max-w-[1600px] mx-auto p-4 py-8 animate-in fade-in">
       
       {/* GLOBAL HEADER */}
       <div className={`rounded-3xl p-8 shadow-xl flex flex-col md:flex-row justify-between items-center gap-6 mb-8 border transition-colors ${viewMode === 'parent' ? 'bg-slate-900 border-slate-800 border-t-4 border-t-[#059669]' : 'bg-white border-slate-100 border-t-4 border-t-[#8b5cf6]'}`}>

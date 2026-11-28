@@ -264,7 +264,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
 
   return (
     <DndContext onDragEnd={async (e) => { if (e.over) handleMoveToBoard(String(e.active.id), e.over.id); }}>
-      <div className="max-w-7xl mx-auto p-4 py-8 animate-in fade-in relative">
+      <div className="max-w-[1600px] mx-auto p-4 py-8 animate-in fade-in relative">
         <div className="bg-slate-900 rounded-3xl p-8 shadow-xl flex flex-col md:flex-row justify-between items-center gap-6 mb-10 border border-slate-800" style={{ borderTop: '4px solid #1c7ed6' }}>
           <div className="flex items-center gap-5">
             <div className="p-4 bg-white/10 rounded-2xl"><Building size={28} className="text-white" /></div>

@@ -100,7 +100,7 @@ export const PublicHub = ({ onSelect }) => {
       <FeaturedAthleteBanner players={players} />
 
       {/* 3. MAIN CONTENT: LEADERBOARD (LEFT) & LIVE NEWS WIRE (RIGHT) */}
-      <div ref={leaderboardRef} className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16 scroll-mt-28">
+      <div ref={leaderboardRef} className="max-w-[1600px] mx-auto px-4 sm:px-6 py-12 sm:py-16 scroll-mt-28">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
           {/* LEFT COLUMN: FULL NATIONAL LEADERBOARD */}

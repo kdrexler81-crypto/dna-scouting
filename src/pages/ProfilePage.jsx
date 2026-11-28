@@ -727,7 +727,7 @@ export const ProfilePage = ({ onBack }) => {
     <div className="min-h-screen bg-white text-slate-900 pb-24 animate-in fade-in">
       {/* 1. PUBLIC HEADER */}
       <div className="bg-slate-50 border-b border-slate-200 pt-8 pb-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
             <button
               onClick={() => (onBack ? onBack() : navigate(-1))}
@@ -920,7 +920,7 @@ export const ProfilePage = ({ onBack }) => {
       </div>
 
       {/* 2. PROTECTED METRICS & RECRUITING DATA SECTION */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 -mt-10 relative z-10">
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 -mt-10 relative z-10">
         {isLocked && (
           <div className="absolute inset-0 z-30 flex flex-col items-center justify-start pt-16 sm:pt-28 bg-white/60 backdrop-blur-[5px] rounded-2xl">
             <div className="bg-white p-8 rounded-2xl text-center max-w-md border border-slate-200 shadow-xl mx-4 sticky top-32">

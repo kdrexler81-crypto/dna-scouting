@@ -100,7 +100,7 @@ export const CollegeDirectory = ({ onBack }) => {
     <div className="min-h-screen bg-white text-slate-900 pb-24 animate-in fade-in">
       {/* HEADER */}
       <div className="bg-slate-50 border-b border-slate-200 pt-8 pb-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
             <button
               onClick={() => (onBack ? onBack() : navigate('/'))}
@@ -146,7 +146,7 @@ export const CollegeDirectory = ({ onBack }) => {
       </div>
 
       {/* FILTER BAR */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 -mt-8 relative z-10">
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 -mt-8 relative z-10">
         <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm mb-8">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
             {/* Search */}

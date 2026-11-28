@@ -31,7 +31,7 @@ useEffect(() => {
   }, [colleges]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-24 py-16">
+    <div className="max-w-[1600px] mx-auto px-4 sm:px-6 space-y-24 py-16">
       {/* 1. RECENTLY ADDED COLLEGE PROGRAMS */}
       <section className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">

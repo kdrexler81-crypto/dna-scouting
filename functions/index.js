@@ -580,3 +580,48 @@ If a field cannot be verified from official sources, leave it as an empty string
     }
   }
 );
+// --- 9. BATCH AUTO-FIND COLLEGE DOMAINS & LOGOS ---
+exports.batchFindCollegeDomains = onCall(
+  { cors: true, secrets: [geminiApiKey], timeoutSeconds: 120 },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Admin login required.");
+    }
+
+    const schools = Array.isArray(request.data?.schools) ? request.data.schools : [];
+    if (schools.length === 0) {
+      return { success: true, domains: {} };
+    }
+
+    const ai = new GoogleGenAI({ apiKey: geminiApiKey.value() });
+
+    const schoolListText = schools
+      .map((s) => `${s.id} | ${s.name}${s.state ? ` (${s.state})` : ""}`)
+      .join("\n");
+
+    const prompt = `For each US college or university below (formatted as "ID | School Name (State)"), return its official primary domain name (for example "keiseruniversity.edu", "montclair.edu", "fiu.edu").
+Return ONLY a valid JSON object mapping each ID to its bare domain string (no https://, no www., no paths). If you are unsure of a school's domain, map it to an empty string "".
+No markdown, no backticks, no extra text.
+
+${schoolListText}`;
+
+    try {
+      const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: prompt,
+      });
+
+      const rawText = (response.text || "").trim();
+      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) {
+        throw new Error("Could not parse domain map from Gemini response.");
+      }
+
+      const domains = JSON.parse(jsonMatch[0]);
+      return { success: true, domains };
+    } catch (err) {
+      logger.error("batchFindCollegeDomains error:", err);
+      throw new HttpsError("internal", err.message || "Batch domain lookup failed.");
+    }
+  }
+);

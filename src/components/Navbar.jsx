@@ -35,7 +35,7 @@ export const Navbar = ({
     <>
       {/* Exact Footer-Matched Top Banner (bg-slate-950 + Pink Accent + Brand Gradient Menu) */}
       <header className="sticky top-0 z-40 bg-slate-950 text-slate-300 shadow-md border-b border-slate-800 print:hidden">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-20 sm:h-32 flex items-center justify-between gap-2 sm:gap-6">
+        <div className="max-w-[1600px] mx-auto px-3 sm:px-6 h-20 sm:h-32 flex items-center justify-between gap-2 sm:gap-6">
        {/* Left: Responsive Brand Logo + Wordmark */}
        <button
          type="button"

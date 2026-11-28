@@ -14,7 +14,7 @@ export const RosterPage = ({ onSelect, onBack }) => {
   const teams = [...new Set(rosteredPlayers.map(p => p.dnaTeam))].sort();
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8 animate-in slide-in-from-bottom-8">
+    <div className="max-w-[1600px] mx-auto px-4 py-8 animate-in slide-in-from-bottom-8">
        <div className="flex justify-between items-center mb-8 print:hidden">
           <button onClick={onBack} className="font-semibold flex items-center gap-1.5 uppercase tracking-wider text-sm text-slate-500 hover:text-slate-800 transition-colors"><ChevronLeft size={18} /> Back to Hub</button>
           <button onClick={() => window.print()} className="font-semibold flex items-center gap-2 bg-slate-900 text-white px-5 py-2.5 rounded-full text-sm uppercase tracking-wider shadow-md hover:bg-slate-800 hover:-translate-y-0.5 transition-all"><FileText size={16}/> Print QR Brochures</button>

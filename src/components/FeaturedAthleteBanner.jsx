@@ -13,7 +13,7 @@ export const FeaturedAthleteBanner = ({ players = [] }) => {
   if (!featured) return null;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-14 pb-4 animate-in fade-in">
+    <div className="max-w-[1600px] mx-auto px-4 sm:px-6 pt-14 pb-4 animate-in fade-in">
       {/* Section Header */}
       <div className="mb-5">
         <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#1c7ed6] flex items-center gap-1.5">

@@ -44,7 +44,7 @@ export const Footer = () => {
   return (
     <>
       <footer className="bg-slate-950 text-slate-300 border-t border-slate-800 mt-16">
-        <div className="max-w-6xl mx-auto px-4 py-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
+        <div className="max-w-[1600px] mx-auto px-4 py-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
           {/* Column 1: Brand */}
           <div className="space-y-3">
             <h3 className="text-2xl font-extrabold uppercase tracking-wider text-white font-display">
@@ -160,7 +160,7 @@ export const Footer = () => {
 
         {/* Bottom Copyright Bar */}
         <div className="border-t border-slate-800/80 py-5 px-4">
-          <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-semibold text-slate-500">
+          <div className="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-semibold text-slate-500">
             <p>© {new Date().getFullYear()} DNA Athletics LLC / DNA Flag Ratings. All rights reserved.</p>
             <p>Built for Girls' Flag Football</p>
           </div>

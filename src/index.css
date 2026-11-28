@@ -1,13 +1,17 @@
 @import "tailwindcss";
 @layer base {
   html,
-  body {
+  body,
+  #root {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
     background-color: #ffffff;
-    color: #111111;
+    color: #0f172a;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     -webkit-font-smoothing: antialiased;
     overflow-x: clip;
-    max-width: 100%;
   }
 }
 
