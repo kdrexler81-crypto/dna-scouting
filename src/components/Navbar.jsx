@@ -34,7 +34,7 @@ export const Navbar = ({
   return (
     <>
       {/* Semi-Translucent Dark Navy Blue Sticky Top Banner */}
-      <header className="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md text-white shadow-md border-b border-white/15 print:hidden">
+      <header className="sticky top-0 z-40 bg-slate-950 backdrop-blur-md text-white shadow-md border-b border-white/15 print:hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-24 sm:h-32 flex items-center justify-between gap-6">
           {/* Left: Enlarged Brand Logo + Wordmark */}
           <button
