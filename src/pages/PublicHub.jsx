@@ -14,26 +14,26 @@ import { LandingInfoSections } from '../components/LandingInfoSections';
 // HELPER FUNCTIONS
 const getCategoryBadge = (category) => {
   switch (category) {
-    case 'ANNOUNCEMENT': return 'bg-[#38bdf8]/15 text-[#38bdf8] border-[#38bdf8]/25';
-    case 'COMBINE': return 'bg-rose-500/15 text-rose-400 border-rose-500/25';
-    case 'RECRUITING': return 'bg-violet-500/15 text-violet-300 border-violet-500/25';
-    case 'GLOBAL': return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25';
-    case 'COLLEGE': return 'bg-amber-500/15 text-amber-300 border-amber-500/25';
-    default: return 'bg-white/10 text-zinc-300 border-white/10';
+    case 'ANNOUNCEMENT': return 'bg-blue-50 text-[#1c7ed6] border-blue-200';
+    case 'COMBINE': return 'bg-rose-50 text-[#d6336c] border-rose-200';
+    case 'RECRUITING': return 'bg-violet-50 text-violet-700 border-violet-200';
+    case 'GLOBAL': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    case 'COLLEGE': return 'bg-amber-50 text-amber-700 border-amber-200';
+    default: return 'bg-slate-100 text-slate-700 border-slate-200';
   }
 };
 
 const getRankColorClass = (index) => {
-  if (index === 0) return 'text-amber-400';
-  if (index === 1) return 'text-zinc-200';
-  if (index === 2) return 'text-amber-600';
-  return 'text-zinc-500';
+  if (index === 0) return 'text-amber-500';
+  if (index === 1) return 'text-slate-500';
+  if (index === 2) return 'text-amber-700';
+  return 'text-slate-400';
 };
 
 const getNewsIcon = (news) => {
-  if (news.source === 'web') return <Globe size={17} className="text-[#38bdf8]" />;
-  if (news.category === 'COMBINE') return <Zap size={17} className="text-rose-400" />;
-  return <Megaphone size={17} className="text-zinc-300" />;
+  if (news.source === 'web') return <Globe size={17} className="text-[#1c7ed6]" />;
+  if (news.category === 'COMBINE') return <Zap size={17} className="text-[#d6336c]" />;
+  return <Megaphone size={17} className="text-slate-700" />;
 };
 
 export const PublicHub = ({ onSelect }) => {
@@ -92,7 +92,7 @@ export const PublicHub = ({ onSelect }) => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0A0A0C] text-zinc-100 animate-in fade-in">
+    <div className="min-h-screen bg-white text-slate-900 animate-in fade-in">
       {/* 1. FULL-WIDTH ACTION SLIDESHOW HERO */}
       <HeroSlideshow onScrollToLeaderboard={scrollToLeaderboard} />
 
@@ -102,47 +102,47 @@ export const PublicHub = ({ onSelect }) => {
       {/* 3. MAIN CONTENT: LEADERBOARD (LEFT) & LIVE NEWS WIRE (RIGHT) */}
       <div ref={leaderboardRef} className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16 scroll-mt-28">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
+
           {/* LEFT COLUMN: FULL NATIONAL LEADERBOARD */}
           <div className="lg:col-span-7">
-            <div className="bg-[#131316] rounded-xl border border-white/10 overflow-hidden">
-              <div className="p-6 border-b border-white/10">
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+              <div className="p-6 border-b border-slate-200 bg-slate-50/70">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white flex items-center gap-2.5">
-                      <Trophy className="text-[#38bdf8]" size={24} /> National Leaderboard
+                    <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 flex items-center gap-2.5">
+                      <Trophy className="text-[#1c7ed6]" size={26} /> National Leaderboard
                     </h2>
-                    <p className="text-xs font-medium text-zinc-400 mt-1">
-                      <span className="font-metric text-zinc-200">{fullLeaderboard.length}</span> verified prospects ranked by DNA Score
+                    <p className="text-xs font-medium text-slate-500 mt-1">
+                      <span className="font-metric font-bold text-slate-800">{fullLeaderboard.length}</span> verified prospects ranked by DNA Score
                     </p>
                   </div>
 
                   {/* Quick Search */}
                   <div className="relative w-full sm:w-60">
-                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" size={14} />
+                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
                     <input
                       type="text"
                       placeholder="Filter name, pos, state..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      className="w-full bg-[#0A0A0C] border border-white/10 text-white placeholder-zinc-500 rounded-xl pl-9 pr-4 py-2 text-xs font-medium focus:outline-none focus:border-[#38bdf8]"
+                      className="w-full bg-white border border-slate-200 text-slate-900 placeholder-slate-400 rounded-xl pl-9 pr-4 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
                     />
                   </div>
                 </div>
 
                 {!authRole && (
-                  <div className="mt-4 bg-[#0A0A0C] border border-white/10 rounded-lg px-3.5 py-2">
-                    <span className="text-[11px] font-medium text-zinc-400 flex items-center gap-2">
-                      <Lock size={12} className="text-[#38bdf8] shrink-0" /> Click any athlete to preview profile • Log in to unlock full combine metrics
+                  <div className="mt-4 bg-blue-50/70 border border-blue-200/80 rounded-xl px-3.5 py-2">
+                    <span className="text-[11px] font-semibold text-slate-700 flex items-center gap-2">
+                      <Lock size={12} className="text-[#1c7ed6] shrink-0" /> Click any athlete to preview profile • Log in to unlock full clinic metrics
                     </span>
                   </div>
                 )}
               </div>
 
               {/* Scrollable Full List */}
-              <div className="divide-y divide-white/5 max-h-[720px] overflow-y-auto">
+              <div className="divide-y divide-slate-100 max-h-[720px] overflow-y-auto">
                 {filteredLeaderboard.length === 0 ? (
-                  <p className="text-center text-xs font-medium text-zinc-500 p-12">
+                  <p className="text-center text-xs font-medium text-slate-500 p-12">
                     No matching prospects found.
                   </p>
                 ) : (
@@ -152,7 +152,7 @@ export const PublicHub = ({ onSelect }) => {
                       <div
                         key={player.id}
                         onClick={() => onSelect(player)}
-                        className="p-4 sm:px-6 flex items-center gap-4 hover:bg-[#1C1C21] cursor-pointer transition-colors group"
+                        className="p-4 sm:px-6 flex items-center gap-4 hover:bg-slate-50 cursor-pointer transition-colors group"
                       >
                         {/* RANK NUMBER */}
                         <div className="shrink-0 w-9 text-center">
@@ -164,33 +164,33 @@ export const PublicHub = ({ onSelect }) => {
                         {/* AVATAR */}
                         <img
                           src={player.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${player.name}`}
-                          className="w-11 h-11 rounded-full border border-white/10 object-cover bg-[#0A0A0C] shrink-0"
+                          className="w-11 h-11 rounded-full border border-slate-200 object-cover bg-slate-100 shrink-0"
                           alt={player.name}
                         />
 
                         {/* DETAILS */}
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm sm:text-base font-bold text-white truncate group-hover:text-[#38bdf8] transition-colors">
+                          <p className="text-sm sm:text-base font-bold text-slate-900 truncate group-hover:text-[#1c7ed6] transition-colors">
                             {player.name}
                           </p>
-                          <p className="text-xs font-medium text-zinc-400 truncate mt-0.5">
-                            {player.primaryPos} <span className="text-zinc-600 mx-1">•</span>
-                            <span className="font-metric">'{String(player.gradYear || '').slice(-2) || 'N/A'}</span>
-                            <span className="text-zinc-600 mx-1">•</span> {player.state}
+                          <p className="text-xs font-medium text-slate-500 truncate mt-0.5">
+                            {player.primaryPos} <span className="text-slate-300 mx-1">•</span>
+                            <span className="font-metric">&apos;{String(player.gradYear || '').slice(-2) || 'N/A'}</span>
+                            <span className="text-slate-300 mx-1">•</span> {player.state}
                           </p>
                         </div>
 
                         {/* SCORE */}
                         <div className="text-right shrink-0 flex items-center gap-3">
                           <div>
-                            <span className="block text-[9px] font-semibold text-zinc-500 uppercase tracking-wider">
+                            <span className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider">
                               DNA Score
                             </span>
-                            <span className="text-lg sm:text-xl font-bold text-[#38bdf8] font-metric">
+                            <span className="text-lg sm:text-xl font-bold text-[#d6336c] font-metric">
                               {player.dnaScore || '0.0'}
                             </span>
                           </div>
-                          <ChevronRight size={16} className="text-zinc-600 group-hover:text-white transition-colors" />
+                          <ChevronRight size={16} className="text-slate-400 group-hover:text-[#1c7ed6] transition-colors" />
                         </div>
                       </div>
                     );
@@ -202,50 +202,50 @@ export const PublicHub = ({ onSelect }) => {
 
           {/* RIGHT COLUMN: LIVE NEWS WIRE */}
           <div className="lg:col-span-5">
-            <div className="bg-[#131316] rounded-xl border border-white/10 overflow-hidden">
-              <div className="p-6 border-b border-white/10">
-                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white flex items-center gap-2.5">
-                  <Megaphone className="text-[#38bdf8]" size={24} /> Live News Wire
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+              <div className="p-6 border-b border-slate-200 bg-slate-50/70">
+                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 flex items-center gap-2.5">
+                  <Megaphone className="text-[#1c7ed6]" size={26} /> Live News Wire
                 </h2>
-                <p className="text-xs font-medium text-zinc-400 mt-1">
+                <p className="text-xs font-medium text-slate-500 mt-1">
                   Latest DNA &amp; National Flag Football Headlines
                 </p>
               </div>
 
               <div className="p-4 space-y-3 max-h-[720px] overflow-y-auto">
                 {loading ? (
-                  <div className="bg-[#0A0A0C] p-12 rounded-xl border border-white/10 text-center">
-                    <div className="animate-spin w-7 h-7 border-2 border-[#38bdf8] border-t-transparent rounded-full mx-auto mb-3" />
-                    <p className="text-xs font-medium text-zinc-500">Loading latest updates...</p>
+                  <div className="bg-slate-50 p-12 rounded-xl border border-slate-200 text-center">
+                    <div className="animate-spin w-7 h-7 border-2 border-[#1c7ed6] border-t-transparent rounded-full mx-auto mb-3" />
+                    <p className="text-xs font-medium text-slate-500">Loading latest updates...</p>
                   </div>
                 ) : combinedFeed.length === 0 ? (
-                  <div className="bg-[#0A0A0C] p-12 rounded-xl border border-white/10 text-center">
-                    <Activity size={28} className="mx-auto text-zinc-600 mb-3" />
-                    <p className="text-xs font-medium text-zinc-500">No news available.</p>
+                  <div className="bg-slate-50 p-12 rounded-xl border border-slate-200 text-center">
+                    <Activity size={28} className="mx-auto text-slate-400 mb-3" />
+                    <p className="text-xs font-medium text-slate-500">No news available.</p>
                   </div>
                 ) : (
                   combinedFeed.map((news) => (
                     <div
                       key={news.id}
-                      className="bg-[#0A0A0C] p-4 rounded-xl border border-white/10 hover:border-white/20 hover:bg-[#1C1C21]/60 transition-all flex gap-3.5"
+                      className="bg-slate-50/70 p-4 rounded-xl border border-slate-200/80 hover:bg-white hover:border-slate-300 hover:shadow-xs transition-all flex gap-3.5"
                     >
                       {/* FEED ICON */}
                       <div className="shrink-0">
-                        <div className="w-9 h-9 rounded-lg bg-[#131316] border border-white/10 flex items-center justify-center">
+                        <div className="w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center shadow-2xs">
                           {getNewsIcon(news)}
                         </div>
                       </div>
 
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                          <span className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md border ${getCategoryBadge(news.category)}`}>
+                          <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${getCategoryBadge(news.category)}`}>
                             {news.category}
                           </span>
-                          <span className="text-[11px] font-medium text-zinc-500 font-metric flex items-center gap-1">
+                          <span className="text-[11px] font-medium text-slate-500 font-metric flex items-center gap-1">
                             <Calendar size={11} /> {new Date(news.timestamp).toLocaleDateString()}
                           </span>
                         </div>
-                        <h3 className="text-sm font-semibold text-zinc-100 leading-snug">
+                        <h3 className="text-sm font-bold text-slate-900 leading-snug">
                           {news.title}
                         </h3>
 
@@ -254,7 +254,7 @@ export const PublicHub = ({ onSelect }) => {
                             href={news.link}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#38bdf8] mt-2.5 hover:underline"
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1c7ed6] mt-2.5 hover:underline"
                           >
                             Read Full Article <ExternalLink size={11} />
                           </a>
