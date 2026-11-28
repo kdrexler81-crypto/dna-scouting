@@ -238,7 +238,6 @@ useEffect(() => {
               Create a free grid widget on <strong>SnapWidget</strong> or <strong>Behold</strong>, copy the embed URL, and paste it into <code className="bg-slate-100 px-1.5 py-0.5 rounded">INSTAGRAM_EMBED_URL</code> at the top of this file.
             </p>
           </div>
-        )}
       </section>
     </div>
   );
