@@ -229,15 +229,7 @@ useEffect(() => {
 
         <div className="w-full overflow-hidden rounded-xl bg-white border border-slate-200 p-3 sm:p-4">
           <behold-widget feed-id={BEHOLD_FEED_ID}></behold-widget>
-        </div>: (
-          <div className="bg-white border border-dashed border-slate-300 rounded-xl p-8 text-center space-y-3">
-            <p className="text-sm font-semibold text-slate-800">
-              Live Instagram Feed Ready to Connect
-            </p>
-            <p className="text-xs text-slate-500 max-w-md mx-auto">
-              Create a free grid widget on <strong>SnapWidget</strong> or <strong>Behold</strong>, copy the embed URL, and paste it into <code className="bg-slate-100 px-1.5 py-0.5 rounded">INSTAGRAM_EMBED_URL</code> at the top of this file.
-            </p>
-          </div>
+        </div>
       </section>
     </div>
   );
