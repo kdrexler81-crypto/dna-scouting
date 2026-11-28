@@ -40,26 +40,26 @@ export const Navbar = ({
        <button
          type="button"
          onClick={() => goTo('/')}
-         className="flex items-center gap-2.5 sm:gap-4 text-left group min-w-0"
+         className="flex items-center gap-2.5 sm:gap-4 text-left group min-w-0 sm:shrink-0"
        >
          <img
            src="/DNA Logo.png"
            alt="DNA Flag Football Logo"
-           className="h-11 sm:h-24 w-auto object-contain shrink-0 transition-transform group-hover:scale-105"
+           className="h-11 sm:h-20 lg:h-24 w-auto object-contain shrink-0 transition-transform group-hover:scale-105"
            onError={(e) => { e.target.style.display = 'none'; }}
          />
          <div className="min-w-0">
-           <span className="block text-lg sm:text-4xl font-extrabold uppercase tracking-wide sm:tracking-wider text-white leading-none font-display truncate">
+           <span className="block text-lg sm:text-2xl xl:text-3xl font-extrabold uppercase tracking-wide sm:tracking-wider text-white leading-none font-display whitespace-nowrap">
              DNA Flag <span className="text-[#d6336c]">Ratings</span>
            </span>
-           <span className="hidden sm:block text-xs font-semibold tracking-[0.16em] uppercase text-slate-400 mt-1.5">
+           <span className="hidden sm:block text-[11px] font-semibold tracking-[0.16em] uppercase text-slate-400 mt-1.5 whitespace-nowrap">
              Verified Girls&apos; Flag Recruiting
            </span>
          </div>
        </button>
 
           {/* Center: Clean Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-8">
+          <nav className="hidden lg:flex items-center gap-5 xl:gap-8 shrink-0">
             {[
               { label: 'Leaderboard', path: '/' },
               { label: 'College Directory', path: '/colleges' },
