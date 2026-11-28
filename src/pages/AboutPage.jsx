@@ -106,8 +106,8 @@ export const AboutPage = () => {
           </span>
 
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold uppercase tracking-tight text-slate-900 leading-[1.05] max-w-4xl mx-auto font-display">
-            Verified Metrics.{' '}
-            <span className="text-[#d6336c]">Direct College Access.</span>
+            Verified Metrics.
+            <span className="block text-[#d6336c]">Direct College Access.</span>
           </h1>
 
           <p className="text-sm sm:text-lg text-slate-600 max-w-2xl mx-auto mt-4 leading-relaxed">
