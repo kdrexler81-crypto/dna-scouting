@@ -35,28 +35,28 @@ export const Navbar = ({
     <>
       {/* Exact Footer-Matched Top Banner (bg-slate-950 + Pink Accent + Brand Gradient Menu) */}
       <header className="sticky top-0 z-40 bg-slate-950 text-slate-300 shadow-md border-b border-slate-800 print:hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-24 sm:h-32 flex items-center justify-between gap-6">
-          {/* Left: Enlarged Brand Logo + Footer-Matched Wordmark */}
-          <button
-            type="button"
-            onClick={() => goTo('/')}
-            className="flex items-center gap-4 text-left group shrink-0"
-          >
-            <img
-              src="/DNA Logo.png"
-              alt="DNA Flag Football Logo"
-              className="h-16 sm:h-24 w-auto object-contain transition-transform group-hover:scale-105"
-              onError={(e) => { e.target.style.display = 'none'; }}
-            />
-            <div>
-              <span className="block text-2xl sm:text-4xl font-extrabold uppercase tracking-wider text-white leading-none font-display">
-                DNA Flag <span className="text-[#d6336c]">Ratings</span>
-              </span>
-              <span className="hidden sm:block text-xs font-semibold tracking-[0.16em] uppercase text-slate-400 mt-1.5">
-                Verified Girls&apos; Flag Recruiting
-              </span>
-            </div>
-          </button>
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-20 sm:h-32 flex items-center justify-between gap-2 sm:gap-6">
+       {/* Left: Responsive Brand Logo + Wordmark */}
+       <button
+         type="button"
+         onClick={() => goTo('/')}
+         className="flex items-center gap-2.5 sm:gap-4 text-left group min-w-0"
+       >
+         <img
+           src="/DNA Logo.png"
+           alt="DNA Flag Football Logo"
+           className="h-11 sm:h-24 w-auto object-contain shrink-0 transition-transform group-hover:scale-105"
+           onError={(e) => { e.target.style.display = 'none'; }}
+         />
+         <div className="min-w-0">
+           <span className="block text-lg sm:text-4xl font-extrabold uppercase tracking-wide sm:tracking-wider text-white leading-none font-display truncate">
+             DNA Flag <span className="text-[#d6336c]">Ratings</span>
+           </span>
+           <span className="hidden sm:block text-xs font-semibold tracking-[0.16em] uppercase text-slate-400 mt-1.5">
+             Verified Girls&apos; Flag Recruiting
+           </span>
+         </div>
+       </button>
 
           {/* Center: Clean Desktop Navigation */}
           <nav className="hidden lg:flex items-center gap-8">
@@ -92,12 +92,12 @@ export const Navbar = ({
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
-              className="px-5 py-2.5 rounded-xl text-white hover:opacity-95 transition-opacity flex items-center gap-2 shadow-xs"
+              className="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl text-white hover:opacity-95 transition-opacity flex items-center gap-1.5 sm:gap-2 shadow-xs shrink-0"
               style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
               aria-label="Open navigation menu"
             >
               <span className="text-xs font-extrabold uppercase tracking-wider">Menu</span>
-              <Menu size={18} className="text-white" />
+              <Menu size={17} className="text-white" />
             </button>
           </div>
         </div>
