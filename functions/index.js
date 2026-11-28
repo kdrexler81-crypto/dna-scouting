@@ -119,7 +119,7 @@ exports.importExternalProfile = onCall({ cors: true }, async (request) => {
     foundFields: Object.keys(imported)
   };
 });
-// --- 1. DNA SCORING ENGINE ---
+// --- 1. DNA SCORING ENGINE (AGE-SCALED: HIGH SCHOOL vs. MIDDLE SCHOOL/YOUTH) ---
 exports.calculateDNAScore = onCall((request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Only authorized coaches can calculate scores.');
 
@@ -133,17 +133,62 @@ exports.calculateDNAScore = onCall((request) => {
   const catchingPct = Number(data.catchingPct) || 0;
   const throwingPct = Number(data.throwingPct) || 0;
   const flagPullingPct = Number(data.flagPullingPct) || 0;
+  const gradYear = Number(data.gradYear) || 0;
+
+  // Auto-detect High School (Grades 9–12) vs. Middle School/Youth (Grades 3–8)
+  // For the 2026-27 school year, freshmen are Class of 2030 (HS = 2027–2030, MS = 2031+)
+  const now = new Date();
+  const hsFreshmanGradYear = now.getMonth() >= 6 ? now.getFullYear() + 4 : now.getFullYear() + 3;
+  const isHighSchool = gradYear > 0 && gradYear <= hsFreshmanGradYear;
+
+  const SCALE = isHighSchool
+    ? {
+        // High School Girls (Grades 9–12)
+        sprint: { floor: 7.2, elite: 4.9 },
+        mph: { floor: 11.0, elite: 18.5 },
+        shuttle: { floor: 6.4, elite: 4.4 },
+        lDrill: { floor: 9.8, elite: 7.0 },
+        broadInches: { floor: 54, elite: 96 },
+        vertical: { floor: 13, elite: 28 },
+      }
+    : {
+        // Middle School / Youth (Locked Original Benchmarks)
+        sprint: { floor: 8.5, elite: 5.4 },
+        mph: { floor: 8.0, elite: 15.5 },
+        shuttle: { floor: 7.5, elite: 4.8 },
+        lDrill: { floor: 11.0, elite: 7.5 },
+        broadInches: { floor: 42, elite: 90 },
+        vertical: { floor: 10, elite: 26 },
+      };
 
   let earnedPoints = 0;
   let maxPossiblePoints = 0;
 
-  if (sprint > 0) { maxPossiblePoints += 20; earnedPoints += Math.max(0, Math.min(20, ((8.5 - sprint) / (8.5 - 5.4)) * 20)); }
-  if (mph > 0) { maxPossiblePoints += 10; earnedPoints += Math.max(0, Math.min(10, ((mph - 8.0) / (15.5 - 8.0)) * 10)); }
-  if (shuttle > 0) { maxPossiblePoints += 15; earnedPoints += Math.max(0, Math.min(15, ((7.5 - shuttle) / (7.5 - 4.8)) * 15)); }
-  if (lDrill > 0) { maxPossiblePoints += 15; earnedPoints += Math.max(0, Math.min(15, ((11.0 - lDrill) / (11.0 - 7.5)) * 15)); }
-  if (broadInches > 0) { maxPossiblePoints += 10; earnedPoints += Math.max(0, Math.min(10, ((broadInches - 42) / (90 - 42)) * 10)); }
-  if (vertical > 0) { maxPossiblePoints += 10; earnedPoints += Math.max(0, Math.min(10, ((vertical - 10) / (26 - 10)) * 10)); }
-  
+  if (sprint > 0) {
+    maxPossiblePoints += 20;
+    earnedPoints += Math.max(0, Math.min(20, ((SCALE.sprint.floor - sprint) / (SCALE.sprint.floor - SCALE.sprint.elite)) * 20));
+  }
+  if (mph > 0) {
+    maxPossiblePoints += 10;
+    earnedPoints += Math.max(0, Math.min(10, ((mph - SCALE.mph.floor) / (SCALE.mph.elite - SCALE.mph.floor)) * 10));
+  }
+  if (shuttle > 0) {
+    maxPossiblePoints += 15;
+    earnedPoints += Math.max(0, Math.min(15, ((SCALE.shuttle.floor - shuttle) / (SCALE.shuttle.floor - SCALE.shuttle.elite)) * 15));
+  }
+  if (lDrill > 0) {
+    maxPossiblePoints += 15;
+    earnedPoints += Math.max(0, Math.min(15, ((SCALE.lDrill.floor - lDrill) / (SCALE.lDrill.floor - SCALE.lDrill.elite)) * 15));
+  }
+  if (broadInches > 0) {
+    maxPossiblePoints += 10;
+    earnedPoints += Math.max(0, Math.min(10, ((broadInches - SCALE.broadInches.floor) / (SCALE.broadInches.elite - SCALE.broadInches.floor)) * 10));
+  }
+  if (vertical > 0) {
+    maxPossiblePoints += 10;
+    earnedPoints += Math.max(0, Math.min(10, ((vertical - SCALE.vertical.floor) / (SCALE.vertical.elite - SCALE.vertical.floor)) * 10));
+  }
+
   if (catchingPct > 0 || throwingPct > 0 || flagPullingPct > 0) {
     maxPossiblePoints += 20;
     let active = 0, total = 0;
@@ -153,9 +198,9 @@ exports.calculateDNAScore = onCall((request) => {
     earnedPoints += Math.max(0, Math.min(20, ((total / active) / 100) * 20));
   }
 
-  if (maxPossiblePoints === 0) return { dnaScore: "0.0" };
+  if (maxPossiblePoints === 0) return { dnaScore: "0.0", divisionScale: isHighSchool ? "HS" : "MS" };
   let formattedScore = (Math.round((earnedPoints / maxPossiblePoints) * 100) / 10).toFixed(1);
-  return { dnaScore: formattedScore };
+  return { dnaScore: formattedScore, divisionScale: isHighSchool ? "HS" : "MS" };
 });
 
 // --- 2. IDENTITY VERIFICATION: LINK ACCOUNTS ---

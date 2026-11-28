@@ -625,22 +625,25 @@ export const AdminPanel = ({ onBack, onLogout }) => {
       );
 
       let computedScore = 0;
-      if (hasAnyCombineMetric) {
-        const overallResult = await calculateDNAScore({
-          token: secureToken,
-          sprint: bestSprint,
-          shuttle: bestShuttle,
-          lDrill: bestLDrill,
-          mph: bestMph,
-          catchingPct: catchingVal,
-          throwingPct: throwingVal,
-          flagPullingPct: flagVal,
-          broadInches: currentBroadInches,
-          vertical: verticalVal
-        });
-        const rawScore = Number(overallResult?.data?.dnaScore);
-        computedScore = Number.isFinite(rawScore) ? rawScore : 0;
-      }
+   let divisionScale = '';
+   if (hasAnyCombineMetric) {
+     const overallResult = await calculateDNAScore({
+       token: secureToken,
+       gradYear: Number(metrics.gradYear) || 0,
+       sprint: bestSprint,
+       shuttle: bestShuttle,
+       lDrill: bestLDrill,
+       mph: bestMph,
+       catchingPct: catchingVal,
+       throwingPct: throwingVal,
+       flagPullingPct: flagVal,
+       broadInches: currentBroadInches,
+       vertical: verticalVal
+     });
+     const rawScore = Number(overallResult?.data?.dnaScore);
+     computedScore = Number.isFinite(rawScore) ? rawScore : 0;
+     divisionScale = overallResult?.data?.divisionScale || '';
+   }
 
       const newCombineRecord = {
         location: metrics.combineLocation || 'Verified DNA Clinic',
@@ -745,7 +748,7 @@ export const AdminPanel = ({ onBack, onLogout }) => {
         }
       }
 
-      alert(`Saved ${metrics.name}! DNA Score: ${computedScore} | Family Access Code: ${finalAccessCode}`);
+      alert(`Saved ${metrics.name}! DNA Score: ${computedScore}${divisionScale ? ` (${divisionScale} Scale)` : ''} | Family Access Code: ${finalAccessCode}`);
       setMetrics(createDefaultMetrics());
       setSelectedExistingId("");
       setPhotoPreview(null);
