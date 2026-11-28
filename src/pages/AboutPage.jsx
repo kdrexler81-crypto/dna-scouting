@@ -1,9 +1,10 @@
 // src/pages/AboutPage.jsx
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Shield, Lock, Edit3, TrendingUp, Compass, HeartHandshake,
-  Building, ChevronRight, GraduationCap, Trophy, Key, CheckCircle2
+  Building, ChevronRight, GraduationCap, Trophy, Key, CheckCircle2,
+  ZoomIn, X
 } from 'lucide-react';
 
 const STEPS = [
@@ -27,36 +28,61 @@ const STEPS = [
   },
 ];
 
-const FEATURES = [
+// Make sure these filenames match your exact files in public/features/ (case-sensitive on Vercel)
+const SHOWCASE_ITEMS = [
+  {
+    badge: 'Live Recruiting Radar',
+    title: 'See Exactly Which Colleges Are Viewing Her',
+    desc: 'Stop guessing if coaches watched her film. Every time a verified .edu coach opens her profile, it logs right in your dashboard.',
+    bullets: [
+      'Real-time log of university name, coach, and timestamp',
+      '14-day traffic chart to track spikes after clinics and outreach',
+      'One-click "Pitch Coach Back" button to follow up immediately',
+    ],
+    image: '/features/analytics.png',
+    alt: 'DNA Flag Ratings Profile Analytics and Verified Coach Views',
+    icon: TrendingUp,
+  },
+  {
+    badge: '320+ College Programs',
+    title: 'Smart College Match & 1-Click Outreach',
+    desc: 'Instantly find NCAA, NAIA, and JuCo programs that fit her DNA Score, GPA, and region—and contact head coaches in seconds.',
+    bullets: [
+      'Algorithmic match percentages based on her verified metrics',
+      'Pre-written recruiting emails loaded with her stats and film link',
+      'Launches directly in Gmail, Outlook, Yahoo, or copies to clipboard',
+    ],
+    image: '/features/college-match.png',
+    alt: 'DNA Flag Ratings College Match and One-Click Email Generator',
+    icon: Compass,
+  },
+  {
+    badge: 'SafeSport Aligned',
+    title: '100% Parent-Moderated Messaging',
+    desc: 'Zero unsupervised DMs. Every college coach message and every athlete reply passes through your Parent Inbox first.',
+    bullets: [
+      'Approve or reject inbound college coach messages before she sees them',
+      'Proofread and approve her drafted replies before they go to a coach',
+      'Full visibility and peace of mind for every recruiting conversation',
+    ],
+    image: '/features/parent-inbox.png',
+    alt: 'DNA Flag Ratings Parent Moderation Inbox',
+    icon: HeartHandshake,
+  },
+];
+
+const EXTRA_FEATURES = [
   {
     icon: Lock,
     badge: 'Privacy Gate',
     title: 'Blurred to the Public',
-    desc: 'Anonymous visitors only see her name, position, grad year, and DNA Score. Full times, GPA, and film stay locked to verified .edu coaches and your family.',
+    desc: 'Random visitors only see her name, position, grad year, and DNA Score. Full times, GPA, and film stay locked to verified .edu coaches and your family.',
   },
   {
     icon: Edit3,
     badge: 'Self-Service',
     title: 'Trusted Data, Fresh Film',
     desc: 'Update her photo, GPA, Hudl highlights, and season stats anytime—while DNA locks her laser-timed clinic numbers so coaches know they are 100% real.',
-  },
-  {
-    icon: TrendingUp,
-    badge: 'Analytics',
-    title: 'See Which Colleges View Her',
-    desc: 'Get a live log of every verified .edu coach who opens her profile, complete with a one-click button to send a personalized follow-up.',
-  },
-  {
-    icon: Compass,
-    badge: '320+ Programs',
-    title: 'College Match & 1-Click Email',
-    desc: 'Match her DNA Score, GPA, and region against NCAA, NAIA, and JuCo programs, then launch pre-written recruiting emails in Gmail, Outlook, or Yahoo.',
-  },
-  {
-    icon: HeartHandshake,
-    badge: 'SafeSport Aligned',
-    title: '100% Parent-Moderated Inbox',
-    desc: 'Zero unsupervised DMs. Every inbound coach message and outbound athlete reply routes through your Parent Inbox for approval first.',
   },
   {
     icon: Building,
@@ -68,6 +94,7 @@ const FEATURES = [
 
 export const AboutPage = () => {
   const navigate = useNavigate();
+  const [lightboxImage, setLightboxImage] = useState(null);
 
   return (
     <div className="min-h-screen bg-white text-slate-900 pb-24 animate-in fade-in">
@@ -108,7 +135,7 @@ export const AboutPage = () => {
       </section>
 
       {/* 2. HOW IT WORKS (3-STEP ROW) */}
-      <section className="max-w-[1600px] mx-auto px-4 sm:px-6 pt-16 pb-12">
+      <section className="max-w-[1600px] mx-auto px-4 sm:px-6 pt-16 pb-10">
         <div className="mb-8">
           <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#1c7ed6]">
             How It Works
@@ -124,58 +151,127 @@ export const AboutPage = () => {
             return (
               <div
                 key={step.num}
-                className="bg-slate-50 border border-slate-200 rounded-2xl p-6 flex flex-col justify-between"
+                className="bg-slate-50 border border-slate-200 rounded-2xl p-6"
               >
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 text-[#1c7ed6] flex items-center justify-center shadow-2xs">
-                      <Icon size={18} />
-                    </div>
-                    <span className="text-2xl font-extrabold text-slate-300 font-metric">
-                      {step.num}
-                    </span>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 text-[#1c7ed6] flex items-center justify-center shadow-2xs">
+                    <Icon size={18} />
                   </div>
-                  <h3 className="text-lg font-extrabold text-slate-900 mb-2">
-                    {step.title}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    {step.desc}
-                  </p>
+                  <span className="text-2xl font-extrabold text-slate-300 font-metric">
+                    {step.num}
+                  </span>
                 </div>
+                <h3 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-tight font-display text-slate-900 leading-tight mb-2.5">
+                  {step.title}
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  {step.desc}
+                </p>
               </div>
             );
           })}
         </div>
       </section>
 
-      {/* 3. CORE FEATURES (6-CARD GRID) */}
-      <section className="max-w-[1600px] mx-auto px-4 sm:px-6 py-10">
-        <div className="mb-8">
+      {/* 3. INSIDE THE PLATFORM (3 REAL SCREENSHOTS) */}
+      <section className="max-w-[1600px] mx-auto px-4 sm:px-6 py-12 space-y-16">
+        <div>
           <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#d6336c]">
-            Built For Families &amp; Coaches
+            Inside The Platform
           </span>
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1">
-            What You Get Inside DNA Flag Ratings
+            Built For Transparency, Speed &amp; Safety
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {FEATURES.map((feat) => {
+        {SHOWCASE_ITEMS.map((item, idx) => {
+          const Icon = item.icon;
+          const isReversed = idx % 2 === 1;
+          return (
+            <div
+              key={item.title}
+              className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center"
+            >
+              {/* Text Column */}
+              <div className={`lg:col-span-5 space-y-4 ${isReversed ? 'lg:order-2' : ''}`}>
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-slate-100 text-[#1c7ed6]">
+                  <Icon size={12} /> {item.badge}
+                </span>
+
+                <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 leading-tight">
+                  {item.title}
+                </h3>
+
+                <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                  {item.desc}
+                </p>
+
+                <ul className="space-y-2.5 pt-1">
+                  {item.bullets.map((bullet) => (
+                    <li
+                      key={bullet}
+                      className="flex items-start gap-2.5 text-xs sm:text-sm font-medium text-slate-700"
+                    >
+                      <CheckCircle2 size={16} className="text-emerald-600 shrink-0 mt-0.5" />
+                      <span>{bullet}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Screenshot Column */}
+              <div className={`lg:col-span-7 ${isReversed ? 'lg:order-1' : ''}`}>
+                <div
+                  onClick={() => setLightboxImage({ src: item.image, alt: item.alt, title: item.title })}
+                  className="group cursor-pointer bg-slate-50 border border-slate-200 hover:border-[#1c7ed6]/60 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all"
+                >
+                  {/* Clean Browser Top Bar */}
+                  <div className="bg-white border-b border-slate-200 px-4 py-2.5 flex items-center justify-between">
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-slate-200" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-slate-200" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-slate-200" />
+                    </div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-[#1c7ed6] flex items-center gap-1 transition-colors">
+                      <ZoomIn size={12} /> Click to Enlarge
+                    </span>
+                  </div>
+
+                  {/* Actual Screenshot */}
+                  <div className="bg-white p-2 sm:p-3">
+                    <img
+                      src={item.image}
+                      alt={item.alt}
+                      loading="lazy"
+                      className="w-full h-auto rounded-xl border border-slate-100 object-cover group-hover:scale-[1.01] transition-transform duration-300"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      {/* 4. REMAINING CORE FEATURES (3-CARD ROW) */}
+      <section className="max-w-[1600px] mx-auto px-4 sm:px-6 py-10">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {EXTRA_FEATURES.map((feat) => {
             const Icon = feat.icon;
             return (
               <div
                 key={feat.title}
-                className="bg-white border border-slate-200 hover:border-[#1c7ed6]/50 hover:shadow-md rounded-2xl p-6 transition-all shadow-2xs"
+                className="bg-slate-50 border border-slate-200 hover:border-[#1c7ed6]/50 hover:bg-white hover:shadow-md rounded-2xl p-6 transition-all"
               >
                 <div className="flex items-center justify-between mb-4">
-                  <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 text-[#1c7ed6] flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 text-[#1c7ed6] flex items-center justify-center shadow-2xs">
                     <Icon size={18} />
                   </div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-slate-100 text-slate-600">
+                  <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-white border border-slate-200 text-slate-600">
                     {feat.badge}
                   </span>
                 </div>
-                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 mb-2">
+                <h3 className="text-xl sm:text-2xl font-extrabold uppercase tracking-tight font-display text-slate-900 leading-tight mb-2.5">
                   {feat.title}
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
@@ -187,7 +283,7 @@ export const AboutPage = () => {
         </div>
       </section>
 
-      {/* 4. BOTTOM CTA */}
+      {/* 5. BOTTOM CTA */}
       <section className="max-w-[1600px] mx-auto px-4 sm:px-6 pt-8">
         <div className="bg-slate-950 text-white rounded-3xl p-8 sm:p-12 text-center border border-slate-800">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-400 mb-3">
@@ -218,6 +314,40 @@ export const AboutPage = () => {
           </div>
         </div>
       </section>
+
+      {/* LIGHTBOX MODAL FOR ENLARGED SCREENSHOTS */}
+      {lightboxImage && (
+        <div
+          onClick={() => setLightboxImage(null)}
+          className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-5xl w-full bg-white rounded-2xl overflow-hidden shadow-2xl border border-slate-200"
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-slate-50">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
+                {lightboxImage.title}
+              </span>
+              <button
+                type="button"
+                onClick={() => setLightboxImage(null)}
+                className="p-1.5 rounded-lg bg-white hover:bg-slate-200 text-slate-600 border border-slate-200 transition-colors"
+                aria-label="Close preview"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="p-2 sm:p-4 bg-white max-h-[82vh] overflow-y-auto">
+              <img
+                src={lightboxImage.src}
+                alt={lightboxImage.alt}
+                className="w-full h-auto rounded-lg"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
