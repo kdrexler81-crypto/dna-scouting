@@ -34,7 +34,7 @@ export const Navbar = ({
   return (
     <>
       {/* Semi-Translucent Dark Navy Blue Sticky Top Banner */}
-      <header className="sticky top-0 z-40 bg-[#0f2b5b]/85 backdrop-blur-md text-white shadow-md border-b border-white/15 print:hidden">
+      <header className="sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md text-white shadow-md border-b border-white/15 print:hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-24 sm:h-32 flex items-center justify-between gap-6">
           {/* Left: Enlarged Brand Logo + Wordmark */}
           <button
@@ -83,7 +83,7 @@ export const Navbar = ({
               <button
                 type="button"
                 onClick={() => goTo(dashboardRoute)}
-                className="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-[#0f2b5b] bg-white hover:bg-blue-50 transition-colors shadow-xs"
+                className="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-slate-900 bg-white hover:bg-blue-50 transition-colors shadow-xs"
               >
                 <LayoutDashboard size={15} /> Dashboard
               </button>
@@ -91,7 +91,7 @@ export const Navbar = ({
               <button
                 type="button"
                 onClick={() => setMenuOpen(true)}
-                className="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-[#0f2b5b] bg-white hover:bg-blue-50 transition-colors shadow-xs"
+                className="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-slate-900 bg-white hover:bg-blue-50 transition-colors shadow-xs"
               >
                 <Lock size={14} /> Portal Login
               </button>
