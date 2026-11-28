@@ -33,8 +33,8 @@ export const Navbar = ({
 
   return (
     <>
-      {/* Nike-Inspired Crisp White Sticky Top Bar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-zinc-200 print:hidden">
+      {/* Brand Blue Sticky Top Banner */}
+      <header className="sticky top-0 z-40 bg-[#1c7ed6] text-white shadow-md border-b border-white/15 print:hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-24 sm:h-32 flex items-center justify-between gap-6">
           {/* Left: Enlarged Brand Logo + Wordmark */}
           <button
@@ -49,16 +49,16 @@ export const Navbar = ({
               onError={(e) => { e.target.style.display = 'none'; }}
             />
             <div>
-              <span className="block text-2xl sm:text-4xl font-extrabold tracking-tight text-[#111111] leading-none">
-                DNA Flag <span className="text-[#d6336c]">Ratings</span>
+              <span className="block text-2xl sm:text-4xl font-extrabold tracking-tight text-white leading-none">
+                DNA Flag Ratings
               </span>
-              <span className="hidden sm:block text-xs font-semibold tracking-[0.18em] uppercase text-zinc-500 mt-1.5">
+              <span className="hidden sm:block text-xs font-semibold tracking-[0.16em] uppercase text-blue-100 mt-1.5">
                 Verified Girls&apos; Flag Recruiting
               </span>
             </div>
           </button>
 
-          {/* Center: Clean Desktop Navigation Links */}
+          {/* Center: Clean Desktop Navigation */}
           <nav className="hidden lg:flex items-center gap-8">
             {[
               { label: 'Leaderboard', path: '/' },
@@ -70,20 +70,20 @@ export const Navbar = ({
                 key={item.path}
                 type="button"
                 onClick={() => goTo(item.path)}
-                className="text-sm font-semibold text-zinc-600 hover:text-[#111111] transition-colors"
+                className="text-sm font-semibold text-white/90 hover:text-white transition-colors"
               >
                 {item.label}
               </button>
             ))}
           </nav>
 
-          {/* Right: Solid Black CTA + Minimal Menu Button */}
+          {/* Right: Crisp White CTA + Menu Button */}
           <div className="flex items-center gap-3">
             {authRole ? (
               <button
                 type="button"
                 onClick={() => goTo(dashboardRoute)}
-                className="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-bold text-white bg-[#111111] hover:bg-zinc-800 transition-colors"
+                className="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-[#1c7ed6] bg-white hover:bg-blue-50 transition-colors shadow-xs"
               >
                 <LayoutDashboard size={15} /> Dashboard
               </button>
@@ -91,7 +91,7 @@ export const Navbar = ({
               <button
                 type="button"
                 onClick={() => setMenuOpen(true)}
-                className="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-bold text-white bg-[#111111] hover:bg-zinc-800 transition-colors"
+                className="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-[#1c7ed6] bg-white hover:bg-blue-50 transition-colors shadow-xs"
               >
                 <Lock size={14} /> Portal Login
               </button>
@@ -100,29 +100,29 @@ export const Navbar = ({
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
-              className="px-4 py-2.5 rounded-full bg-[#F5F5F5] hover:bg-zinc-200 text-[#111111] transition-colors flex items-center gap-2"
+              className="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white transition-colors flex items-center gap-2 border border-white/20"
               aria-label="Open navigation menu"
             >
               <span className="text-xs font-bold uppercase tracking-wider">Menu</span>
-              <Menu size={18} className="text-[#111111]" />
+              <Menu size={18} className="text-white" />
             </button>
           </div>
         </div>
       </header>
 
-      {/* Slide-Out Navigation Drawer (Light Theme) */}
+      {/* Clean White Slide-Out Navigation Drawer */}
       {menuOpen && (
         <div className="fixed inset-0 z-50 flex justify-end animate-in fade-in">
           <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
             onClick={() => setMenuOpen(false)}
           />
 
-          <div className="relative z-10 w-full max-w-xs bg-white text-[#111111] h-full shadow-2xl border-l border-zinc-200 flex flex-col justify-between p-6 overflow-y-auto">
+          <div className="relative z-10 w-full max-w-xs bg-white text-slate-900 h-full shadow-2xl border-l border-slate-200 flex flex-col justify-between p-6 overflow-y-auto">
             <div className="space-y-6">
-              <div className="flex items-center justify-between pb-4 border-b border-zinc-200">
+              <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                 <div className="flex items-center gap-2.5">
-                  <span className="text-lg font-extrabold tracking-tight">Menu</span>
+                  <span className="text-lg font-extrabold tracking-tight">Navigation</span>
                   {dbStatus === 'LIVE SYNC' && (
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Live Sync Active" />
                   )}
@@ -130,7 +130,7 @@ export const Navbar = ({
                 <button
                   type="button"
                   onClick={() => setMenuOpen(false)}
-                  className="p-2 rounded-full bg-[#F5F5F5] hover:bg-zinc-200 text-[#111111] transition-colors"
+                  className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
                 >
                   <X size={18} />
                 </button>
@@ -140,47 +140,47 @@ export const Navbar = ({
                 <button
                   type="button"
                   onClick={() => goTo('/')}
-                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#F5F5F5] text-sm font-semibold text-[#111111] transition-colors text-left"
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-100 text-sm font-semibold text-slate-800 transition-colors text-left"
                 >
-                  <Home size={16} className="text-[#111111]" /> Home &amp; Leaderboard
+                  <Home size={16} className="text-[#1c7ed6]" /> Home &amp; Leaderboard
                 </button>
                 <button
                   type="button"
                   onClick={() => goTo('/colleges')}
-                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#F5F5F5] text-sm font-semibold text-[#111111] transition-colors text-left"
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-100 text-sm font-semibold text-slate-800 transition-colors text-left"
                 >
-                  <GraduationCap size={16} className="text-[#111111]" /> College Directory
+                  <GraduationCap size={16} className="text-[#1c7ed6]" /> College Directory
                 </button>
                 <button
                   type="button"
                   onClick={() => goTo('/roster')}
-                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#F5F5F5] text-sm font-semibold text-[#111111] transition-colors text-left"
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-100 text-sm font-semibold text-slate-800 transition-colors text-left"
                 >
-                  <Users size={16} className="text-[#111111]" /> Official Roster
+                  <Users size={16} className="text-slate-600" /> Official Roster
                 </button>
                 <button
                   type="button"
                   onClick={() => goTo('/about')}
-                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#F5F5F5] text-sm font-semibold text-[#111111] transition-colors text-left"
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-100 text-sm font-semibold text-slate-800 transition-colors text-left"
                 >
-                  <Sparkles size={16} className="text-[#111111]" /> Platform Features
+                  <Sparkles size={16} className="text-slate-600" /> Platform Features
                 </button>
                 <a
                   href="https://www.dnaflagfootball.com"
                   target="_blank"
                   rel="noreferrer"
-                  className="w-full flex items-center justify-between px-4 py-3 rounded-xl hover:bg-[#F5F5F5] text-sm font-semibold text-[#111111] transition-colors"
+                  className="w-full flex items-center justify-between px-4 py-3 rounded-xl hover:bg-slate-100 text-sm font-semibold text-slate-800 transition-colors"
                 >
                   <span className="flex items-center gap-3">
-                    <Trophy size={16} className="text-[#111111]" /> DNA Club &amp; Clinics
+                    <Trophy size={16} className="text-slate-600" /> DNA Club &amp; Clinics
                   </span>
-                  <ExternalLink size={13} className="text-zinc-400" />
+                  <ExternalLink size={13} className="text-slate-400" />
                 </a>
               </nav>
             </div>
 
-            <div className="pt-6 mt-6 border-t border-zinc-200 space-y-2.5">
-              <span className="block text-[11px] font-bold uppercase tracking-widest text-zinc-400 px-1 mb-2">
+            <div className="pt-6 mt-6 border-t border-slate-200 space-y-2.5">
+              <span className="block text-[11px] font-bold uppercase tracking-widest text-slate-400 px-1 mb-2">
                 {authRole ? `Signed In (${authRole})` : 'Portal Access'}
               </span>
 
@@ -189,14 +189,14 @@ export const Navbar = ({
                   <button
                     type="button"
                     onClick={() => goTo(dashboardRoute)}
-                    className="w-full py-3 px-4 rounded-full bg-[#111111] hover:bg-zinc-800 text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+                    className="w-full py-3 px-4 rounded-xl bg-[#1c7ed6] hover:bg-[#1971c2] text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
                   >
                     <LayoutDashboard size={15} /> Go to Dashboard
                   </button>
                   <button
                     type="button"
                     onClick={triggerLogout}
-                    className="w-full py-3 px-4 rounded-full bg-[#F5F5F5] hover:bg-rose-50 text-rose-600 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+                    className="w-full py-3 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
                   >
                     <LogOut size={15} /> Sign Out
                   </button>
@@ -206,28 +206,28 @@ export const Navbar = ({
                   <button
                     type="button"
                     onClick={() => triggerLogin('athlete_login')}
-                    className="w-full py-2.5 px-4 rounded-full bg-[#111111] hover:bg-zinc-800 text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+                    className="w-full py-2.5 px-4 rounded-xl bg-[#1c7ed6] hover:bg-[#1971c2] text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
                   >
                     <Trophy size={14} /> Athlete Login
                   </button>
                   <button
                     type="button"
                     onClick={() => triggerLogin('parent_login')}
-                    className="w-full py-2.5 px-4 rounded-full bg-[#F5F5F5] hover:bg-zinc-200 text-[#111111] text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+                    className="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
                   >
-                    <Shield size={14} className="text-[#111111]" /> Parent Login
+                    <Shield size={14} className="text-emerald-600" /> Parent Login
                   </button>
                   <button
                     type="button"
                     onClick={() => triggerLogin('recruiter_login')}
-                    className="w-full py-2.5 px-4 rounded-full bg-[#F5F5F5] hover:bg-zinc-200 text-[#111111] text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+                    className="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
                   >
-                    <Building size={14} className="text-[#111111]" /> College Scout Login
+                    <Building size={14} className="text-[#1c7ed6]" /> College Scout Login
                   </button>
                   <button
                     type="button"
                     onClick={() => triggerLogin('admin')}
-                    className="w-full py-2 px-4 rounded-full bg-transparent hover:bg-[#F5F5F5] text-zinc-500 hover:text-[#111111] text-[11px] font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
+                    className="w-full py-2 px-4 rounded-xl bg-transparent hover:bg-slate-100 text-slate-500 hover:text-slate-900 text-[11px] font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <Lock size={13} /> Coach / Admin Login
                   </button>
