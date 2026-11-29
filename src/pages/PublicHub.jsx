@@ -10,6 +10,7 @@ import { useColleges } from '../hooks/useColleges';
 import { HeroSlideshow } from '../components/HeroSlideshow';
 import { FeaturedAthleteBanner } from '../components/FeaturedAthleteBanner';
 import { LandingInfoSections } from '../components/LandingInfoSections';
+import { HomepageShowcase } from '../components/HomepageShowcase';
 
 // HELPER FUNCTIONS
 const getCategoryBadge = (category) => {
@@ -268,6 +269,7 @@ export const PublicHub = ({ onSelect }) => {
           </div>
 
         </div>
+        <HomepageShowcase collegeCount={colleges.length} />
       </div>
 
       {/* 4. NEWEST COLLEGE PROGRAMS, VERIFIED DATA, ROADMAP & INSTAGRAM */}
