@@ -974,8 +974,8 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Left: Playable Highlight Film */}
-              <div className="lg:col-span-7">
+              {/* Left: Playable Highlight Film & Instagram Reels */}
+              <div className="lg:col-span-7 space-y-5">
                 {embedUrl ? (
                   <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-slate-950 border border-slate-200">
                     <iframe
@@ -1005,12 +1005,25 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                     </div>
                     <ExternalLink size={16} className="text-[#1c7ed6] shrink-0" />
                   </a>
-                ) : (
+                ) : reelEmbeds.length === 0 ? (
                   <div className="aspect-video w-full rounded-xl bg-slate-50 border border-slate-200 flex flex-col items-center justify-center p-6 text-center">
                     <PlayCircle size={32} className="text-slate-300 mb-2" />
                     <p className="text-xs font-semibold text-slate-500">
                       Highlight film not uploaded yet.
                     </p>
+                  </div>
+                ) : null}
+
+                {reelEmbeds.length > 0 && (
+                  <div className={embedUrl || highlightUrl ? 'pt-4 border-t border-slate-100' : ''}>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5 mb-3">
+                      <Video size={13} className="text-[#d6336c]" /> Instagram Highlight Reels ({reelEmbeds.length})
+                    </span>
+                    <div className={`grid gap-4 ${reelEmbeds.length === 1 ? 'grid-cols-1 max-w-[340px]' : 'grid-cols-1 sm:grid-cols-2'}`}>
+                      {reelEmbeds.map((reel) => (
+                        <InstagramReelCard key={`preview-${reel.code}`} reel={reel} />
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
