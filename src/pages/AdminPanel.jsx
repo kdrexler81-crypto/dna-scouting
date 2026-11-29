@@ -7,10 +7,11 @@ import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import {
   Activity, Megaphone, Building, Search, Camera, Users, GraduationCap,
   Trophy, MapPin, Zap, Ruler, ChevronLeft, Key, Check, Copy, Download,
-  Loader2, Sparkles, Trash2
+  Loader2, Sparkles, Trash2, Calendar
 } from 'lucide-react';
 import { AdminScoutApproval } from '../components/admin/AdminScoutApproval';
 import { AdminCollegeManager } from '../components/admin/AdminCollegeManager';
+import { AdminCampManager } from '../components/admin/AdminCampManager';
 import { useApp } from '../context/AppContext';
 
 const InputLabel = ({ children }) => <label className="text-[10px] font-bold text-slate-500 block mb-2 uppercase tracking-widest">{children}</label>;
@@ -819,6 +820,9 @@ const [newsItems, setNewsItems] = useState([]);
          <button onClick={() => setActiveTab('colleges')} className={`flex-1 py-3 px-3 rounded-xl text-xs font-bold uppercase tracking-widest flex justify-center items-center gap-2 transition-all ${activeTab === 'colleges' ? 'text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'}`} style={activeTab === 'colleges' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}>
           <GraduationCap size={16} className="hidden sm:block"/> Manage Colleges
          </button>
+         <button onClick={() => setActiveTab('camps')} className={`flex-1 py-3 px-3 rounded-xl text-xs font-bold uppercase tracking-widest flex justify-center items-center gap-2 transition-all ${activeTab === 'camps' ? 'text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'}`} style={activeTab === 'camps' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}>
+          <Calendar size={16} className="hidden sm:block"/> Camps &amp; Clinics
+         </button>
       </div>
 
       <div className="bg-white border border-slate-100 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-6 sm:p-10">
@@ -1285,6 +1289,9 @@ const [newsItems, setNewsItems] = useState([]);
         )}  
         {activeTab === 'colleges' && (
           <AdminCollegeManager db={db} appId={appId} />
+        )}
+        {activeTab === 'camps' && (
+          <AdminCampManager />
         )}
       
       </div>
