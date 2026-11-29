@@ -13,6 +13,7 @@ import { useApp } from '../context/AppContext';
 import { useNavigate } from 'react-router-dom';
 import { useColleges } from '../hooks/useColleges';
 import { useCollegeActions } from '../hooks/useCollegeActions';
+import { GraphicStudio } from '../components/GraphicStudio';
 
 const displayFont = { fontFamily: "'Barlow Condensed', sans-serif" };
 
@@ -666,7 +667,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
           ) : (
             <>
               {/* ATHLETE 4-TAB SUB-NAVIGATION */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 mb-6 bg-white p-2 rounded-2xl shadow-sm border border-slate-100">
+              <div className="grid grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-3 mb-6 bg-white p-2 rounded-2xl shadow-sm border border-slate-100">
                 <button 
                   onClick={() => setAthleteTab('inbox')} 
                   className={`py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${athleteTab === 'inbox' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
@@ -698,6 +699,13 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                   <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${athleteTab === 'checklist' ? 'bg-white text-violet-700' : 'bg-emerald-100 text-emerald-700'}`}>
                     {checklistProgress.pct}%
                   </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAthleteTab('graphics')}
+                  className={`py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${athleteTab === 'graphics' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
+                >
+                  <Sparkles size={16} /> Graphic Studio
                 </button>
               </div>
 
@@ -1226,6 +1234,12 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                       );
                     })}
                   </div>
+                </div>
+              )}
+              {/* TAB 5: GRAPHIC STUDIO */}
+              {athleteTab === 'graphics' && (
+                <div className="animate-in fade-in">
+                  <GraphicStudio player={activeAthlete} colleges={COLLEGES_DB} />
                 </div>
               )}
             </>
