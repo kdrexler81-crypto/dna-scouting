@@ -6,7 +6,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions';
 import { 
   Shield, Clock, CheckCircle2, XCircle, Loader2, User, Mail, 
   Building, Trophy, Send, Check, CheckCheck, AlertCircle, Search, 
-  ExternalLink, GraduationCap, MapPin, FileText, Eye, TrendingUp, 
+  ExternalLink, Copy, GraduationCap, MapPin, FileText, Eye, TrendingUp, 
   BarChart3, Sparkles, Compass, ListChecks, Star, Square, CheckSquare, Trash2, Flag
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -542,12 +542,40 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
 
         <div className="flex flex-wrap items-center gap-3">
           {myLinkedAthlete && (
-            <button 
-              onClick={() => navigate(`/player/${myLinkedAthlete.id}`)} 
-              className="text-xs font-bold bg-gradient-to-r from-[#1c7ed6] to-[#d6336c] text-white px-5 py-2.5 rounded-full uppercase tracking-wider shadow-md hover:opacity-95 transition-all flex items-center gap-2"
-            >
-              <User size={14} /> View & Customize Profile
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  handleCopyText(
+                    `https://www.dnaflagratings.com/player/${myLinkedAthlete.id}`,
+                    'profile_link'
+                  )
+                }
+                className={`text-xs font-bold border px-4 py-2.5 rounded-full uppercase tracking-wider transition-all flex items-center gap-1.5 ${
+                  copiedField === 'profile_link'
+                    ? 'bg-emerald-500 text-white border-emerald-500 shadow-sm'
+                    : viewMode === 'parent'
+                    ? 'text-white border-slate-700 bg-slate-800 hover:bg-slate-700'
+                    : 'text-slate-700 border-slate-200 bg-slate-50 hover:bg-slate-100'
+                }`}
+              >
+                {copiedField === 'profile_link' ? (
+                  <>
+                    <Check size={14} /> Link Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy size={14} /> Copy Bio Link
+                  </>
+                )}
+              </button>
+              <button 
+                onClick={() => navigate(`/player/${myLinkedAthlete.id}`)} 
+                className="text-xs font-bold bg-gradient-to-r from-[#1c7ed6] to-[#d6336c] text-white px-5 py-2.5 rounded-full uppercase tracking-wider shadow-md hover:opacity-95 transition-all flex items-center gap-2"
+              >
+                <User size={14} /> View Public Profile
+              </button>
+            </>
           )}
           <button
             onClick={() => setShowDeleteModal(true)}
