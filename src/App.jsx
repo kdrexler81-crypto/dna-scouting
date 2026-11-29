@@ -361,6 +361,7 @@ export default function App() {
           <Route path="/parent" element={authRole === 'parent' ? <FamilyDashboard viewMode="parent" onLogout={handleLogout} /> : <Navigate to="/" replace />} />
           <Route path="/athlete" element={authRole === 'athlete' ? <FamilyDashboard viewMode="athlete" onLogout={handleLogout} /> : <Navigate to="/" replace />} />
           <Route path="/colleges" element={<CollegeDirectory />} />
+          <Route path="/camps" element={<CampCalendar />} />
         </Routes>
       </main>
 
