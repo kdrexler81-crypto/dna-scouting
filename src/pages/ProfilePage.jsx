@@ -7,7 +7,7 @@ import {
   ArrowLeft, MapPin, GraduationCap, Trophy, Activity, Lock,
   ExternalLink, PlayCircle, BookOpen, Shield, Zap, Users,
   Calendar, Mail, Sparkles, FileText, Eye, EyeOff, Target,
-  Edit3, Save, Upload, X, Loader2, Trash2, Camera, Video, Share2
+  Edit3, Save, Check, Upload, X, Loader2, Trash2, Camera, Video, Share2
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
@@ -373,6 +373,14 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [forceBlurPreview, setForceBlurPreview] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const handleCopyProfileLink = () => {
+    const url = `https://www.dnaflagratings.com/player/${player?.id || id}`;
+    navigator.clipboard.writeText(url);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2000);
+  };
 
   // --- STATS TAB & EDITOR STATE ---
   const [selectedStatYear, setSelectedStatYear] = useState('career');
@@ -772,6 +780,26 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
             )}
 
             <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleCopyProfileLink}
+                className={`text-xs font-bold px-3.5 py-2 rounded-xl border flex items-center gap-1.5 transition-colors ${
+                  copiedLink
+                    ? 'bg-emerald-500 text-white border-emerald-500 shadow-xs'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                {copiedLink ? (
+                  <>
+                    <Check size={13} /> Link Copied!
+                  </>
+                ) : (
+                  <>
+                    <Share2 size={13} className="text-[#1c7ed6]" /> Share Profile
+                  </>
+                )}
+              </button>
+
               {canCustomize && (
                 <>
                   <button
