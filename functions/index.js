@@ -843,10 +843,11 @@ async function runCollegeEnrichment({ overrideAppId, batchSize = 8 } = {}) {
   let updatedCount = 0;
   const results = [];
 
-  // 2. Run a focused Google-grounded Gemini lookup for each school
-  for (const school of batch) {
-    try {
-      const prompt = `Search the official athletics website and staff directory for "${school.name}" (${school.state || "US"}, ${school.division || "College"}) women's flag football program.
+  // 2. Run focused Google-grounded Gemini lookups in PARALLEL
+  await Promise.allSettled(
+    batch.map(async (school) => {
+      try {
+        const prompt = `Search the official athletics website and staff directory for "${school.name}" (${school.state || "US"}, ${school.division || "College"}) women's flag football program.
 Find the following details if publicly available:
 - Head Coach full name
 - Head Coach official university email (.edu)
@@ -863,66 +864,66 @@ Return ONLY a valid JSON object (no markdown fences) with these exact keys. Use 
   "conference": ""
 }`;
 
-      const response = await ai.models.generateContent({
-        model: "gemini-3.8-flash",
-        contents: prompt,
-        config: { tools: [{ googleSearch: {} }] },
-      });
+        const response = await ai.models.generateContent({
+          model: "gemini-3.8-flash",
+          contents: prompt,
+          config: { tools: [{ googleSearch: {} }] },
+        });
 
-      const rawText = (response.text || "").replace(/```json|```/gi, "").trim();
-      const match = rawText.match(/\{[\s\S]*\}/);
-      const found = match ? JSON.parse(match[0]) : {};
+        const rawText = (response.text || "").replace(/```json|```/gi, "").trim();
+        const match = rawText.match(/\{[\s\S]*\}/);
+        const found = match ? JSON.parse(match[0]) : {};
 
-      // Only fill fields that are currently missing + basic validation
-      const updates = { lastEnrichedAt: Date.now() };
-      const filledFields = [];
+        const updates = { lastEnrichedAt: Date.now() };
+        const filledFields = [];
 
-      if (isMissing(school.coach) && !isMissing(found.coach)) {
-        updates.coach = String(found.coach).trim();
-        filledFields.push("coach");
-      }
-      if (
-        isMissing(school.email) &&
-        typeof found.email === "string" &&
-        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(found.email.trim()) &&
-        !/example\.com|school\.edu/i.test(found.email)
-      ) {
-        updates.email = found.email.trim().toLowerCase();
-        filledFields.push("email");
-      }
-      if (
-        isMissing(school.website) &&
-        typeof found.website === "string" &&
-        /^https?:\/\//i.test(found.website.trim())
-      ) {
-        updates.website = found.website.trim();
-        filledFields.push("website");
-      }
-      if (
-        isMissing(school.questionnaireUrl) &&
-        typeof found.questionnaireUrl === "string" &&
-        /^https?:\/\//i.test(found.questionnaireUrl.trim())
-      ) {
-        updates.questionnaireUrl = found.questionnaireUrl.trim();
-        filledFields.push("questionnaireUrl");
-      }
-      if (isMissing(school.conference) && !isMissing(found.conference)) {
-        updates.conference = String(found.conference).trim();
-        filledFields.push("conference");
-      }
+        if (isMissing(school.coach) && !isMissing(found.coach)) {
+          updates.coach = String(found.coach).trim();
+          filledFields.push("coach");
+        }
+        if (
+          isMissing(school.email) &&
+          typeof found.email === "string" &&
+          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(found.email.trim()) &&
+          !/example\.com|school\.edu/i.test(found.email)
+        ) {
+          updates.email = found.email.trim().toLowerCase();
+          filledFields.push("email");
+        }
+        if (
+          isMissing(school.website) &&
+          typeof found.website === "string" &&
+          /^https?:\/\//i.test(found.website.trim())
+        ) {
+          updates.website = found.website.trim();
+          filledFields.push("website");
+        }
+        if (
+          isMissing(school.questionnaireUrl) &&
+          typeof found.questionnaireUrl === "string" &&
+          /^https?:\/\//i.test(found.questionnaireUrl.trim())
+        ) {
+          updates.questionnaireUrl = found.questionnaireUrl.trim();
+          filledFields.push("questionnaireUrl");
+        }
+        if (isMissing(school.conference) && !isMissing(found.conference)) {
+          updates.conference = String(found.conference).trim();
+          filledFields.push("conference");
+        }
 
-      if (filledFields.length > 0) {
-        updates.updatedAt = Date.now();
-        updatedCount++;
-      }
+        if (filledFields.length > 0) {
+          updates.updatedAt = Date.now();
+          updatedCount++;
+        }
 
-      await collegesCol.doc(school.id).update(updates);
-      results.push({ name: school.name, filledFields });
-    } catch (err) {
-      logger.warn(`Enrichment failed for ${school.name}:`, err.message);
-      results.push({ name: school.name, error: err.message });
-    }
-  }
+        await collegesCol.doc(school.id).update(updates);
+        results.push({ name: school.name, filledFields });
+      } catch (err) {
+        logger.warn(`Enrichment failed for ${school.name}:`, err.message);
+        results.push({ name: school.name, error: err.message });
+      }
+    })
+  );
 
   return {
     processed: batch.length,
