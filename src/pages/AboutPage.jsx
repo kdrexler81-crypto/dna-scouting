@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Shield, Lock, Edit3, TrendingUp, Compass, HeartHandshake,
   Building, ChevronRight, GraduationCap, Trophy, Key, CheckCircle2,
-  ZoomIn, X
+  ZoomIn, X, Sparkles, Video
 } from 'lucide-react';
 
 const STEPS = [
@@ -282,7 +282,94 @@ export const AboutPage = () => {
           })}
         </div>
       </section>
+{/* 4.5. ATHLETE BRAND & SOCIAL BAND */}
+      <section className="max-w-[1600px] mx-auto px-4 sm:px-6 py-10">
+        <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white rounded-3xl p-6 sm:p-10 border border-slate-800 shadow-lg relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-[#1c7ed6] via-violet-500 to-[#d6336c]" />
 
+          <div className="max-w-2xl mb-8">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#38bdf8] mb-2">
+              <Sparkles size={13} /> Built For Athletes
+            </span>
+            <h2 className="text-2xl sm:text-4xl font-extrabold uppercase tracking-tight font-display leading-tight">
+              Own Your Social Brand
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+              Stand out on Instagram and X with pro-level recruiting graphics and embedded highlight Reels—free inside your Athlete Locker Room.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {/* Card 1: 8-Step Pro Graphic Studio */}
+            <div className="bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl p-6 transition-colors flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-11 h-11 rounded-xl bg-[#1c7ed6]/20 border border-[#1c7ed6]/40 text-[#38bdf8] flex items-center justify-center">
+                    <Sparkles size={20} />
+                  </div>
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    New • Free Tool
+                  </span>
+                </div>
+                <h3 className="text-xl sm:text-2xl font-extrabold uppercase tracking-tight font-display text-white mb-2">
+                  8-Step Pro Graphic Studio
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4">
+                  Build commitment, offer, top-schools, and profile cards in minutes—no design skills required.
+                </p>
+                <ul className="space-y-2 text-xs text-slate-200 font-medium">
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
+                    1-click AI background removal &amp; pro stadium themes
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
+                    Custom school colors, club logos &amp; verified DNA Score stamp
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
+                    Scannable QR code linked straight to your verified profile
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Card 2: Playable Instagram Reels */}
+            <div className="bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl p-6 transition-colors flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-11 h-11 rounded-xl bg-[#d6336c]/20 border border-[#d6336c]/40 text-pink-400 flex items-center justify-center">
+                    <Video size={20} />
+                  </div>
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-pink-500/20 text-pink-300 border border-pink-500/30">
+                    Playable Video
+                  </span>
+                </div>
+                <h3 className="text-xl sm:text-2xl font-extrabold uppercase tracking-tight font-display text-white mb-2">
+                  Playable Instagram Reels
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4">
+                  Turn your best social clips into an interactive recruiting reel right on your profile page.
+                </p>
+                <ul className="space-y-2 text-xs text-slate-200 font-medium">
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 size={14} className="text-pink-400 shrink-0" />
+                    Pin up to 3 public Instagram Reels right below your Hudl film
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 size={14} className="text-pink-400 shrink-0" />
+                    Plays natively on your profile—coaches never have to leave
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 size={14} className="text-pink-400 shrink-0" />
+                    Update or swap clips anytime from Customize Profile
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
       {/* 5. BOTTOM CTA */}
       <section className="max-w-[1600px] mx-auto px-4 sm:px-6 pt-8">
         <div className="bg-slate-950 text-white rounded-3xl p-8 sm:p-12 text-center border border-slate-800">
