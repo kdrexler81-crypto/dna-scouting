@@ -954,38 +954,142 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
         </div>
       </div>
 
-      {/* 2. PROTECTED METRICS & RECRUITING DATA SECTION */}
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 -mt-10 relative z-10">
+      {/* 2. COACH PREVIEW (UNLOCKED FOR GUESTS) + PROTECTED METRICS SECTION */}
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 -mt-10 relative z-10 space-y-6">
+        {/* UNLOCKED COACH PREVIEW: FILM + GPA */}
         {isLocked && (
-          <div className="absolute inset-0 z-30 flex flex-col items-center justify-start pt-16 sm:pt-28 bg-white/60 backdrop-blur-[5px] rounded-2xl">
-            <div className="bg-white p-8 rounded-2xl text-center max-w-md border border-slate-200 shadow-xl mx-4 sticky top-32">
-              <div className="w-14 h-14 bg-blue-50 border border-blue-100 text-[#1c7ed6] rounded-xl flex items-center justify-center mx-auto mb-5">
-                <Lock size={26} />
+          <div className="bg-white rounded-2xl p-6 md:p-8 border border-slate-200 shadow-md">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+                  <PlayCircle size={13} /> College Coach Preview
+                </span>
+                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 mt-0.5">
+                  Highlight Film &amp; Academic Snapshot
+                </h2>
               </div>
-              <h3 className="text-2xl font-extrabold tracking-tight text-slate-900 mb-2">
-                Full Scouting Report Locked
-              </h3>
-              <p className="text-xs text-slate-500 mb-6 leading-relaxed">
-                Laser-timed speed verifications, skill percentages, academic transcripts, club assignments, and game film are restricted to verified <strong className="text-slate-800">College Scouts, Parents, and Athletes</strong>.
-              </p>
-              <button
-                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                className="w-full text-white font-extrabold py-3.5 rounded-xl uppercase tracking-wider text-xs hover:opacity-95 transition-opacity"
-                style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
-              >
-                Open Menu in Top Right to Sign In
-              </button>
-              {forceBlurPreview && (
-                <button
-                  onClick={() => setForceBlurPreview(false)}
-                  className="mt-3 text-xs font-bold text-[#1c7ed6] hover:underline block w-full"
-                >
-                  Exit Guest Preview Mode
-                </button>
-              )}
+              <span className="text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                No Login Required to Watch Film
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Left: Playable Highlight Film */}
+              <div className="lg:col-span-7">
+                {embedUrl ? (
+                  <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-slate-950 border border-slate-200">
+                    <iframe
+                      src={embedUrl}
+                      title={`${player.name} Highlight Reel`}
+                      className="absolute inset-0 w-full h-full"
+                      frameBorder="0"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                      allowFullScreen
+                    />
+                  </div>
+                ) : highlightUrl ? (
+                  <a
+                    href={highlightUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-between p-5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-11 h-11 rounded-lg bg-white border border-slate-200 text-[#1c7ed6] flex items-center justify-center shrink-0">
+                        <PlayCircle size={20} />
+                      </div>
+                      <div className="min-w-0">
+                        <h4 className="text-sm font-bold text-slate-900">Watch Highlight Film</h4>
+                        <p className="text-xs text-slate-500 truncate mt-0.5">{highlightUrl}</p>
+                      </div>
+                    </div>
+                    <ExternalLink size={16} className="text-[#1c7ed6] shrink-0" />
+                  </a>
+                ) : (
+                  <div className="aspect-video w-full rounded-xl bg-slate-50 border border-slate-200 flex flex-col items-center justify-center p-6 text-center">
+                    <PlayCircle size={32} className="text-slate-300 mb-2" />
+                    <p className="text-xs font-semibold text-slate-500">
+                      Highlight film not uploaded yet.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Right: GPA + Coach Unlock CTA */}
+              <div className="lg:col-span-5 flex flex-col justify-between gap-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+                    <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                      Cumulative GPA
+                    </span>
+                    <span className="text-2xl font-bold text-slate-900 font-metric">
+                      {player.gpa || 'N/A'}
+                    </span>
+                  </div>
+                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+                    <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                      Verified DNA Score
+                    </span>
+                    <span className="text-2xl font-bold text-[#d6336c] font-metric">
+                      {player.dnaScore || '0.0'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="bg-slate-950 text-white rounded-2xl p-5 border border-slate-800 space-y-3">
+                  <div className="flex items-center gap-2 text-emerald-400 text-[10px] font-extrabold uppercase tracking-wider">
+                    <Shield size={13} /> Verified .EDU Coach Access
+                  </div>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    Sign in with your <strong className="text-white">.edu college email</strong> to unlock laser-timed 40-yard dash &amp; shuttle metrics, full season stats, and parent-approved direct messaging.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                    className="w-full text-white font-extrabold py-3 rounded-xl uppercase tracking-wider text-xs hover:opacity-95 transition-opacity"
+                    style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+                  >
+                    Sign In to Unlock Full Report
+                  </button>
+                  {forceBlurPreview && (
+                    <button
+                      type="button"
+                      onClick={() => setForceBlurPreview(false)}
+                      className="text-xs font-bold text-amber-300 hover:underline block w-full text-center pt-1"
+                    >
+                      Exit Guest Preview Mode
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         )}
+
+        {/* LOCKED METRICS, STATS & CONTACT INFO */}
+        <div className="relative">
+          {isLocked && (
+            <div className="absolute inset-0 z-30 flex flex-col items-center justify-start pt-16 sm:pt-24 bg-white/60 backdrop-blur-[5px] rounded-2xl">
+              <div className="bg-white p-8 rounded-2xl text-center max-w-md border border-slate-200 shadow-xl mx-4 sticky top-32">
+                <div className="w-14 h-14 bg-blue-50 border border-blue-100 text-[#1c7ed6] rounded-xl flex items-center justify-center mx-auto mb-5">
+                  <Lock size={26} />
+                </div>
+                <h3 className="text-2xl font-extrabold tracking-tight text-slate-900 mb-2">
+                  Verified Metrics &amp; Contact Locked
+                </h3>
+                <p className="text-xs text-slate-500 mb-6 leading-relaxed">
+                  Laser-timed speed verifications, skill percentages, guardian contact emails, and direct messaging are restricted to verified <strong className="text-slate-800">.EDU College Coaches, Parents, and Athletes</strong>.
+                </p>
+                <button
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className="w-full text-white font-extrabold py-3.5 rounded-xl uppercase tracking-wider text-xs hover:opacity-95 transition-opacity"
+                  style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+                >
+                  Open Menu in Top Right to Sign In
+                </button>
+              </div>
+            </div>
+          )}
 
         <div
           style={isLocked ? { filter: 'blur(12px)', WebkitFilter: 'blur(12px)' } : {}}
@@ -1368,6 +1472,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                 </div>
               </div>
             </div>
+          </div>
           </div>
         </div>
       </div>
