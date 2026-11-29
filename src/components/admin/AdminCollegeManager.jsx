@@ -72,7 +72,30 @@ export const AdminCollegeManager = ({ db, appId }) => {
   const [importing, setImporting] = useState(false);
   const [statusMsg, setStatusMsg] = useState(null);
   const [findingLogos, setFindingLogos] = useState(false);
-const [logoProgress, setLogoProgress] = useState('');
+  const [logoProgress, setLogoProgress] = useState('');
+  const [enriching, setEnriching] = useState(false);
+
+  const handleEnrichBatch = async () => {
+    setEnriching(true);
+    setStatusMsg(null);
+    try {
+      const enrichFn = httpsCallable(getFunctions(app), 'enrichMissingColleges', {
+        timeout: 300000,
+      });
+      const { data } = await enrichFn({ appId, batchSize: 8 });
+      setStatusMsg({
+        type: 'success',
+        text: `Checked ${data.processed} schools: auto-filled ${data.updated}. (${data.remaining} incomplete schools remaining)`,
+      });
+    } catch (err) {
+      setStatusMsg({
+        type: 'error',
+        text: 'Enrichment failed: ' + err.message,
+      });
+    } finally {
+      setEnriching(false);
+    }
+  };
 
 const handleBatchFindLogos = async () => {
   // Only process schools that don't already have a saved logoUrl
@@ -479,6 +502,18 @@ const handleRunRadarNow = async () => {
             className="bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 text-white text-[11px] font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl flex items-center gap-2 transition-colors shadow-sm"
           >
             {findingLogos ? (logoProgress || 'Finding Logos...') : 'Auto-Find Missing Logos'}
+          </button>
+          <button
+            type="button"
+            onClick={handleEnrichBatch}
+            disabled={enriching}
+            className="bg-[#1c7ed6] hover:bg-blue-700 disabled:bg-slate-400 text-white text-[11px] font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl flex items-center gap-2 transition-colors shadow-sm"
+          >
+            {enriching ? (
+              <><Loader2 size={13} className="animate-spin" /> Enriching 8 Schools...</>
+            ) : (
+              'Auto-Fill Missing Info (Batch of 8)'
+            )}
           </button>
         </div>
 

@@ -810,3 +810,162 @@ exports.triggerCampScan = onCall(
     }
   }
 );
+// --- 12. TARGETED COLLEGE DIRECTORY ENRICHMENT (FILL MISSING FIELDS) ---
+async function runCollegeEnrichment({ overrideAppId, batchSize = 8 } = {}) {
+  const db = getFirestore();
+  const appId = overrideAppId || process.env.DNA_APP_ID || "default-app-id";
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+
+  const collegesCol = db.collection(`artifacts/${appId}/public/data/colleges`);
+  const snap = await collegesCol.get();
+
+  const fourteenDaysAgo = Date.now() - 14 * 24 * 60 * 60 * 1000;
+  const isMissing = (val) =>
+    !val || String(val).trim() === "" || /^(tba|tbd|n\/a|none|unknown)$/i.test(String(val).trim());
+
+  // 1. Find colleges missing key contact/recruiting fields that haven't been checked recently
+  const candidates = [];
+  snap.forEach((docSnap) => {
+    const data = docSnap.data();
+    const needsInfo =
+      isMissing(data.coach) ||
+      isMissing(data.email) ||
+      isMissing(data.questionnaireUrl) ||
+      isMissing(data.website);
+
+    const recentlyChecked = data.lastEnrichedAt && data.lastEnrichedAt > fourteenDaysAgo;
+    if (needsInfo && !recentlyChecked && data.name) {
+      candidates.push({ id: docSnap.id, ...data });
+    }
+  });
+
+  const batch = candidates.slice(0, Math.min(batchSize, 12));
+  let updatedCount = 0;
+  const results = [];
+
+  // 2. Run a focused Google-grounded Gemini lookup for each school
+  for (const school of batch) {
+    try {
+      const prompt = `Search the official athletics website and staff directory for "${school.name}" (${school.state || "US"}, ${school.division || "College"}) women's flag football program.
+Find the following details if publicly available:
+- Head Coach full name
+- Head Coach official university email (.edu)
+- Official women's flag football team webpage URL
+- Official recruiting questionnaire URL
+- Conference name
+
+Return ONLY a valid JSON object (no markdown fences) with these exact keys. Use "" for any field you cannot verify from a real source:
+{
+  "coach": "",
+  "email": "",
+  "website": "",
+  "questionnaireUrl": "",
+  "conference": ""
+}`;
+
+      const response = await ai.models.generateContent({
+        model: "gemini-3.8-flash",
+        contents: prompt,
+        config: { tools: [{ googleSearch: {} }] },
+      });
+
+      const rawText = (response.text || "").replace(/```json|```/gi, "").trim();
+      const match = rawText.match(/\{[\s\S]*\}/);
+      const found = match ? JSON.parse(match[0]) : {};
+
+      // Only fill fields that are currently missing + basic validation
+      const updates = { lastEnrichedAt: Date.now() };
+      const filledFields = [];
+
+      if (isMissing(school.coach) && !isMissing(found.coach)) {
+        updates.coach = String(found.coach).trim();
+        filledFields.push("coach");
+      }
+      if (
+        isMissing(school.email) &&
+        typeof found.email === "string" &&
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(found.email.trim()) &&
+        !/example\.com|school\.edu/i.test(found.email)
+      ) {
+        updates.email = found.email.trim().toLowerCase();
+        filledFields.push("email");
+      }
+      if (
+        isMissing(school.website) &&
+        typeof found.website === "string" &&
+        /^https?:\/\//i.test(found.website.trim())
+      ) {
+        updates.website = found.website.trim();
+        filledFields.push("website");
+      }
+      if (
+        isMissing(school.questionnaireUrl) &&
+        typeof found.questionnaireUrl === "string" &&
+        /^https?:\/\//i.test(found.questionnaireUrl.trim())
+      ) {
+        updates.questionnaireUrl = found.questionnaireUrl.trim();
+        filledFields.push("questionnaireUrl");
+      }
+      if (isMissing(school.conference) && !isMissing(found.conference)) {
+        updates.conference = String(found.conference).trim();
+        filledFields.push("conference");
+      }
+
+      if (filledFields.length > 0) {
+        updates.updatedAt = Date.now();
+        updatedCount++;
+      }
+
+      await collegesCol.doc(school.id).update(updates);
+      results.push({ name: school.name, filledFields });
+    } catch (err) {
+      logger.warn(`Enrichment failed for ${school.name}:`, err.message);
+      results.push({ name: school.name, error: err.message });
+    }
+  }
+
+  return {
+    processed: batch.length,
+    updated: updatedCount,
+    remaining: Math.max(0, candidates.length - batch.length),
+    results,
+  };
+}
+
+// On-demand callable for AdminCollegeManager
+exports.enrichMissingColleges = onCall(
+  { cors: true, timeoutSeconds: 300, memory: "512MiB", secrets: ["GEMINI_API_KEY"] },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign in required.");
+    }
+    try {
+      return await runCollegeEnrichment({
+        overrideAppId: request.data?.appId,
+        batchSize: request.data?.batchSize || 8,
+      });
+    } catch (err) {
+      logger.error("enrichMissingColleges failed:", err);
+      throw new HttpsError("failed-precondition", err?.message || "Enrichment failed.");
+    }
+  }
+);
+
+// Automatic nightly sweep (enriches 10 missing schools every night at 3:00 AM ET)
+exports.scheduledCollegeEnrich = onSchedule(
+  {
+    schedule: "every day 03:00",
+    timeZone: "America/New_York",
+    timeoutSeconds: 300,
+    memory: "512MiB",
+    secrets: ["GEMINI_API_KEY"],
+  },
+  async () => {
+    try {
+      const res = await runCollegeEnrichment({ batchSize: 10 });
+      logger.info("Nightly scheduledCollegeEnrich completed:", res);
+    } catch (err) {
+      logger.error("scheduledCollegeEnrich failed:", err);
+    }
+  }
+);
