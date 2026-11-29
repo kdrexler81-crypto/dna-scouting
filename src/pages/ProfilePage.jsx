@@ -189,7 +189,27 @@ const getVideoEmbedUrl = (input) => {
 
   return null;
 };
-
+// --- INSTAGRAM REELS EMBED PARSER (SUPPORTS 1 TO 3 PUBLIC REEL LINKS) ---
+const getInstagramReelEmbeds = (input = '') => {
+  if (!input || typeof input !== 'string') return [];
+  const regex = /instagram\.com\/(reel|reels|p)\/([a-zA-Z0-9_-]+)/gi;
+  const seen = new Set();
+  const embeds = [];
+  for (const match of input.matchAll(regex)) {
+    const type = match[1].toLowerCase() === 'p' ? 'p' : 'reel';
+    const code = match[2];
+    if (!seen.has(code)) {
+      seen.add(code);
+      embeds.push({
+        code,
+        originalUrl: `https://www.instagram.com/${type}/${code}/`,
+        embedUrl: `https://www.instagram.com/${type}/${code}/embed/`,
+      });
+    }
+    if (embeds.length >= 3) break;
+  }
+  return embeds;
+};
 // --- COPY & PASTE PROFILE TEXT PARSER ---
 const US_STATES = new Set([
   'AL','AK','AZ','AR','CA','CO','CT','DE','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME','MD',
@@ -702,6 +722,7 @@ export const ProfilePage = ({ onBack }) => {
 
   const highlightUrl = player.hudlLink || player.highlightUrl || player.videoUrl || player.filmLink || '';
   const embedUrl = getVideoEmbedUrl(highlightUrl);
+  const reelEmbeds = getInstagramReelEmbeds(player.instagramReelsUrl || player.instagram || '');
   const twitterHandle = player.twitter || player.social || '';
 
   const seasons = Array.isArray(player.yearlyStats)
@@ -1107,7 +1128,44 @@ export const ProfilePage = ({ onBack }) => {
                     </div>
                   )}
                 </div>
-
+{/* Playable Instagram Reels Grid */}
+                {!isLocked && reelEmbeds.length > 0 && (
+                  <div className="mb-6 pt-5 border-t border-slate-100">
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                        <Video size={13} className="text-[#d6336c]" /> Instagram Highlight Reels ({reelEmbeds.length})
+                      </span>
+                    </div>
+                    <div className={`grid gap-3 ${reelEmbeds.length === 1 ? 'grid-cols-1 max-w-[320px]' : 'grid-cols-1 sm:grid-cols-2'}`}>
+                      {reelEmbeds.map((reel) => (
+                        <div
+                          key={reel.code}
+                          className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 shadow-2xs"
+                        >
+                          <div className="relative w-full aspect-[9/16] max-h-[480px] bg-white">
+                            <iframe
+                              src={reel.embedUrl}
+                              title={`${player.name} Instagram Reel`}
+                              className="absolute inset-0 w-full h-full"
+                              frameBorder="0"
+                              scrolling="no"
+                              allowTransparency="true"
+                              allow="encrypted-media"
+                            />
+                          </div>
+                          <a
+                            href={reel.originalUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="flex items-center justify-center gap-1.5 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:text-[#d6336c] bg-white border-t border-slate-200 transition-colors"
+                          >
+                            Watch on Instagram <ExternalLink size={10} />
+                          </a>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {/* Verified In-Season & Career Production */}
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
@@ -1244,7 +1302,12 @@ export const ProfilePage = ({ onBack }) => {
                       </a>
                     )}
                     {player.instagramReelsUrl && (
-                      <a href={ensureHttps(player.instagramReelsUrl)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold transition-colors">
+                      <a
+                        href={ensureHttps(player.instagramReelsUrl.split(/[\s,]+/).find(Boolean) || '')}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold transition-colors"
+                      >
                         <Video size={14} className="text-[#d6336c]" /> IG Reels <ExternalLink size={11} className="text-slate-400" />
                       </a>
                     )}
@@ -1548,9 +1611,20 @@ export const ProfilePage = ({ onBack }) => {
                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">NCSA Recruiting URL</label>
                     <input type="url" placeholder="https://www.ncsasports.org/..." value={editForm.ncsaUrl || ''} onChange={(e) => setEditForm({ ...editForm, ncsaUrl: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
                   </div>
-                  <div>
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Instagram Reels Highlight URL</label>
-                    <input type="url" placeholder="https://www.instagram.com/reel/..." value={editForm.instagramReelsUrl || ''} onChange={(e) => setEditForm({ ...editForm, instagramReelsUrl: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
+                  <div className="sm:col-span-2">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+                      Instagram Reels Highlight URLs (1–3 Public Reel Links)
+                    </label>
+                    <textarea
+                      rows={2}
+                      placeholder="Paste 1 to 3 public Instagram Reel links (separated by commas or new lines), e.g. https://www.instagram.com/reel/..."
+                      value={editForm.instagramReelsUrl || ''}
+                      onChange={(e) => setEditForm({ ...editForm, instagramReelsUrl: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]"
+                    />
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      Public Instagram Reels embed and play directly on your profile below your highlight tape.
+                    </p>
                   </div>
                 </div>
               </div>
