@@ -864,11 +864,18 @@ Return ONLY a valid JSON object (no markdown fences) with these exact keys. Use 
   "conference": ""
 }`;
 
-        const response = await ai.models.generateContent({
-          model: "gemini-3.8-flash",
-          contents: prompt,
-          config: { tools: [{ googleSearch: {} }] },
-        });
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error("School lookup timed out (25s)")), 25000)
+        );
+
+        const response = await Promise.race([
+          ai.models.generateContent({
+            model: "gemini-3.8-flash",
+            contents: prompt,
+            config: { tools: [{ googleSearch: {} }] },
+          }),
+          timeoutPromise,
+        ]);
 
         const rawText = (response.text || "").replace(/```json|```/gi, "").trim();
         const match = rawText.match(/\{[\s\S]*\}/);
