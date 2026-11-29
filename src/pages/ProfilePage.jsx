@@ -1136,32 +1136,9 @@ export const ProfilePage = ({ onBack }) => {
                         <Video size={13} className="text-[#d6336c]" /> Instagram Highlight Reels ({reelEmbeds.length})
                       </span>
                     </div>
-                    <div className={`grid gap-3 ${reelEmbeds.length === 1 ? 'grid-cols-1 max-w-[320px]' : 'grid-cols-1 sm:grid-cols-2'}`}>
+                    <div className={`grid gap-4 ${reelEmbeds.length === 1 ? 'grid-cols-1 max-w-[340px]' : 'grid-cols-1 sm:grid-cols-2'}`}>
                       {reelEmbeds.map((reel) => (
-                        <div
-                          key={reel.code}
-                          className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 shadow-2xs"
-                        >
-                          <div className="relative w-full aspect-[9/16] max-h-[480px] bg-white">
-                            <iframe
-                              src={reel.embedUrl}
-                              title={`${player.name} Instagram Reel`}
-                              className="absolute inset-0 w-full h-full"
-                              frameBorder="0"
-                              scrolling="no"
-                              allowTransparency="true"
-                              allow="encrypted-media"
-                            />
-                          </div>
-                          <a
-                            href={reel.originalUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="flex items-center justify-center gap-1.5 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:text-[#d6336c] bg-white border-t border-slate-200 transition-colors"
-                          >
-                            Watch on Instagram <ExternalLink size={10} />
-                          </a>
-                        </div>
+                        <InstagramReelCard key={reel.code} reel={reel} />
                       ))}
                     </div>
                   </div>
@@ -1817,6 +1794,66 @@ function MetricCard({ label, value, highlight = false }) {
       >
         {value}
       </span>
+    </div>
+  );
+}
+// Official Instagram Reel Embed (uses Instagram's embed.js with clickable fallback)
+function InstagramReelCard({ reel }) {
+  useEffect(() => {
+    const processEmbeds = () => {
+      if (window.instgrm?.Embeds) {
+        window.instgrm.Embeds.process();
+      }
+    };
+
+    if (!document.getElementById('instagram-embed-script')) {
+      const script = document.createElement('script');
+      script.id = 'instagram-embed-script';
+      script.src = 'https://www.instagram.com/embed.js';
+      script.async = true;
+      script.onload = processEmbeds;
+      document.body.appendChild(script);
+    } else {
+      processEmbeds();
+    }
+  }, [reel.originalUrl]);
+
+  return (
+    <div className="rounded-xl overflow-hidden border border-slate-200 bg-white shadow-2xs flex flex-col justify-between">
+      <div className="p-2 flex justify-center overflow-hidden">
+        <blockquote
+          className="instagram-media"
+          data-instgrm-permalink={`${reel.originalUrl}?utm_source=ig_embed&utm_campaign=loading`}
+          data-instgrm-version="14"
+          style={{
+            background: '#FFF',
+            border: 0,
+            borderRadius: '10px',
+            margin: '0 auto',
+            maxWidth: '326px',
+            minWidth: '260px',
+            width: '100%',
+          }}
+        >
+          <a
+            href={reel.originalUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="flex flex-col items-center justify-center py-12 px-4 text-center text-xs font-bold text-slate-600 hover:text-[#d6336c]"
+          >
+            <Video size={28} className="text-[#d6336c] mb-2" />
+            View Highlight Reel on Instagram
+          </a>
+        </blockquote>
+      </div>
+      <a
+        href={reel.originalUrl}
+        target="_blank"
+        rel="noreferrer"
+        className="flex items-center justify-center gap-1.5 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:text-[#d6336c] bg-slate-50 border-t border-slate-200 transition-colors"
+      >
+        Watch on Instagram <ExternalLink size={10} />
+      </a>
     </div>
   );
 }

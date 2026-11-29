@@ -33,6 +33,8 @@ exports.importExternalProfile = onCall({ cors: true }, async (request) => {
     imported.hudlLink = rawUrl;
   } else if (lowerUrl.includes("twitter.com/") || lowerUrl.includes("x.com/")) {
     imported.twitter = rawUrl;
+  } else if (/instagram\.com\/(reel|reels|p)\//i.test(lowerUrl)) {
+    imported.instagramReelsUrl = rawUrl;
   } else if (lowerUrl.includes("instagram.com/")) {
     imported.instagram = rawUrl;
   } else if (lowerUrl.includes("tiktok.com/")) {
@@ -72,7 +74,13 @@ exports.importExternalProfile = onCall({ cors: true }, async (request) => {
           .replace(/\s*[-|•]\s*(Hudl|MaxPreps|NCSA|SportsRecruits|YouTube|Instagram|X|Twitter).*$/i, "")
           .replace(/'s\s+(Football|Flag Football|Profile|Highlights).*$/i, "")
           .trim();
-        if (cleanName && cleanName.length >= 3 && cleanName.length <= 50 && !/hudl|login|sign in/i.test(cleanName)) {
+        if (
+          cleanName &&
+          cleanName.length >= 3 &&
+          cleanName.length <= 50 &&
+          !/^(instagram|tiktok|youtube|twitter|x|maxpreps|ncsa|hudl|facebook)$/i.test(cleanName) &&
+          !/hudl|login|sign in|instagram|log in|page not found/i.test(cleanName)
+        ) {
           imported.name = cleanName;
         }
       }
