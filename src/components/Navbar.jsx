@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Menu, X, Trophy, GraduationCap, Home, Shield, Users, Sparkles,
-  LogOut, LayoutDashboard, Building, Lock, ExternalLink
+  LogOut, LayoutDashboard, Building, Lock, ExternalLink, Calendar
 } from 'lucide-react';
 
 export const Navbar = ({
@@ -63,6 +63,7 @@ export const Navbar = ({
             {[
               { label: 'Leaderboard', path: '/' },
               { label: 'College Directory', path: '/colleges' },
+              { label: 'Camps', path: '/camps' },
               { label: 'Roster', path: '/roster' },
               { label: 'Features', path: '/about' },
             ].map((item) => (
