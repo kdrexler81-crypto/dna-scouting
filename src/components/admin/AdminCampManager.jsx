@@ -48,11 +48,18 @@ export const AdminCampManager = () => {
       orderBy('date', 'asc')
     );
 
-    const unsubPending = onSnapshot(pendingQ, (snap) => {
-      const items = [];
-      snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
-      setPendingCamps(items);
-    });
+    const unsubPending = onSnapshot(
+      pendingQ,
+      (snap) => {
+        const items = [];
+        snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
+        setPendingCamps(items);
+      },
+      (err) => {
+        console.error('pendingCamps read error:', err);
+        setScanMsg(`Queue read error: ${err.message}`);
+      }
+    );
 
     const unsubLive = onSnapshot(liveQ, (snap) => {
       const items = [];
@@ -73,7 +80,7 @@ export const AdminCampManager = () => {
     setScanMsg('');
     try {
       const scanFn = httpsCallable(getFunctions(app), 'triggerCampScan', { timeout: 180000 });
-      const { data } = await scanFn();
+      const { data } = await scanFn({ appId });
       setScanMsg(
         `Scan complete: ${data?.added ?? 0} new camp(s) added to review queue (${data?.skipped ?? 0} duplicates/past skipped).`
       );

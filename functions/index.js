@@ -698,9 +698,9 @@ exports.fetchImageAsDataUrl = onCall({ cors: true }, async (request) => {
   }
 });
 // --- 11. AUTOMATED WEEKLY FLAG FOOTBALL CAMP & PROSPECT DAY RADAR ---
-async function runFlagCampScan() {
+async function runFlagCampScan(overrideAppId) {
   const db = getFirestore();
-  const appId = process.env.DNA_APP_ID || "default-app-id";
+  const appId = overrideAppId || process.env.DNA_APP_ID || "default-app-id";
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
   const todayStr = new Date().toISOString().split("T")[0];
@@ -803,7 +803,7 @@ exports.triggerCampScan = onCall(
       throw new HttpsError("unauthenticated", "Sign in required.");
     }
     try {
-      return await runFlagCampScan();
+      return await runFlagCampScan(request.data?.appId);
     } catch (err) {
       logger.error("triggerCampScan failed:", err);
       throw new HttpsError("internal", err.message || "Camp scan failed.");
