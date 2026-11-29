@@ -1,6 +1,7 @@
 // functions/index.js
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { getFirestore } = require("firebase-admin/firestore");
 const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
 const Parser = require("rss-parser");
@@ -612,7 +613,7 @@ If a field cannot be verified from official sources, leave it as an empty string
 
     try {
       const response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
+        model: "gemini-3.8-flash",
         contents: prompt,
         config: {
           tools: [{ googleSearch: {} }],
@@ -660,7 +661,7 @@ ${schoolListText}`;
 
     try {
       const response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
+        model: "gemini-3.8-flash",
         contents: prompt,
       });
 
@@ -705,7 +706,7 @@ async function runFlagCampScan() {
   const todayStr = new Date().toISOString().split("T")[0];
   const prompt = `Today is ${todayStr}. Search the web for upcoming women's and girls' college flag football prospect days, ID camps, and major college recruiting showcases in the United States scheduled between ${todayStr} and 120 days from now.
 Focus on NCAA, NAIA, NJCAA, and 3C2A college programs as well as major national showcases (e.g. NFL FLAG, UA Next, USA Football).
-Return ONLY a valid JSON array (no markdown fences) of up to 15 verified upcoming events with these exact keys:
+Return ONLY a valid JSON array (no markdown fences) of up to 8 verified upcoming events with these exact keys:
 [
   {
     "title": "Event Name (e.g., Keiser University Flag Football Prospect Day)",
@@ -722,7 +723,7 @@ Return ONLY a valid JSON array (no markdown fences) of up to 15 verified upcomin
 Only include events with a confirmed future date and a real URL.`;
 
   const response = await ai.models.generateContent({
-    model: "gemini-2.5-flash",
+    model: "gemini-3.8-flash",
     contents: prompt,
     config: { tools: [{ googleSearch: {} }] },
   });
@@ -796,7 +797,7 @@ exports.scanFlagCamps = onSchedule(
 );
 
 exports.triggerCampScan = onCall(
-  { cors: true, secrets: ["GEMINI_API_KEY"] },
+  { cors: true, timeoutSeconds: 180, memory: "512MiB", secrets: ["GEMINI_API_KEY"] },
   async (request) => {
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Sign in required.");

@@ -72,7 +72,7 @@ export const AdminCampManager = () => {
     setScanning(true);
     setScanMsg('');
     try {
-      const scanFn = httpsCallable(getFunctions(app), 'triggerCampScan');
+      const scanFn = httpsCallable(getFunctions(app), 'triggerCampScan', { timeout: 180000 });
       const { data } = await scanFn();
       setScanMsg(
         `Scan complete: ${data?.added ?? 0} new camp(s) added to review queue (${data?.skipped ?? 0} duplicates/past skipped).`
