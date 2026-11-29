@@ -72,12 +72,12 @@ const DraggableCard = ({ player, onClick }) => {
 const DroppableColumn = ({ id, title, players, onPlayerClick }) => {
   const { isOver, setNodeRef } = useDroppable({ id });
   return (
-    <div className="flex flex-col bg-slate-50/50 rounded-3xl border border-slate-100 h-[650px] flex-1 min-w-[300px]">
-       <div className="p-5 border-b border-slate-100 bg-white flex justify-between items-center rounded-t-3xl">
+    <div className="flex flex-col bg-slate-50/50 rounded-3xl border border-slate-100 w-full md:flex-1 md:min-w-[300px] md:h-[650px]">
+       <div className="shrink-0 p-5 border-b border-slate-100 bg-white flex justify-between items-center rounded-t-3xl">
          <h3 className="font-extrabold text-slate-800 uppercase tracking-tight text-sm" style={displayFont}>{title}</h3>
          <span className="text-[11px] font-bold bg-slate-100 text-slate-500 px-2.5 py-1 rounded-full">{players.length}</span>
        </div>
-       <div ref={setNodeRef} className={`flex-1 p-4 overflow-y-auto space-y-3 transition-colors rounded-b-3xl ${isOver ? 'bg-blue-50/50 ring-2 ring-inset ring-[#1c7ed6]/20' : ''}`}>
+       <div ref={setNodeRef} className={`flex-1 p-4 min-h-[120px] md:overflow-y-auto space-y-3 transition-colors rounded-b-3xl ${isOver ? 'bg-blue-50/50 ring-2 ring-inset ring-[#1c7ed6]/20' : ''}`}>
          {players.map(p => <DraggableCard key={p.id} player={p} onClick={onPlayerClick} />)}
        </div>
     </div>
@@ -453,7 +453,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
                 </div>
                 <button onClick={exportBoardCSV} className="text-[10px] font-bold text-white bg-slate-900 px-5 py-2.5 rounded-full flex items-center gap-2 uppercase tracking-wider hover:bg-[#1c7ed6] transition-colors shadow-sm whitespace-nowrap"><Download size={14}/> Export Board to CSV</button>
              </div>
-             <div className="flex flex-col md:flex-row gap-6 overflow-x-auto pb-6">
+             <div className="flex flex-col md:flex-row gap-6 md:overflow-x-auto pb-6">
                 <DroppableColumn id="priority" title="High Priority" players={boardData.priority.map(id => players.find(p=>p.id===id)).filter(Boolean)} onPlayerClick={onSelect} />
                 <DroppableColumn id="interested" title="Interested / Watch" players={boardData.interested.map(id => players.find(p=>p.id===id)).filter(Boolean)} onPlayerClick={onSelect} />
                 <DroppableColumn id="pass" title="Pass / Archive" players={boardData.pass.map(id => players.find(p=>p.id===id)).filter(Boolean)} onPlayerClick={onSelect} />
