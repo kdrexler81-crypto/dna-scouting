@@ -678,3 +678,21 @@ ${schoolListText}`;
     }
   }
 );
+// --- 10. CORS-SAFE IMAGE PROXY FOR GRAPHIC STUDIO ---
+exports.fetchImageAsDataUrl = onCall({ cors: true }, async (request) => {
+  const imageUrl = (request.data?.url || "").trim();
+  if (!imageUrl || !/^https?:\/\//i.test(imageUrl)) {
+    throw new HttpsError("invalid-argument", "Valid image URL required.");
+  }
+
+  try {
+    const res = await fetch(imageUrl, { redirect: "follow", signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error(`Image fetch failed (${res.status})`);
+    const contentType = res.headers.get("content-type") || "image/jpeg";
+    const buffer = Buffer.from(await res.arrayBuffer());
+    return { dataUrl: `data:${contentType};base64,${buffer.toString("base64")}` };
+  } catch (err) {
+    logger.error("fetchImageAsDataUrl error:", err);
+    throw new HttpsError("internal", "Could not load remote image.");
+  }
+});

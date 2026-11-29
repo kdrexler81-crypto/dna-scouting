@@ -5,6 +5,8 @@ import {
   Sliders, Type, Layers, Scissors, ChevronLeft, ChevronRight,
   Check, Loader2, RotateCcw, Image as ImageIcon
 } from 'lucide-react';
+import { getFunctions, httpsCallable } from 'firebase/functions';
+import { useApp } from '../context/AppContext';
 
 const STEPS = [
   { num: 1, label: 'Details', icon: User },
@@ -47,7 +49,7 @@ const COLOR_PRESETS = [
 export const GraphicStudio = ({ player = {}, colleges = [] }) => {
   const canvasRef = useRef(null);
   const [step, setStep] = useState(1);
-
+  const { app } = useApp();
   // Step 1: Athlete Details
   const [athleteName, setAthleteName] = useState(player?.name || '');
   const [positionText, setPositionText] = useState(
@@ -104,30 +106,52 @@ export const GraphicStudio = ({ player = {}, colleges = [] }) => {
       .sort((a, b) => a.localeCompare(b));
   }, [colleges]);
 
-  // Load main athlete photo (or AI cutout)
-  useEffect(() => {
-    setPhotoCorsWarning(false);
-    const activeSrc =
-      useCutout && cutoutPhotoUrl
-        ? cutoutPhotoUrl
-        : photoMode === 'upload'
-        ? uploadedPhotoUrl
-        : player?.avatar;
+  // Load main athlete photo (or AI cutout) with automatic CORS proxy fallback
+useEffect(() => {
+  let cancelled = false;
+  setPhotoCorsWarning(false);
 
-    if (!activeSrc) {
-      setLoadedImg(null);
-      return;
-    }
+  const activeSrc =
+    useCutout && cutoutPhotoUrl
+      ? cutoutPhotoUrl
+      : photoMode === 'upload'
+      ? uploadedPhotoUrl
+      : player?.avatar;
 
+  if (!activeSrc) {
+    setLoadedImg(null);
+    return;
+  }
+
+  const loadImg = (src, allowProxyFallback) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    img.onload = () => setLoadedImg(img);
-    img.onerror = () => {
+    img.onload = () => {
+      if (!cancelled) setLoadedImg(img);
+    };
+    img.onerror = async () => {
+      if (cancelled) return;
+      if (allowProxyFallback && /^https?:\/\//i.test(src) && app) {
+        try {
+          const proxyFn = httpsCallable(getFunctions(app), 'fetchImageAsDataUrl');
+          const { data } = await proxyFn({ url: src });
+          if (!cancelled && data?.dataUrl) {
+            loadImg(data.dataUrl, false);
+            return;
+          }
+        } catch (err) {
+          console.warn('Image proxy fallback failed:', err);
+        }
+      }
       setLoadedImg(null);
       if (photoMode === 'profile') setPhotoCorsWarning(true);
     };
-    img.src = activeSrc;
-  }, [photoMode, uploadedPhotoUrl, cutoutPhotoUrl, useCutout, player?.avatar]);
+    img.src = src;
+  };
+
+  loadImg(activeSrc, true);
+  return () => { cancelled = true; };
+}, [photoMode, uploadedPhotoUrl, cutoutPhotoUrl, useCutout, player?.avatar, app]);
 
   // Load uploaded school/club logo
   useEffect(() => {
@@ -378,23 +402,28 @@ export const GraphicStudio = ({ player = {}, colleges = [] }) => {
 
     // 5. TOP-LEFT: VERIFIED BADGE + OPTIONAL SCHOOL LOGO
     ctx.save();
+    const badgeLabel = 'DNA FLAG RATINGS • VERIFIED';
+    ctx.font = '800 20px "Plus Jakarta Sans", system-ui, sans-serif';
+    const badgeTextWidth = ctx.measureText(badgeLabel).width;
+    const badgePillWidth = Math.ceil(badgeTextWidth + 92);
+
     ctx.fillStyle = isLight ? 'rgba(15, 23, 42, 0.92)' : 'rgba(15, 23, 42, 0.84)';
     ctx.strokeStyle = 'rgba(255,255,255,0.22)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(56, 56, 360, 62, 31);
+    ctx.roundRect(56, 56, badgePillWidth, 62, 31);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#38bdf8';
     ctx.beginPath();
-    ctx.arc(92, 87, 9, 0, Math.PI * 2);
+    ctx.arc(90, 87, 9, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = '800 21px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('DNA FLAG RATINGS • VERIFIED', 114, 88);
+    ctx.fillText(badgeLabel, 114, 88);
     ctx.restore();
 
     if (loadedLogo) {
