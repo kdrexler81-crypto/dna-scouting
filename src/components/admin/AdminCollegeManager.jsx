@@ -82,7 +82,7 @@ export const AdminCollegeManager = ({ db, appId }) => {
       const enrichFn = httpsCallable(getFunctions(app), 'enrichMissingColleges', {
         timeout: 300000,
       });
-      const { data } = await enrichFn({ appId, batchSize: 8 });
+      const { data } = await enrichFn({ appId, batchSize: 5 });
       setStatusMsg({
         type: 'success',
         text: `Checked ${data.processed} schools: auto-filled ${data.updated}. (${data.remaining} incomplete schools remaining)`,
