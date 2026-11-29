@@ -696,3 +696,116 @@ exports.fetchImageAsDataUrl = onCall({ cors: true }, async (request) => {
     throw new HttpsError("internal", "Could not load remote image.");
   }
 });
+// --- 11. AUTOMATED WEEKLY FLAG FOOTBALL CAMP & PROSPECT DAY RADAR ---
+async function runFlagCampScan() {
+  const db = getFirestore();
+  const appId = process.env.DNA_APP_ID || "default-app-id";
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+
+  const todayStr = new Date().toISOString().split("T")[0];
+  const prompt = `Today is ${todayStr}. Search the web for upcoming women's and girls' college flag football prospect days, ID camps, and major college recruiting showcases in the United States scheduled between ${todayStr} and 120 days from now.
+Focus on NCAA, NAIA, NJCAA, and 3C2A college programs as well as major national showcases (e.g. NFL FLAG, UA Next, USA Football).
+Return ONLY a valid JSON array (no markdown fences) of up to 15 verified upcoming events with these exact keys:
+[
+  {
+    "title": "Event Name (e.g., Keiser University Flag Football Prospect Day)",
+    "host": "College or Organization Name",
+    "date": "YYYY-MM-DD",
+    "city": "City",
+    "state": "2-letter State Code (e.g., FL, NJ, CA)",
+    "division": "NCAA D1 | NCAA D2 | NCAA D3 | NAIA | NJCAA | Showcase",
+    "grades": "e.g., Grades 9-12 or Classes 2027-2030",
+    "cost": "e.g., $75 or Free",
+    "registrationUrl": "https://..."
+  }
+]
+Only include events with a confirmed future date and a real URL.`;
+
+  const response = await ai.models.generateContent({
+    model: "gemini-2.5-flash",
+    contents: prompt,
+    config: { tools: [{ googleSearch: {} }] },
+  });
+
+  const rawText = (response.text || "").replace(/```json|```/gi, "").trim();
+  const match = rawText.match(/\[[\s\S]*\]/);
+  if (!match) return { added: 0, skipped: 0 };
+
+  const foundEvents = JSON.parse(match[0]);
+  const liveCol = db.collection(`artifacts/${appId}/public/data/camps`);
+  const pendingCol = db.collection(`artifacts/${appId}/public/data/pendingCamps`);
+
+  // Build deduplication set from live + pending camps
+  const [liveSnap, pendingSnap] = await Promise.all([liveCol.get(), pendingCol.get()]);
+  const existingKeys = new Set();
+  const makeKey = (ev) =>
+    `${(ev.host || "").toLowerCase().trim()}|${(ev.date || "").trim()}`;
+
+  liveSnap.forEach((d) => existingKeys.add(makeKey(d.data())));
+  pendingSnap.forEach((d) => existingKeys.add(makeKey(d.data())));
+
+  let added = 0;
+  let skipped = 0;
+
+  for (const ev of foundEvents) {
+    if (!ev.title || !ev.date || ev.date < todayStr) {
+      skipped++;
+      continue;
+    }
+    const key = makeKey(ev);
+    if (existingKeys.has(key)) {
+      skipped++;
+      continue;
+    }
+    existingKeys.add(key);
+
+    await pendingCol.add({
+      title: String(ev.title).trim(),
+      host: String(ev.host || "").trim(),
+      date: String(ev.date).trim(),
+      city: String(ev.city || "").trim(),
+      state: String(ev.state || "").toUpperCase().slice(0, 2),
+      division: String(ev.division || "Showcase").trim(),
+      grades: String(ev.grades || "Grades 9-12").trim(),
+      cost: String(ev.cost || "See Link").trim(),
+      registrationUrl: String(ev.registrationUrl || "").trim(),
+      source: "ai_radar",
+      isDnaFeatured: false,
+      createdAt: Date.now(),
+    });
+    added++;
+  }
+
+  return { added, skipped };
+}
+
+exports.scanFlagCamps = onSchedule(
+  {
+    schedule: "every monday 07:00",
+    timeZone: "America/New_York",
+    secrets: ["GEMINI_API_KEY"],
+  },
+  async () => {
+    try {
+      const result = await runFlagCampScan();
+      logger.info("Weekly scanFlagCamps completed:", result);
+    } catch (err) {
+      logger.error("scanFlagCamps failed:", err);
+    }
+  }
+);
+
+exports.triggerCampScan = onCall(
+  { cors: true, secrets: ["GEMINI_API_KEY"] },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign in required.");
+    }
+    try {
+      return await runFlagCampScan();
+    } catch (err) {
+      logger.error("triggerCampScan failed:", err);
+      throw new HttpsError("internal", err.message || "Camp scan failed.");
+    }
+  }
+);

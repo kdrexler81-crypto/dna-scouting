@@ -13,6 +13,7 @@ import { PublicHub } from './pages/PublicHub';
 import { RosterPage } from './pages/RosterPage';
 import { AboutPage } from './pages/AboutPage';
 import { CollegeDirectory } from './pages/CollegeDirectory';
+import { CampCalendar } from './pages/CampCalendar';
 
 // --- LAYOUT COMPONENTS ---
 import { Navbar } from './components/Navbar';
