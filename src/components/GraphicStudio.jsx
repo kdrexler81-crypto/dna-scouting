@@ -207,16 +207,31 @@ useEffect(() => {
     setRemovingBg(true);
     setBgRemoveError('');
     try {
+      let imageInput = sourceSrc;
+
+      // 1. If using a remote profile pic URL, fetch it via your CORS-safe proxy first
+      if (/^https?:\/\//i.test(sourceSrc) && app) {
+        const proxyFn = httpsCallable(getFunctions(app), 'fetchImageAsDataUrl');
+        const { data } = await proxyFn({ url: sourceSrc });
+        if (data?.dataUrl) {
+          imageInput = data.dataUrl;
+        }
+      }
+
+      // 2. Convert data URL to a Blob for reliable processing
+      if (typeof imageInput === 'string' && imageInput.startsWith('data:')) {
+        const res = await fetch(imageInput);
+        imageInput = await res.blob();
+      }
+
       const { removeBackground } = await import('@imgly/background-removal');
-      const blob = await removeBackground(sourceSrc);
-      const url = URL.createObjectURL(blob);
+      const resultBlob = await removeBackground(imageInput);
+      const url = URL.createObjectURL(resultBlob);
       setCutoutPhotoUrl(url);
       setUseCutout(true);
     } catch (err) {
       console.error('Background removal error:', err);
-      setBgRemoveError(
-        'Could not remove background automatically. Make sure "@imgly/background-removal" is installed, or upload a local photo in Step 2.'
-      );
+      setBgRemoveError(`Background removal failed: ${err?.message || 'Unknown error'}`);
     } finally {
       setRemovingBg(false);
     }
