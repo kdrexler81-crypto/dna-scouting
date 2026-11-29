@@ -1,49 +1,101 @@
 // src/components/GraphicStudio.jsx
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
-  Download, Upload, Sparkles, Palette, User, Building,
-  Shield, RefreshCw, Image as ImageIcon
+  Download, Upload, Sparkles, Palette, User, Building, QrCode,
+  Sliders, Type, Layers, Scissors, ChevronLeft, ChevronRight,
+  Check, Loader2, RotateCcw, Image as ImageIcon
 } from 'lucide-react';
+
+const STEPS = [
+  { num: 1, label: 'Details', icon: User },
+  { num: 2, label: 'Photo', icon: ImageIcon },
+  { num: 3, label: 'Cutout', icon: Scissors },
+  { num: 4, label: 'Logo + QR', icon: QrCode },
+  { num: 5, label: 'Colors', icon: Palette },
+  { num: 6, label: 'Background', icon: Layers },
+  { num: 7, label: 'Headline', icon: Type },
+  { num: 8, label: 'Polish', icon: Sliders },
+];
 
 const TEMPLATES = [
   { id: 'committed', label: 'Committed', kicker: '100% COMMITTED TO', headline: 'COMMITTED' },
   { id: 'offer', label: 'Offer', kicker: 'BLESSED TO RECEIVE AN OFFER FROM', headline: 'OFFERED' },
   { id: 'top_schools', label: 'Top Schools', kicker: 'OFFICIAL RECRUITING UPDATE', headline: 'TOP SCHOOLS' },
-  { id: 'profile_pic', label: 'Profile Pic', kicker: 'VERIFIED DNA ATHLETE', headline: 'OFFICIAL PROFILE' },
+  { id: 'profile_pic', label: 'Profile Card', kicker: 'VERIFIED DNA ATHLETE', headline: 'OFFICIAL PROFILE' },
+];
+
+const BACKGROUNDS = [
+  { id: 'stadium', label: 'Stadium Spotlight' },
+  { id: 'turf', label: 'Turf & Yard Lines' },
+  { id: 'slash', label: 'Diagonal Slash' },
+  { id: 'grid', label: 'Pro Halftone Grid' },
+  { id: 'carbon', label: 'Carbon Dark' },
+  { id: 'light_lab', label: 'Clean Light Lab' },
 ];
 
 const COLOR_PRESETS = [
-  { name: 'DNA Blue', hex: '#1c7ed6' },
-  { name: 'DNA Pink', hex: '#d6336c' },
-  { name: 'Crimson', hex: '#b91c1c' },
-  { name: 'Navy', hex: '#1e3a8a' },
-  { name: 'Forest', hex: '#15803d' },
-  { name: 'Gold', hex: '#ca8a04' },
-  { name: 'Purple', hex: '#6d28d9' },
-  { name: 'Orange', hex: '#ea580c' },
-  { name: 'Black', hex: '#0f172a' },
+  { name: 'DNA Blue', primary: '#1c7ed6', secondary: '#d6336c' },
+  { name: 'Crimson', primary: '#b91c1c', secondary: '#facc15' },
+  { name: 'Navy Gold', primary: '#1e3a8a', secondary: '#eab308' },
+  { name: 'Forest', primary: '#15803d', secondary: '#ffffff' },
+  { name: 'Royal Purple', primary: '#6d28d9', secondary: '#38bdf8' },
+  { name: 'Orange Black', primary: '#ea580c', secondary: '#f8fafc' },
+  { name: 'Carolina', primary: '#38bdf8', secondary: '#ffffff' },
+  { name: 'Stealth', primary: '#0f172a', secondary: '#1c7ed6' },
 ];
 
 export const GraphicStudio = ({ player = {}, colleges = [] }) => {
   const canvasRef = useRef(null);
+  const [step, setStep] = useState(1);
 
-  const [templateId, setTemplateId] = useState('committed');
-  const [aspect, setAspect] = useState('portrait'); // 'portrait' (1080x1350) | 'square' (1080x1080)
+  // Step 1: Athlete Details
+  const [athleteName, setAthleteName] = useState(player?.name || '');
+  const [positionText, setPositionText] = useState(
+    [player?.primaryPos, player?.secondaryPos].filter(Boolean).join(' / ') || 'ATH'
+  );
+  const [gradYear, setGradYear] = useState(player?.gradYear ? String(player.gradYear) : '');
+  const [stateCode, setStateCode] = useState((player?.state || 'NJ').toUpperCase());
   const [schoolName, setSchoolName] = useState('');
-  const [customSubtext, setCustomSubtext] = useState('');
-  const [accentColor, setAccentColor] = useState('#1c7ed6');
   const [showDnaScore, setShowDnaScore] = useState(true);
 
-  // Photo source: 'profile' (player.avatar) or 'upload' (local action photo)
+  // Step 2 & 3: Photo & AI Background Removal
   const [photoMode, setPhotoMode] = useState(player?.avatar ? 'profile' : 'upload');
   const [uploadedPhotoUrl, setUploadedPhotoUrl] = useState(null);
+  const [cutoutPhotoUrl, setCutoutPhotoUrl] = useState(null);
+  const [useCutout, setUseCutout] = useState(false);
+  const [removingBg, setRemovingBg] = useState(false);
+  const [bgRemoveError, setBgRemoveError] = useState('');
   const [loadedImg, setLoadedImg] = useState(null);
   const [photoCorsWarning, setPhotoCorsWarning] = useState(false);
 
-  const activeTemplate = useMemo(
-    () => TEMPLATES.find((t) => t.id === templateId) || TEMPLATES[0],
-    [templateId]
-  );
+  // Step 4: School/Team Logo + QR Code
+  const [logoUrl, setLogoUrl] = useState(null);
+  const [loadedLogo, setLoadedLogo] = useState(null);
+  const [showQr, setShowQr] = useState(true);
+  const [loadedQr, setLoadedQr] = useState(null);
+
+  // Step 5 & 6: Colors & Background
+  const [primaryColor, setPrimaryColor] = useState('#1c7ed6');
+  const [secondaryColor, setSecondaryColor] = useState('#d6336c');
+  const [bgStyle, setBgStyle] = useState('stadium');
+
+  // Step 7: Headline Customization
+  const [templateId, setTemplateId] = useState('committed');
+  const [kickerText, setKickerText] = useState('100% COMMITTED TO');
+  const [headlineText, setHeadlineText] = useState('COMMITTED');
+
+  // Step 8: Adjust & Polish
+  const [aspect, setAspect] = useState('portrait'); // 'portrait' | 'square' | 'story'
+  const [photoScale, setPhotoScale] = useState(1.0);
+  const [photoX, setPhotoX] = useState(0);
+  const [photoY, setPhotoY] = useState(0);
+  const [brightness, setBrightness] = useState(100);
+  const [contrast, setContrast] = useState(105);
+  const [fadeStrength, setFadeStrength] = useState(85);
+
+  const profileUrl = player?.id
+    ? `https://www.dnaflagratings.com/player/${player.id}`
+    : 'https://www.dnaflagratings.com';
 
   const schoolOptions = useMemo(() => {
     return [...colleges]
@@ -52,11 +104,17 @@ export const GraphicStudio = ({ player = {}, colleges = [] }) => {
       .sort((a, b) => a.localeCompare(b));
   }, [colleges]);
 
-  // Load selected image into an HTMLImageElement for Canvas drawing
+  // Load main athlete photo (or AI cutout)
   useEffect(() => {
     setPhotoCorsWarning(false);
-    const src = photoMode === 'upload' ? uploadedPhotoUrl : player?.avatar;
-    if (!src) {
+    const activeSrc =
+      useCutout && cutoutPhotoUrl
+        ? cutoutPhotoUrl
+        : photoMode === 'upload'
+        ? uploadedPhotoUrl
+        : player?.avatar;
+
+    if (!activeSrc) {
       setLoadedImg(null);
       return;
     }
@@ -65,12 +123,35 @@ export const GraphicStudio = ({ player = {}, colleges = [] }) => {
     img.crossOrigin = 'anonymous';
     img.onload = () => setLoadedImg(img);
     img.onerror = () => {
-      // If remote profile pic blocks CORS canvas export, notify user to upload locally
       setLoadedImg(null);
       if (photoMode === 'profile') setPhotoCorsWarning(true);
     };
-    img.src = src;
-  }, [photoMode, uploadedPhotoUrl, player?.avatar]);
+    img.src = activeSrc;
+  }, [photoMode, uploadedPhotoUrl, cutoutPhotoUrl, useCutout, player?.avatar]);
+
+  // Load uploaded school/club logo
+  useEffect(() => {
+    if (!logoUrl) {
+      setLoadedLogo(null);
+      return;
+    }
+    const img = new Image();
+    img.onload = () => setLoadedLogo(img);
+    img.src = logoUrl;
+  }, [logoUrl]);
+
+  // Load scannable QR code for athlete's verified profile
+  useEffect(() => {
+    if (!showQr) {
+      setLoadedQr(null);
+      return;
+    }
+    const qr = new Image();
+    qr.crossOrigin = 'anonymous';
+    qr.onload = () => setLoadedQr(qr);
+    qr.onerror = () => setLoadedQr(null);
+    qr.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=6&data=${encodeURIComponent(profileUrl)}`;
+  }, [showQr, profileUrl]);
 
   const handlePhotoUpload = (e) => {
     const file = e.target.files?.[0];
@@ -78,188 +159,370 @@ export const GraphicStudio = ({ player = {}, colleges = [] }) => {
     const reader = new FileReader();
     reader.onload = () => {
       setUploadedPhotoUrl(reader.result);
+      setCutoutPhotoUrl(null);
+      setUseCutout(false);
       setPhotoMode('upload');
     };
     reader.readAsDataURL(file);
   };
 
-  // Draw the high-res graphic onto the HTML5 Canvas
+  const handleLogoUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setLogoUrl(reader.result);
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveBackground = async () => {
+    const sourceSrc = photoMode === 'upload' ? uploadedPhotoUrl : player?.avatar;
+    if (!sourceSrc) {
+      setBgRemoveError('Upload or select a photo in Step 2 first.');
+      return;
+    }
+    setRemovingBg(true);
+    setBgRemoveError('');
+    try {
+      const { removeBackground } = await import('@imgly/background-removal');
+      const blob = await removeBackground(sourceSrc);
+      const url = URL.createObjectURL(blob);
+      setCutoutPhotoUrl(url);
+      setUseCutout(true);
+    } catch (err) {
+      console.error('Background removal error:', err);
+      setBgRemoveError(
+        'Could not remove background automatically. Make sure "@imgly/background-removal" is installed, or upload a local photo in Step 2.'
+      );
+    } finally {
+      setRemovingBg(false);
+    }
+  };
+
+  const applyTemplate = (t) => {
+    setTemplateId(t.id);
+    setKickerText(t.kicker);
+    setHeadlineText(t.headline);
+  };
+
+  const resetAdjustments = () => {
+    setPhotoScale(1.0);
+    setPhotoX(0);
+    setPhotoY(0);
+    setBrightness(100);
+    setContrast(105);
+    setFadeStrength(85);
+  };
+
+  // --- MAIN HD CANVAS RENDERER ---
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     const W = 1080;
-    const H = aspect === 'portrait' ? 1350 : 1080;
+    const H = aspect === 'story' ? 1920 : aspect === 'portrait' ? 1350 : 1080;
     canvas.width = W;
     canvas.height = H;
     const ctx = canvas.getContext('2d');
+    const isLight = bgStyle === 'light_lab';
 
-    // 1. Background Base
-    const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-    bgGrad.addColorStop(0, '#020617');
-    bgGrad.addColorStop(0.55, '#0f172a');
-    bgGrad.addColorStop(1, '#020617');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, W, H);
+    // 1. BACKGROUND LAYER
+    if (isLight) {
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(1, '#e2e8f0');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    } else {
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, '#020617');
+      g.addColorStop(0.55, '#0f172a');
+      g.addColorStop(1, '#020617');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
 
-    // 2. Subtle Diagonal Accent Glow
-    const glow = ctx.createRadialGradient(W * 0.8, H * 0.2, 40, W * 0.8, H * 0.2, W * 0.85);
-    glow.addColorStop(0, `${accentColor}55`);
-    glow.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, W, H);
+    // Background Pattern / Style
+    if (bgStyle === 'stadium') {
+      const glow1 = ctx.createRadialGradient(W * 0.2, H * 0.15, 20, W * 0.2, H * 0.15, W * 0.85);
+      glow1.addColorStop(0, `${primaryColor}66`);
+      glow1.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glow1;
+      ctx.fillRect(0, 0, W, H);
 
-    // 3. Athlete Photo (Cover-fit, anchored toward top so faces aren't cropped)
-    if (loadedImg) {
-      const imgRatio = loadedImg.width / loadedImg.height;
-      const canvasRatio = W / H;
-      let drawW, drawH, offsetX, offsetY;
+      const glow2 = ctx.createRadialGradient(W * 0.85, H * 0.5, 20, W * 0.85, H * 0.5, W * 0.75);
+      glow2.addColorStop(0, `${secondaryColor}44`);
+      glow2.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glow2;
+      ctx.fillRect(0, 0, W, H);
+    } else if (bgStyle === 'turf') {
+      ctx.fillStyle = '#064e3b';
+      ctx.fillRect(0, 0, W, H);
+      const turfGrad = ctx.createLinearGradient(0, 0, 0, H);
+      turfGrad.addColorStop(0, 'rgba(2,6,23,0.75)');
+      turfGrad.addColorStop(0.5, 'rgba(6,78,59,0.2)');
+      turfGrad.addColorStop(1, 'rgba(2,6,23,0.92)');
+      ctx.fillStyle = turfGrad;
+      ctx.fillRect(0, 0, W, H);
 
-      if (imgRatio > canvasRatio) {
-        drawH = H;
-        drawW = H * imgRatio;
-        offsetX = (W - drawW) / 2;
-        offsetY = 0;
-      } else {
-        drawW = W;
-        drawH = W / imgRatio;
-        offsetX = 0;
-        offsetY = Math.min(0, (H - drawH) * 0.22);
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 4;
+      for (let y = 160; y < H; y += 140) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
       }
-
+    } else if (bgStyle === 'slash') {
       ctx.save();
-      ctx.drawImage(loadedImg, offsetX, offsetY, drawW, drawH);
+      ctx.fillStyle = `${primaryColor}33`;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.35, 0);
+      ctx.lineTo(W, 0);
+      ctx.lineTo(W * 0.65, H);
+      ctx.lineTo(0, H);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = `${secondaryColor}28`;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.72, 0);
+      ctx.lineTo(W * 0.88, 0);
+      ctx.lineTo(W * 0.52, H);
+      ctx.lineTo(W * 0.36, H);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    } else if (bgStyle === 'grid') {
+      ctx.fillStyle = `${primaryColor}25`;
+      for (let x = 24; x < W; x += 36) {
+        for (let y = 24; y < H; y += 36) {
+          ctx.beginPath();
+          ctx.arc(x, y, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else if (bgStyle === 'light_lab') {
+      ctx.strokeStyle = 'rgba(15,23,42,0.05)';
+      ctx.lineWidth = 2;
+      for (let x = 0; x < W; x += 60) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      for (let y = 0; y < H; y += 60) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+    }
+
+    // Watermark Giant Headline behind cutout for Pro Look
+    if (useCutout && loadedImg && headlineText) {
+      ctx.save();
+      ctx.fillStyle = isLight ? 'rgba(15,23,42,0.06)' : 'rgba(255,255,255,0.05)';
+      ctx.font = '900 220px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(headlineText.toUpperCase(), W / 2, H * 0.36, W * 0.96);
       ctx.restore();
     }
 
-    // 4. Cinematic Layered Gradient Overlays for Text Readability
-    const topFade = ctx.createLinearGradient(0, 0, 0, H * 0.28);
-    topFade.addColorStop(0, 'rgba(2, 6, 23, 0.82)');
-    topFade.addColorStop(1, 'rgba(2, 6, 23, 0)');
-    ctx.fillStyle = topFade;
-    ctx.fillRect(0, 0, W, H * 0.28);
+    // 2. ATHLETE PHOTO LAYER (With Zoom, Pan, Brightness, Contrast)
+    if (loadedImg) {
+      const imgRatio = loadedImg.width / loadedImg.height;
+      const canvasRatio = W / H;
+      let baseW, baseH;
 
-    const bottomFade = ctx.createLinearGradient(0, H * 0.42, 0, H);
-    bottomFade.addColorStop(0, 'rgba(2, 6, 23, 0)');
-    bottomFade.addColorStop(0.5, 'rgba(2, 6, 23, 0.82)');
-    bottomFade.addColorStop(1, 'rgba(2, 6, 23, 0.98)');
+      if (useCutout) {
+        // Fit cutout nicely inside frame
+        baseH = H * 0.78;
+        baseW = baseH * imgRatio;
+        if (baseW > W * 0.95) {
+          baseW = W * 0.95;
+          baseH = baseW / imgRatio;
+        }
+      } else if (imgRatio > canvasRatio) {
+        baseH = H;
+        baseW = H * imgRatio;
+      } else {
+        baseW = W;
+        baseH = W / imgRatio;
+      }
+
+      const drawW = baseW * photoScale;
+      const drawH = baseH * photoScale;
+      const offsetX = (W - drawW) / 2 + photoX;
+      const offsetY = useCutout
+        ? H * 0.14 + (baseH - drawH) / 2 + photoY
+        : Math.min(0, (H - drawH) * 0.2) + photoY;
+
+      ctx.save();
+      ctx.filter = `brightness(${brightness}%) contrast(${contrast}%)`;
+      ctx.drawImage(loadedImg, offsetX, offsetY, drawW, drawH);
+      ctx.filter = 'none';
+      ctx.restore();
+    }
+
+    // 3. CINEMATIC BOTTOM & TOP FADE FOR READABILITY
+    const alpha = Math.max(0, Math.min(1, fadeStrength / 100));
+    const fadeColor = isLight ? '255, 255, 255' : '2, 6, 23';
+
+    const bottomFade = ctx.createLinearGradient(0, H * 0.45, 0, H);
+    bottomFade.addColorStop(0, `rgba(${fadeColor}, 0)`);
+    bottomFade.addColorStop(0.5, `rgba(${fadeColor}, ${alpha * 0.78})`);
+    bottomFade.addColorStop(1, `rgba(${fadeColor}, ${Math.min(0.98, alpha + 0.12)})`);
     ctx.fillStyle = bottomFade;
-    ctx.fillRect(0, H * 0.42, W, H * 0.58);
+    ctx.fillRect(0, H * 0.45, W, H * 0.55);
 
-    // 5. Top Accent Bar
-    ctx.fillStyle = accentColor;
-    ctx.fillRect(0, 0, W, 16);
+    // 4. TOP ACCENT BAR
+    const barGrad = ctx.createLinearGradient(0, 0, W, 0);
+    barGrad.addColorStop(0, primaryColor);
+    barGrad.addColorStop(1, secondaryColor);
+    ctx.fillStyle = barGrad;
+    ctx.fillRect(0, 0, W, 18);
 
-    // 6. Top-Left: Verified DNA Flag Ratings Stamp
+    // 5. TOP-LEFT: VERIFIED BADGE + OPTIONAL SCHOOL LOGO
     ctx.save();
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.fillStyle = isLight ? 'rgba(15, 23, 42, 0.92)' : 'rgba(15, 23, 42, 0.84)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(56, 56, 355, 64, 32);
+    ctx.roundRect(56, 56, 360, 62, 31);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#38bdf8';
     ctx.beginPath();
-    ctx.arc(92, 88, 10, 0, Math.PI * 2);
+    ctx.arc(92, 87, 9, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = '800 22px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.font = '800 21px "Plus Jakarta Sans", system-ui, sans-serif';
     ctx.textBaseline = 'middle';
-    ctx.fillText('DNA FLAG RATINGS • VERIFIED', 114, 89);
+    ctx.fillText('DNA FLAG RATINGS • VERIFIED', 114, 88);
     ctx.restore();
 
-    // 7. Top-Right: Optional DNA Score Badge
+    if (loadedLogo) {
+      ctx.save();
+      const maxLogo = 135;
+      const lr = loadedLogo.width / loadedLogo.height;
+      const lw = lr >= 1 ? maxLogo : maxLogo * lr;
+      const lh = lr >= 1 ? maxLogo / lr : maxLogo;
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      ctx.beginPath();
+      ctx.roundRect(56, 138, lw + 28, lh + 28, 22);
+      ctx.fill();
+      ctx.drawImage(loadedLogo, 70, 152, lw, lh);
+      ctx.restore();
+    }
+
+    // 6. TOP-RIGHT: VERIFIED DNA SCORE BADGE
     if (showDnaScore && Number(player?.dnaScore) > 0) {
       ctx.save();
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+      ctx.fillStyle = isLight ? '#0f172a' : 'rgba(255, 255, 255, 0.96)';
       ctx.beginPath();
       ctx.roundRect(W - 226, 48, 170, 118, 22);
       ctx.fill();
 
-      ctx.fillStyle = '#64748b';
+      ctx.fillStyle = isLight ? '#94a3b8' : '#64748b';
       ctx.font = '800 18px "Plus Jakarta Sans", system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('DNA SCORE', W - 141, 80);
 
-      ctx.fillStyle = '#d6336c';
+      ctx.fillStyle = secondaryColor;
       ctx.font = '800 54px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
       ctx.fillText(String(player.dnaScore), W - 141, 134);
       ctx.restore();
     }
 
-    // 8. Bottom Typography Block
-    const padX = 64;
-    let cursorY = H - 90;
+    // 7. BOTTOM-RIGHT: SCANNABLE QR CODE
+    const textMaxWidth = showQr && loadedQr ? W - 320 : W - 128;
+    if (showQr && loadedQr) {
+      ctx.save();
+      const qrBoxSize = 186;
+      const qrX = W - qrBoxSize - 56;
+      const qrY = H - qrBoxSize - 82;
 
-    // Bottom-most: Athlete Identity Line (Pos • Class • State)
-    const posStr = [player?.primaryPos, player?.secondaryPos].filter(Boolean).join(' / ') || 'ATH';
-    const classStr = player?.gradYear ? `CLASS OF ${player.gradYear}` : 'VERIFIED PROSPECT';
-    const stateStr = (player?.state || 'NJ').toUpperCase();
-    const metaLine = `${posStr}  •  ${classStr}  •  ${stateStr}`;
-
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '700 28px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText(metaLine, padX, cursorY);
-
-    // Athlete Name
-    cursorY -= 54;
-    const athleteName = (player?.name || 'ATHLETE NAME').toUpperCase();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '800 84px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(athleteName, padX, cursorY, W - padX * 2);
-
-    // Accent Divider Bar
-    cursorY -= 104;
-    ctx.fillStyle = accentColor;
-    ctx.fillRect(padX, cursorY, 140, 10);
-
-    // School Name or Custom Subtext (for Committed / Offer / Top Schools)
-    const displaySchool =
-      templateId === 'profile_pic'
-        ? (customSubtext || player?.dnaTeam || 'DNA FLAG FOOTBALL').toUpperCase()
-        : (schoolName || (templateId === 'top_schools' ? 'MY TOP SCHOOLS' : 'UNIVERSITY NAME')).toUpperCase();
-
-    if (displaySchool) {
-      cursorY -= 32;
       ctx.fillStyle = '#ffffff';
-      ctx.font = '800 62px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
-      ctx.fillText(displaySchool, padX, cursorY, W - padX * 2);
+      ctx.shadowColor = 'rgba(0,0,0,0.28)';
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.roundRect(qrX, qrY, qrBoxSize, qrBoxSize + 30, 20);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.drawImage(loadedQr, qrX + 14, qrY + 14, qrBoxSize - 28, qrBoxSize - 28);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 16px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('SCAN DNA PROFILE', qrX + qrBoxSize / 2, qrY + qrBoxSize + 15);
+      ctx.restore();
     }
 
-    // Main Big Announcement Headline (COMMITTED / OFFERED / TOP SCHOOLS / OFFICIAL PROFILE)
-    cursorY -= 76;
-    ctx.fillStyle = accentColor;
-    ctx.font = '800 118px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(activeTemplate.headline, padX, cursorY, W - padX * 2);
+    // 8. BOTTOM-LEFT TYPOGRAPHY STACK
+    const padX = 64;
+    let cursorY = H - 84;
+    const textMain = isLight ? '#0f172a' : '#ffffff';
+    const textMuted = isLight ? '#475569' : '#cbd5e1';
 
-    // Kicker Line above Headline
-    cursorY -= 108;
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = '800 26px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(activeTemplate.kicker, padX, cursorY);
+    // Meta Line
+    const metaLine = [
+      positionText || 'ATH',
+      gradYear ? `CLASS OF ${gradYear}` : '',
+      stateCode || '',
+    ]
+      .filter(Boolean)
+      .join('  •  ');
 
-    // Watermark URL in bottom-right
-    ctx.save();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-    ctx.font = '700 20px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText('dnaflagratings.com', W - padX, H - 40);
-    ctx.restore();
+    ctx.fillStyle = textMuted;
+    ctx.font = '700 26px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(metaLine, padX, cursorY, textMaxWidth);
+
+    // Athlete Name
+    cursorY -= 50;
+    ctx.fillStyle = textMain;
+    ctx.font = '800 80px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+    ctx.fillText((athleteName || 'ATHLETE NAME').toUpperCase(), padX, cursorY, textMaxWidth);
+
+    // Accent Divider
+    cursorY -= 96;
+    ctx.fillStyle = primaryColor;
+    ctx.fillRect(padX, cursorY, 140, 10);
+
+    // School / Team Name
+    const displaySchool =
+      schoolName || (templateId === 'profile_pic' ? player?.dnaTeam || 'DNA FLAG FOOTBALL' : '');
+    if (displaySchool) {
+      cursorY -= 30;
+      ctx.fillStyle = textMain;
+      ctx.font = '800 58px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(displaySchool.toUpperCase(), padX, cursorY, textMaxWidth);
+    }
+
+    // Main Headline
+    if (headlineText) {
+      cursorY -= 72;
+      ctx.fillStyle = primaryColor;
+      ctx.font = '800 116px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(headlineText.toUpperCase(), padX, cursorY, textMaxWidth);
+    }
+
+    // Kicker Line
+    if (kickerText) {
+      cursorY -= 104;
+      ctx.fillStyle = textMuted;
+      ctx.font = '800 25px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(kickerText.toUpperCase(), padX, cursorY, textMaxWidth);
+    }
+
+    // Footer URL
+    ctx.fillStyle = isLight ? 'rgba(15,23,42,0.45)' : 'rgba(255,255,255,0.48)';
+    ctx.font = '700 19px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('dnaflagratings.com', padX, H - 34);
   }, [
-    aspect,
-    accentColor,
-    loadedImg,
-    player,
-    schoolName,
-    customSubtext,
-    showDnaScore,
-    templateId,
-    activeTemplate,
+    aspect, bgStyle, primaryColor, secondaryColor, loadedImg, loadedLogo, loadedQr,
+    useCutout, photoScale, photoX, photoY, brightness, contrast, fadeStrength,
+    athleteName, positionText, gradYear, stateCode, schoolName, showDnaScore,
+    showQr, templateId, kickerText, headlineText, player
   ]);
 
   const handleDownload = () => {
@@ -267,7 +530,7 @@ export const GraphicStudio = ({ player = {}, colleges = [] }) => {
     if (!canvas) return;
     try {
       const link = document.createElement('a');
-      const safeName = (player?.name || 'athlete').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const safeName = (athleteName || 'athlete').toLowerCase().replace(/[^a-z0-9]+/g, '-');
       link.download = `dna-${templateId}-${safeName}.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
@@ -278,13 +541,14 @@ export const GraphicStudio = ({ player = {}, colleges = [] }) => {
 
   return (
     <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-8 shadow-sm">
+      {/* HEADER */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-6 mb-6 border-b border-slate-100">
         <div>
           <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
-            <Sparkles size={13} /> Graphic Studio
+            <Sparkles size={13} /> 8-Step Pro Graphic Studio
           </span>
           <h2 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-tight text-slate-900 font-display mt-0.5">
-            Commitment, Offer &amp; Profile Graphics
+            Build Pro Commitment, Offer &amp; Profile Graphics
           </h2>
         </div>
 
@@ -294,181 +558,425 @@ export const GraphicStudio = ({ player = {}, colleges = [] }) => {
           className="px-5 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white flex items-center gap-2 hover:opacity-95 transition-opacity shadow-sm"
           style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
         >
-          <Download size={15} /> Download PNG
+          <Download size={15} /> Download HD PNG
         </button>
       </div>
 
+      {/* 8-STEP PROGRESS BAR */}
+      <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5 mb-8">
+        {STEPS.map((s) => {
+          const Icon = s.icon;
+          const isActive = step === s.num;
+          const isDone = step > s.num;
+          return (
+            <button
+              key={s.num}
+              type="button"
+              onClick={() => setStep(s.num)}
+              className={`p-2.5 rounded-xl border text-center transition-all flex flex-col items-center gap-1 ${
+                isActive
+                  ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                  : isDone
+                  ? 'bg-blue-50/70 text-[#1c7ed6] border-blue-200 hover:bg-blue-50'
+                  : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'
+              }`}
+            >
+              <Icon size={14} />
+              <span className="text-[10px] font-extrabold uppercase tracking-wider leading-none">
+                {s.num}. {s.label}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* LEFT: CONTROLS */}
-        <div className="lg:col-span-5 space-y-5">
-          {/* 1. Template Type */}
-          <div>
-            <label className="text-[10px] font-extrabold uppercase tracking-widest text-slate-500 block mb-2">
-              1. Graphic Type
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              {TEMPLATES.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setTemplateId(t.id)}
-                  className={`py-2.5 px-3 rounded-xl text-xs font-extrabold uppercase tracking-wider border transition-all ${
-                    templateId === t.id
-                      ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* 2. Photo Source (Profile Pic vs Upload) */}
-          <div>
-            <label className="text-[10px] font-extrabold uppercase tracking-widest text-slate-500 block mb-2">
-              2. Athlete Photo
-            </label>
-            <div className="grid grid-cols-2 gap-2 mb-2.5">
-              <button
-                type="button"
-                onClick={() => setPhotoMode('profile')}
-                disabled={!player?.avatar}
-                className={`py-2.5 px-3 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition-all disabled:opacity-40 ${
-                  photoMode === 'profile'
-                    ? 'bg-blue-50 text-[#1c7ed6] border-[#1c7ed6]'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                }`}
-              >
-                <User size={14} /> Use Profile Pic
-              </button>
-
-              <label className="cursor-pointer py-2.5 px-3 rounded-xl text-xs font-bold border bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200 flex items-center justify-center gap-1.5 transition-all">
-                <Upload size={14} className="text-[#d6336c]" /> Upload Photo
+        {/* LEFT: ACTIVE STEP CONTROLS */}
+        <div className="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5">
+          {/* STEP 1: DETAILS */}
+          {step === 1 && (
+            <div className="space-y-4">
+              <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-900">
+                Step 1: Add Your Details
+              </h3>
+              <div>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">Athlete Name</label>
+                <input type="text" value={athleteName} onChange={(e) => setAthleteName(e.target.value)} className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
+              </div>
+              <div className="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">Position</label>
+                  <input type="text" value={positionText} onChange={(e) => setPositionText(e.target.value)} className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold" />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">Class</label>
+                  <input type="text" placeholder="2028" value={gradYear} onChange={(e) => setGradYear(e.target.value)} className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold" />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">State</label>
+                  <input type="text" maxLength={2} value={stateCode} onChange={(e) => setStateCode(e.target.value.toUpperCase())} className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold uppercase" />
+                </div>
+              </div>
+              <div>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1 mb-1">
+                  <Building size={11} /> College / Team Name
+                </label>
                 <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handlePhotoUpload}
-                  className="hidden"
+                  type="text"
+                  list="dna-studio-colleges"
+                  placeholder="Search 320+ colleges or type team..."
+                  value={schoolName}
+                  onChange={(e) => setSchoolName(e.target.value)}
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold"
                 />
+                <datalist id="dna-studio-colleges">
+                  {schoolOptions.map((n) => <option key={n} value={n} />)}
+                </datalist>
+              </div>
+              <label className="flex items-center gap-2.5 cursor-pointer text-xs font-bold text-slate-700 pt-1">
+                <input type="checkbox" checked={showDnaScore} onChange={(e) => setShowDnaScore(e.target.checked)} className="w-4 h-4 rounded border-slate-300 text-[#1c7ed6]" />
+                Stamp Verified DNA Score Badge ({player?.dnaScore || '0.0'})
               </label>
-            </div>
-
-            {photoCorsWarning && (
-              <p className="text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 leading-snug">
-                Browser security blocked exporting the remote profile photo—click <strong>Upload Photo</strong> above to select the image from your phone/computer for 1-click download.
-              </p>
-            )}
-          </div>
-
-          {/* 3. School Name (or Custom Tagline for Profile Pic mode) */}
-          {templateId !== 'profile_pic' ? (
-            <div>
-              <label className="text-[10px] font-extrabold uppercase tracking-widest text-slate-500 flex items-center gap-1.5 mb-2">
-                <Building size={12} /> 3. College / University
-              </label>
-              <input
-                type="text"
-                list="dna-college-options"
-                placeholder="Search 320+ schools or type any school..."
-                value={schoolName}
-                onChange={(e) => setSchoolName(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold text-slate-900 focus:outline-none focus:border-[#1c7ed6]"
-              />
-              <datalist id="dna-college-options">
-                {schoolOptions.map((name) => (
-                  <option key={name} value={name} />
-                ))}
-              </datalist>
-            </div>
-          ) : (
-            <div>
-              <label className="text-[10px] font-extrabold uppercase tracking-widest text-slate-500 block mb-2">
-                3. Team / Club Subtitle (Optional)
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. DNA 18U ELITE or ROXBURY HS"
-                value={customSubtext}
-                onChange={(e) => setCustomSubtext(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold text-slate-900 focus:outline-none focus:border-[#1c7ed6]"
-              />
             </div>
           )}
 
-          {/* 4. Accent Color */}
-          <div>
-            <label className="text-[10px] font-extrabold uppercase tracking-widest text-slate-500 flex items-center gap-1.5 mb-2">
-              <Palette size={12} /> 4. School / Brand Color
-            </label>
-            <div className="flex flex-wrap items-center gap-2">
-              {COLOR_PRESETS.map((c) => (
+          {/* STEP 2: ADD PHOTO */}
+          {step === 2 && (
+            <div className="space-y-4">
+              <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-900">
+                Step 2: Add Your Photo
+              </h3>
+              <p className="text-xs text-slate-500">
+                Use your existing profile picture or upload a crisp action shot from your phone or computer.
+              </p>
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
-                  key={c.hex}
                   type="button"
-                  onClick={() => setAccentColor(c.hex)}
-                  title={c.name}
-                  className={`w-8 h-8 rounded-full border-2 transition-transform ${
-                    accentColor === c.hex ? 'border-slate-900 scale-110' : 'border-white shadow-xs'
+                  onClick={() => { setPhotoMode('profile'); setUseCutout(false); }}
+                  disabled={!player?.avatar}
+                  className={`py-3 px-3 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition-all disabled:opacity-40 ${
+                    photoMode === 'profile' ? 'bg-blue-50 text-[#1c7ed6] border-[#1c7ed6]' : 'bg-white text-slate-700 border-slate-200'
                   }`}
-                  style={{ backgroundColor: c.hex }}
-                />
-              ))}
-              <input
-                type="color"
-                value={accentColor}
-                onChange={(e) => setAccentColor(e.target.value)}
-                title="Custom Color"
-                className="w-8 h-8 rounded-full cursor-pointer border border-slate-200 bg-white p-0.5"
-              />
+                >
+                  <User size={15} /> Profile Pic
+                </button>
+                <label className="cursor-pointer py-3 px-3 rounded-xl text-xs font-bold border bg-slate-900 hover:bg-[#1c7ed6] text-white border-slate-900 flex items-center justify-center gap-1.5 transition-all">
+                  <Upload size={15} /> Upload Photo
+                  <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+                </label>
+              </div>
+              {photoCorsWarning && (
+                <p className="text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3">
+                  Remote profile photo blocked by browser CORS—click <strong>Upload Photo</strong> to select the image from your device for 1-click export.
+                </p>
+              )}
             </div>
-          </div>
+          )}
 
-          {/* 5. Size & DNA Score Toggle */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
-            <div className="inline-flex bg-slate-100 p-1 rounded-xl">
+          {/* STEP 3: REMOVE BACKGROUND */}
+          {step === 3 && (
+            <div className="space-y-4">
+              <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-900">
+                Step 3: Remove the Background
+              </h3>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Cut out the athlete automatically so your custom stadium or turf background pops behind her.
+              </p>
               <button
                 type="button"
-                onClick={() => setAspect('portrait')}
-                className={`px-3 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-colors ${
-                  aspect === 'portrait' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
-                }`}
+                onClick={handleRemoveBackground}
+                disabled={removingBg}
+                className="w-full py-3.5 px-4 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-slate-900 hover:bg-[#1c7ed6] disabled:bg-slate-400 flex items-center justify-center gap-2 transition-colors"
               >
-                IG Portrait (4:5)
+                {removingBg ? (
+                  <><Loader2 size={15} className="animate-spin" /> Removing Background (10–20s first time)...</>
+                ) : (
+                  <><Scissors size={15} /> Auto-Remove Background (AI)</>
+                )}
               </button>
+
+              {cutoutPhotoUrl && (
+                <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                  <span className="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
+                    <Check size={14} /> Cutout Ready
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setUseCutout((prev) => !prev)}
+                    className="text-[11px] font-bold text-emerald-700 underline"
+                  >
+                    {useCutout ? 'Show Original Photo' : 'Use Cutout'}
+                  </button>
+                </div>
+              )}
+
+              {bgRemoveError && (
+                <p className="text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3">
+                  {bgRemoveError}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* STEP 4: LOGO + QR */}
+          {step === 4 && (
+            <div className="space-y-4">
+              <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-900">
+                Step 4: Add Your Logo + QR
+              </h3>
+              <div>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-2">
+                  College or Team Logo (PNG / JPG)
+                </label>
+                <div className="flex items-center gap-2.5">
+                  <label className="flex-1 cursor-pointer py-3 px-4 rounded-xl text-xs font-bold border bg-white hover:bg-slate-100 text-slate-800 border-slate-200 flex items-center justify-center gap-2 transition-colors">
+                    <Upload size={14} className="text-[#1c7ed6]" /> {logoUrl ? 'Change Logo' : 'Upload School / Club Logo'}
+                    <input type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
+                  </label>
+                  {logoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setLogoUrl(null)}
+                      className="px-3 py-3 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold border border-rose-200"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="bg-white border border-slate-200 rounded-xl p-4">
+                <label className="flex items-center justify-between cursor-pointer">
+                  <div>
+                    <span className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                      <QrCode size={14} className="text-[#1c7ed6]" /> Scannable DNA Profile QR Code
+                    </span>
+                    <span className="text-[11px] text-slate-500 block mt-0.5">
+                      Coaches scan to open her verified metrics &amp; film.
+                    </span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={showQr}
+                    onChange={(e) => setShowQr(e.target.checked)}
+                    className="w-5 h-5 rounded border-slate-300 text-[#1c7ed6]"
+                  />
+                </label>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 5: COLORS */}
+          {step === 5 && (
+            <div className="space-y-4">
+              <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-900">
+                Step 5: Choose Your Colors
+              </h3>
+              <div className="grid grid-cols-2 gap-2">
+                {COLOR_PRESETS.map((p) => (
+                  <button
+                    key={p.name}
+                    type="button"
+                    onClick={() => { setPrimaryColor(p.primary); setSecondaryColor(p.secondary); }}
+                    className="flex items-center gap-2.5 bg-white border border-slate-200 hover:border-slate-400 rounded-xl p-2.5 text-left transition-colors"
+                  >
+                    <span className="flex -space-x-1.5 shrink-0">
+                      <span className="w-5 h-5 rounded-full border border-white shadow-2xs" style={{ backgroundColor: p.primary }} />
+                      <span className="w-5 h-5 rounded-full border border-white shadow-2xs" style={{ backgroundColor: p.secondary }} />
+                    </span>
+                    <span className="text-xs font-bold text-slate-800 truncate">{p.name}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200">
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">Primary Color</label>
+                  <input type="color" value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} className="w-full h-10 rounded-lg cursor-pointer bg-white border border-slate-200 p-1" />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">Secondary Color</label>
+                  <input type="color" value={secondaryColor} onChange={(e) => setSecondaryColor(e.target.value)} className="w-full h-10 rounded-lg cursor-pointer bg-white border border-slate-200 p-1" />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 6: BACKGROUND */}
+          {step === 6 && (
+            <div className="space-y-4">
+              <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-900">
+                Step 6: Pick Your Background
+              </h3>
+              <div className="grid grid-cols-2 gap-2.5">
+                {BACKGROUNDS.map((bg) => (
+                  <button
+                    key={bg.id}
+                    type="button"
+                    onClick={() => setBgStyle(bg.id)}
+                    className={`py-3 px-3 rounded-xl text-xs font-extrabold uppercase tracking-wider border transition-all ${
+                      bgStyle === bg.id
+                        ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {bg.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* STEP 7: HEADLINE */}
+          {step === 7 && (
+            <div className="space-y-4">
+              <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-900">
+                Step 7: Customize Your Headline
+              </h3>
+              <div className="grid grid-cols-2 gap-2">
+                {TEMPLATES.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => applyTemplate(t)}
+                    className={`py-2.5 px-3 rounded-xl text-xs font-extrabold uppercase tracking-wider border transition-all ${
+                      templateId === t.id
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+              <div>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">Top Kicker Text</label>
+                <input type="text" value={kickerText} onChange={(e) => setKickerText(e.target.value)} className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
+              </div>
+              <div>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">Big Headline</label>
+                <input type="text" value={headlineText} onChange={(e) => setHeadlineText(e.target.value)} className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-extrabold uppercase" />
+              </div>
+            </div>
+          )}
+
+          {/* STEP 8: ADJUST & POLISH */}
+          {step === 8 && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-900">
+                  Step 8: Adjust &amp; Polish
+                </h3>
+                <button type="button" onClick={resetAdjustments} className="text-[11px] font-bold text-[#1c7ed6] flex items-center gap-1 hover:underline">
+                  <RotateCcw size={12} /> Reset
+                </button>
+              </div>
+
+              <div>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1.5">Format Size</label>
+                <div className="grid grid-cols-3 gap-1.5 bg-white p-1 rounded-xl border border-slate-200">
+                  {[
+                    { id: 'portrait', label: 'IG 4:5' },
+                    { id: 'square', label: 'Square 1:1' },
+                    { id: 'story', label: 'Story 9:16' },
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setAspect(f.id)}
+                      className={`py-2 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-colors ${
+                        aspect === f.id ? 'bg-slate-900 text-white' : 'text-slate-600'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-3 pt-1">
+                <div>
+                  <div className="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
+                    <span>Photo Zoom</span><span>{Math.round(photoScale * 100)}%</span>
+                  </div>
+                  <input type="range" min="0.6" max="2.0" step="0.05" value={photoScale} onChange={(e) => setPhotoScale(Number(e.target.value))} className="w-full accent-[#1c7ed6]" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <div className="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
+                      <span>Move Left/Right</span><span>{photoX}</span>
+                    </div>
+                    <input type="range" min="-300" max="300" step="10" value={photoX} onChange={(e) => setPhotoX(Number(e.target.value))} className="w-full accent-[#1c7ed6]" />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
+                      <span>Move Up/Down</span><span>{photoY}</span>
+                    </div>
+                    <input type="range" min="-300" max="300" step="10" value={photoY} onChange={(e) => setPhotoY(Number(e.target.value))} className="w-full accent-[#1c7ed6]" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <div className="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
+                      <span>Brightness</span><span>{brightness}%</span>
+                    </div>
+                    <input type="range" min="70" max="135" step="5" value={brightness} onChange={(e) => setBrightness(Number(e.target.value))} className="w-full accent-[#1c7ed6]" />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
+                      <span>Contrast</span><span>{contrast}%</span>
+                    </div>
+                    <input type="range" min="80" max="140" step="5" value={contrast} onChange={(e) => setContrast(Number(e.target.value))} className="w-full accent-[#1c7ed6]" />
+                  </div>
+                </div>
+                <div>
+                  <div className="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
+                    <span>Bottom Readability Fade</span><span>{fadeStrength}%</span>
+                  </div>
+                  <input type="range" min="0" max="100" step="5" value={fadeStrength} onChange={(e) => setFadeStrength(Number(e.target.value))} className="w-full accent-[#1c7ed6]" />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* STEP NAVIGATION FOOTER */}
+          <div className="flex items-center justify-between pt-4 border-t border-slate-200">
+            <button
+              type="button"
+              onClick={() => setStep((s) => Math.max(1, s - 1))}
+              disabled={step === 1}
+              className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 disabled:opacity-40 flex items-center gap-1"
+            >
+              <ChevronLeft size={14} /> Back
+            </button>
+
+            {step < 8 ? (
               <button
                 type="button"
-                onClick={() => setAspect('square')}
-                className={`px-3 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-colors ${
-                  aspect === 'square' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
-                }`}
+                onClick={() => setStep((s) => Math.min(8, s + 1))}
+                className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-[#1c7ed6] text-white text-xs font-extrabold uppercase tracking-wider flex items-center gap-1 transition-colors"
               >
-                Square (1:1)
+                Next Step <ChevronRight size={14} />
               </button>
-            </div>
-
-            <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700">
-              <input
-                type="checkbox"
-                checked={showDnaScore}
-                onChange={(e) => setShowDnaScore(e.target.checked)}
-                className="w-4 h-4 rounded border-slate-300 text-[#1c7ed6]"
-              />
-              Show DNA Score
-            </label>
+            ) : (
+              <button
+                type="button"
+                onClick={handleDownload}
+                className="px-5 py-2.5 rounded-xl text-white text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 shadow-sm"
+                style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+              >
+                <Download size={14} /> Download PNG
+              </button>
+            )}
           </div>
         </div>
 
-        {/* RIGHT: LIVE CANVAS PREVIEW */}
-        <div className="lg:col-span-7 flex flex-col items-center">
+        {/* RIGHT: STICKY LIVE HD PREVIEW */}
+        <div className="lg:col-span-7 flex flex-col items-center lg:sticky lg:top-24">
           <div className="w-full max-w-[440px] bg-slate-950 rounded-2xl overflow-hidden shadow-xl border border-slate-200">
-            <canvas
-              ref={canvasRef}
-              className="w-full h-auto block"
-            />
+            <canvas ref={canvasRef} className="w-full h-auto block" />
           </div>
-          <p className="text-[11px] font-semibold text-slate-400 mt-3 flex items-center gap-1.5">
-            <ImageIcon size={13} /> Exports at full {aspect === 'portrait' ? '1080×1350' : '1080×1080'} HD resolution for Instagram &amp; X.
+          <p className="text-[11px] font-semibold text-slate-400 mt-3">
+            Live HD Preview • Exports at {aspect === 'story' ? '1080×1920' : aspect === 'portrait' ? '1080×1350' : '1080×1080'} PNG
           </p>
         </div>
       </div>
