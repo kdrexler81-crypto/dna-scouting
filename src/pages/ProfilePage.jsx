@@ -531,7 +531,14 @@ export const ProfilePage = ({ onBack }) => {
     try {
       const importFn = httpsCallable(getFunctions(app), 'importExternalProfile');
       const { data } = await importFn({ url: importUrl.trim() });
-      const found = data?.imported || {};
+      const rawFound = data?.imported || {};
+      const found = { ...rawFound };
+
+      // Never overwrite an existing athlete's name
+      if ((player?.name || editForm?.name || '').trim()) {
+        delete found.name;
+      }
+
       const keys = Object.keys(found);
 
       if (keys.length === 0) {
