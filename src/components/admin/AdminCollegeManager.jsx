@@ -80,9 +80,9 @@ export const AdminCollegeManager = ({ db, appId }) => {
     setStatusMsg(null);
     try {
       const enrichFn = httpsCallable(getFunctions(app), 'enrichMissingColleges', {
-        timeout: 300000,
+        timeout: 60000,
       });
-      const { data } = await enrichFn({ appId, batchSize: 5 });
+      const { data } = await enrichFn({ appId, batchSize: 4 });
       setStatusMsg({
         type: 'success',
         text: `Checked ${data.processed} schools: auto-filled ${data.updated}. (${data.remaining} incomplete schools remaining)`,
@@ -510,9 +510,9 @@ const handleRunRadarNow = async () => {
             className="bg-[#1c7ed6] hover:bg-blue-700 disabled:bg-slate-400 text-white text-[11px] font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl flex items-center gap-2 transition-colors shadow-sm"
           >
             {enriching ? (
-              <><Loader2 size={13} className="animate-spin" /> Enriching 8 Schools...</>
+              <><Loader2 size={13} className="animate-spin" /> Enriching 4 Schools...</>
             ) : (
-              'Auto-Fill Missing Info (Batch of 8)'
+              'Auto-Fill Missing Info (Batch of 4)'
             )}
           </button>
         </div>
