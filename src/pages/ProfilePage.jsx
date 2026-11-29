@@ -363,8 +363,9 @@ const parsePastedProfileText = (rawText) => {
   return { fields, parsedStats, foundLabels };
 };
 
-export const ProfilePage = ({ onBack }) => {
-  const { id } = useParams();
+export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) => {
+  const { id: paramId } = useParams();
+  const id = embeddedPlayerId || paramId;
   const navigate = useNavigate();
   const { app, db, appId, isFirebaseActive, authRole, familyData, players } = useApp();
 
@@ -752,17 +753,23 @@ export const ProfilePage = ({ onBack }) => {
     : [];
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 pb-24 animate-in fade-in">
+    <div className={isEmbedded ? 'bg-white text-slate-900 pb-12 rounded-3xl border border-slate-200 overflow-hidden shadow-xs animate-in fade-in' : 'min-h-screen bg-white text-slate-900 pb-24 animate-in fade-in'}>
       {/* 1. PUBLIC HEADER */}
       <div className="bg-slate-50 border-b border-slate-200 pt-8 pb-20">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-            <button
-              onClick={() => (onBack ? onBack() : navigate(-1))}
-              className="flex items-center gap-2 text-slate-500 hover:text-slate-900 transition-colors text-xs font-bold uppercase tracking-wider"
-            >
-              <ArrowLeft size={15} /> Back to Directory
-            </button>
+            {!isEmbedded ? (
+              <button
+                onClick={() => (onBack ? onBack() : navigate(-1))}
+                className="flex items-center gap-2 text-slate-500 hover:text-slate-900 transition-colors text-xs font-bold uppercase tracking-wider"
+              >
+                <ArrowLeft size={15} /> Back to Directory
+              </button>
+            ) : (
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6]">
+                My Live Scouting Profile
+              </span>
+            )}
 
             <div className="flex flex-wrap items-center gap-2.5">
               {canCustomize && (

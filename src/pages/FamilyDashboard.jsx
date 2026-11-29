@@ -14,6 +14,7 @@ import { useNavigate } from 'react-router-dom';
 import { useColleges } from '../hooks/useColleges';
 import { useCollegeActions } from '../hooks/useCollegeActions';
 import { GraphicStudio } from '../components/GraphicStudio';
+import { ProfilePage } from './ProfilePage';
 
 const displayFont = { fontFamily: "'Barlow Condensed', sans-serif" };
 
@@ -64,7 +65,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
     userEmail: user?.email || ''
   });
   const [showTargetsOnly, setShowTargetsOnly] = useState(false);
-  const [athleteTab, setAthleteTab] = useState('inbox'); 
+  const [athleteTab, setAthleteTab] = useState('profile'); 
   const [threads, setThreads] = useState([]);
   const [activeThread, setActiveThread] = useState(null);
   const [threadMessages, setThreadMessages] = useState([]);
@@ -667,9 +668,15 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
           ) : (
             <>
               {/* ATHLETE 4-TAB SUB-NAVIGATION */}
-              <div className="grid grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-3 mb-6 bg-white p-2 rounded-2xl shadow-sm border border-slate-100">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3 mb-6 bg-white p-2 rounded-2xl shadow-sm border border-slate-100">
+                <button
+                  onClick={() => setAthleteTab('profile')}
+                  className={`py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${athleteTab === 'profile' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
+                >
+                  <User size={16} /> My Profile
+                </button>
                 <button 
-                  onClick={() => setAthleteTab('inbox')} 
+                  onClick={() => setAthleteTab('inbox')}
                   className={`py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${athleteTab === 'inbox' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
                 >
                   <Mail size={16} /> My Inbox
@@ -708,7 +715,12 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                   <Sparkles size={16} /> Graphic Studio
                 </button>
               </div>
-
+              {/* TAB 0: MY PROFILE */}
+              {athleteTab === 'profile' && (
+                <div className="animate-in fade-in">
+                  <ProfilePage embeddedPlayerId={activeAthlete.id} isEmbedded />
+                </div>
+              )}
               {/* TAB 1: INBOX */}
               {athleteTab === 'inbox' && (
                 <div className="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 flex flex-col md:flex-row overflow-hidden h-[700px] animate-in fade-in">
