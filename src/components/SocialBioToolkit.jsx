@@ -7,7 +7,7 @@ import {
   AlertCircle,
   Sparkles,
   Link as LinkIcon,
-  Instagram,
+  Share2,
 } from 'lucide-react';
 
 const displayFont = { fontFamily: "'Outfit', sans-serif" };
@@ -189,7 +189,7 @@ export const SocialBioToolkit = ({ player, profileUrl }) => {
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 flex items-center gap-1.5">
-                <Instagram size={13} className="text-[#d6336c]" /> Copy-Paste IG / X Bio
+                <Share2 size={13} className="text-[#d6336c]" /> Copy-Paste IG / X Bio
               </span>
               <button
                 type="button"
