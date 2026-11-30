@@ -1304,51 +1304,6 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                     </div>
                   </div>
                 )}
-                
-                </div>
-
-                {isLocked ? (
-                  <div className="grid grid-cols-3 gap-3">
-                    <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-center">
-                      <span className="block text-[10px] font-semibold text-slate-400 uppercase mb-1">Receptions</span>
-                      <span className="text-lg font-bold text-slate-900 font-metric">42</span>
-                    </div>
-                    <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-center">
-                      <span className="block text-[10px] font-semibold text-slate-400 uppercase mb-1">Rec Yds</span>
-                      <span className="text-lg font-bold text-slate-900 font-metric">680</span>
-                    </div>
-                    <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-center">
-                      <span className="block text-[10px] font-semibold text-slate-400 uppercase mb-1">Rec TDs</span>
-                      <span className="text-lg font-bold text-slate-900 font-metric">11</span>
-                    </div>
-                  </div>
-                ) : visibleStatGroups.length > 0 ? (
-                  <div className="space-y-4">
-                    {visibleStatGroups.map((group) => (
-                      <div key={group.id} className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-                        <span className="block text-[10px] font-bold text-[#1c7ed6] uppercase tracking-wider mb-3">
-                          {group.title} ({selectedStatYear === 'career' ? 'Career' : selectedStatYear})
-                        </span>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                          {group.filledFields.map((field) => (
-                            <div key={field.key} className="bg-white p-2.5 rounded-lg border border-slate-200 text-center">
-                              <span className="block text-[10px] font-semibold text-slate-400 truncate mb-0.5">
-                                {field.label}
-                              </span>
-                              <span className="text-base font-bold text-slate-900 font-metric">
-                                {activeStatsObj[field.key]}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-500">
-                    No in-season stats recorded yet.
-                  </div>
-                )}
               </div>
             </div>
 
