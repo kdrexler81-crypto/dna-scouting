@@ -788,8 +788,8 @@ exports.scanFlagCamps = onSchedule(
   },
   async () => {
     try {
-      const result = await runFlagCampScan();
-      logger.info("Weekly scanFlagCamps completed:", result);
+      const res = await runFlagCampScan("1:1017762631786:web:1663a6a926887b6173fa13");
+      logger.info("Weekly scanFlagCamps completed:", res);
     } catch (err) {
       logger.error("scanFlagCamps failed:", err);
     }
@@ -843,11 +843,14 @@ async function runCollegeEnrichment({ overrideAppId, batchSize = 8 } = {}) {
   let updatedCount = 0;
   const results = [];
 
-  // 2. Run focused Google-grounded Gemini lookups in PARALLEL
-  await Promise.allSettled(
-    batch.map(async (school) => {
-      try {
-        const prompt = `Search the official athletics website and staff directory for "${school.name}" (${school.state || "US"}, ${school.division || "College"}) women's flag football program.
+  // 2. Run focused Google-grounded Gemini lookups 2 at a time (avoids rate-limit queueing)
+  const CONCURRENCY = 2;
+  for (let i = 0; i < batch.length; i += CONCURRENCY) {
+    const chunk = batch.slice(i, i + CONCURRENCY);
+    await Promise.allSettled(
+      chunk.map(async (school) => {
+        try {
+          const prompt = `Search the official athletics website and staff directory for "${school.name}" (${school.state || "US"}, ${school.division || "College"}) women's flag football program.
 Find the following details if publicly available:
 - Head Coach full name
 - Head Coach official university email (.edu)
@@ -864,73 +867,75 @@ Return ONLY a valid JSON object (no markdown fences) with these exact keys. Use 
   "conference": ""
 }`;
 
-        const timeoutPromise = new Promise((_, reject) =>
-          setTimeout(() => reject(new Error("School lookup timed out (25s)")), 25000)
-        );
+          const timeoutPromise = new Promise((_, reject) =>
+            setTimeout(() => reject(new Error("School lookup timed out (60s)")), 60000)
+          );
 
-        const response = await Promise.race([
-          ai.models.generateContent({
-            model: "gemini-3.8-flash",
-            contents: prompt,
-            config: { tools: [{ googleSearch: {} }] },
-          }),
-          timeoutPromise,
-        ]);
+          const response = await Promise.race([
+            ai.models.generateContent({
+              model: "gemini-3.8-flash",
+              contents: prompt,
+              config: { tools: [{ googleSearch: {} }] },
+            }),
+            timeoutPromise,
+          ]);
 
-        const rawText = (response.text || "").replace(/```json|```/gi, "").trim();
-        const match = rawText.match(/\{[\s\S]*\}/);
-        const found = match ? JSON.parse(match[0]) : {};
+          const rawText = (response.text || "").replace(/```json|```/gi, "").trim();
+          const match = rawText.match(/\{[\s\S]*\}/);
+          const found = match ? JSON.parse(match[0]) : {};
 
-        const updates = { lastEnrichedAt: Date.now() };
-        const filledFields = [];
+          const updates = { lastEnrichedAt: Date.now() };
+          const filledFields = [];
 
-        if (isMissing(school.coach) && !isMissing(found.coach)) {
-          updates.coach = String(found.coach).trim();
-          filledFields.push("coach");
-        }
-        if (
-          isMissing(school.email) &&
-          typeof found.email === "string" &&
-          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(found.email.trim()) &&
-          !/example\.com|school\.edu/i.test(found.email)
-        ) {
-          updates.email = found.email.trim().toLowerCase();
-          filledFields.push("email");
-        }
-        if (
-          isMissing(school.website) &&
-          typeof found.website === "string" &&
-          /^https?:\/\//i.test(found.website.trim())
-        ) {
-          updates.website = found.website.trim();
-          filledFields.push("website");
-        }
-        if (
-          isMissing(school.questionnaireUrl) &&
-          typeof found.questionnaireUrl === "string" &&
-          /^https?:\/\//i.test(found.questionnaireUrl.trim())
-        ) {
-          updates.questionnaireUrl = found.questionnaireUrl.trim();
-          filledFields.push("questionnaireUrl");
-        }
-        if (isMissing(school.conference) && !isMissing(found.conference)) {
-          updates.conference = String(found.conference).trim();
-          filledFields.push("conference");
-        }
+          if (isMissing(school.coach) && !isMissing(found.coach)) {
+            updates.coach = String(found.coach).trim();
+            filledFields.push("coach");
+          }
+          if (
+            isMissing(school.email) &&
+            typeof found.email === "string" &&
+            /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(found.email.trim()) &&
+            !/example\.com|school\.edu/i.test(found.email)
+          ) {
+            updates.email = found.email.trim().toLowerCase();
+            filledFields.push("email");
+          }
+          if (
+            isMissing(school.website) &&
+            typeof found.website === "string" &&
+            /^https?:\/\//i.test(found.website.trim())
+          ) {
+            updates.website = found.website.trim();
+            filledFields.push("website");
+          }
+          if (
+            isMissing(school.questionnaireUrl) &&
+            typeof found.questionnaireUrl === "string" &&
+            /^https?:\/\//i.test(found.questionnaireUrl.trim())
+          ) {
+            updates.questionnaireUrl = found.questionnaireUrl.trim();
+            filledFields.push("questionnaireUrl");
+          }
+          if (isMissing(school.conference) && !isMissing(found.conference)) {
+            updates.conference = String(found.conference).trim();
+            filledFields.push("conference");
+          }
 
-        if (filledFields.length > 0) {
-          updates.updatedAt = Date.now();
-          updatedCount++;
-        }
+          if (filledFields.length > 0) {
+            updates.updatedAt = Date.now();
+            updatedCount++;
+          }
 
-        await collegesCol.doc(school.id).update(updates);
-        results.push({ name: school.name, filledFields });
-      } catch (err) {
-        logger.warn(`Enrichment failed for ${school.name}:`, err.message);
-        results.push({ name: school.name, error: err.message });
-      }
-    })
-  );
+          await collegesCol.doc(school.id).update(updates);
+          results.push({ name: school.name, filledFields });
+        } catch (err) {
+          logger.warn(`Enrichment failed for ${school.name}:`, err.message);
+          results.push({ name: school.name, error: err.message });
+        }
+      })
+    );
+  }
+      
 
   return {
     processed: batch.length,
@@ -959,21 +964,122 @@ exports.enrichMissingColleges = onCall(
   }
 );
 
-// Automatic nightly sweep (enriches 10 missing schools every night at 3:00 AM ET)
-exports.scheduledCollegeEnrich = onSchedule(
-  {
-    schedule: "every day 03:00",
-    timeZone: "America/New_York",
-    timeoutSeconds: 300,
-    memory: "512MiB",
-    secrets: ["GEMINI_API_KEY"],
-  },
-  async () => {
+// --- 13. DIRECT URL STAT IMPORTER (MAXPREPS, HUDL, NJ.COM) ---
+exports.importSeasonStats = onCall(
+  { cors: true, timeoutSeconds: 60, memory: "512MiB", secrets: ["GEMINI_API_KEY"] },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign in required to import stats.");
+    }
+
+    const rawUrl = (request.data?.url || "").trim();
+    const seasonYear = String(request.data?.seasonYear || new Date().getFullYear()).trim();
+    const athleteName = (request.data?.athleteName || "").trim();
+
+    if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+      throw new HttpsError("invalid-argument", "Please paste a valid MaxPreps, Hudl, or NJ.com URL.");
+    }
+
+    const allowedHosts = ["maxpreps.com", "hudl.com", "nj.com"];
+    const lowerUrl = rawUrl.toLowerCase();
+    const matchedSource = allowedHosts.find((h) => lowerUrl.includes(h));
+    if (!matchedSource) {
+      throw new HttpsError(
+        "invalid-argument",
+        "URL must be from MaxPreps, Hudl, or NJ.com (highschoolsports.nj.com)."
+      );
+    }
+
+    // 1. Attempt direct HTML fetch (strips scripts/styles to keep prompt compact)
+    let pageSnippet = "";
     try {
-      const res = await runCollegeEnrichment({ batchSize: 10 });
-      logger.info("Nightly scheduledCollegeEnrich completed:", res);
+      const res = await fetch(rawUrl, {
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+          Accept: "text/html,application/xhtml+xml",
+        },
+        redirect: "follow",
+        signal: AbortSignal.timeout(10000),
+      });
+      if (res.ok) {
+        const html = await res.text();
+        pageSnippet = html
+          .replace(/<script[\s\S]*?<\/script>/gi, " ")
+          .replace(/<style[\s\S]*?<\/style>/gi, " ")
+          .replace(/<[^>]+>/g, " ")
+          .replace(/\s+/g, " ")
+          .slice(0, 18000);
+      }
     } catch (err) {
-      logger.error("scheduledCollegeEnrich failed:", err);
+      logger.warn("Direct stat fetch blocked/skipped, falling back to Search:", err.message);
+    }
+
+    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+
+    const prompt = `Extract girls' flag football statistics for the ${seasonYear} season${
+      athleteName ? ` for athlete "${athleteName}"` : ""
+    } from this URL: ${rawUrl}
+
+${pageSnippet ? `PAGE TEXT EXCERPT:\n${pageSnippet}\n` : "Use Google Search to look up the stats on that URL."}
+
+Return ONLY a valid JSON object (no markdown fences) with these exact numeric keys. Use 0 for any stat not listed:
+{
+  "team": "High School or Club Name if found, else empty string",
+  "gp": 0,
+  "passComp": 0,
+  "passAtt": 0,
+  "passYds": 0,
+  "passTd": 0,
+  "passInt": 0,
+  "rushAtt": 0,
+  "rushYds": 0,
+  "rushTd": 0,
+  "rushLong": 0,
+  "rec": 0,
+  "recYds": 0,
+  "recTd": 0,
+  "tries": 0,
+  "pts": 0,
+  "flagPulls": 0,
+  "sacks": 0,
+  "defInt": 0,
+  "pbu": 0,
+  "defTd": 0,
+  "safeties": 0
+}`;
+
+    try {
+      const response = await ai.models.generateContent({
+        model: "gemini-3.8-flash",
+        contents: prompt,
+        config: { tools: [{ googleSearch: {} }] },
+      });
+
+      const rawText = (response.text || "").replace(/```json|```/gi, "").trim();
+      const match = rawText.match(/\{[\s\S]*\}/);
+      if (!match) {
+        throw new Error("Could not parse statistics from that page.");
+      }
+
+      const stats = JSON.parse(match[0]);
+      const sourceLabel =
+        matchedSource === "maxpreps.com"
+          ? "MaxPreps"
+          : matchedSource === "hudl.com"
+          ? "Hudl"
+          : "NJ.com";
+
+      return {
+        success: true,
+        seasonYear,
+        source: sourceLabel,
+        sourceUrl: rawUrl,
+        stats,
+      };
+    } catch (err) {
+      logger.error("importSeasonStats error:", err);
+      throw new HttpsError("internal", err.message || "Stat import failed.");
     }
   }
 );

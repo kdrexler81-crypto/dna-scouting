@@ -9,6 +9,8 @@ import {
   Calendar, Mail, Sparkles, FileText, Eye, EyeOff, Target,
   Edit3, Save, Check, Upload, X, Loader2, Trash2, Camera, Video, Share2
 } from 'lucide-react';
+import { AwardsSection } from '../components/AwardsSection';
+import { SeasonStatsSection } from '../components/SeasonStatsSection';
 import { useApp } from '../context/AppContext';
 
 const ensureHttps = (url = '') => {
@@ -1222,7 +1224,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
             <div className="lg:col-span-6 bg-white rounded-2xl p-6 md:p-8 border border-slate-200 shadow-xs flex flex-col justify-between">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider mb-6 flex items-center gap-2 border-b border-slate-100 pb-4">
-                  <PlayCircle className="text-[#1c7ed6]" size={17} /> Game Film &amp; In-Season Stats
+                  <PlayCircle className="text-[#1c7ed6]" size={17} /> Game Film &amp; Highlight Reels
                 </h3>
 
                 {/* Embedded Highlight Tape Player */}
@@ -1302,40 +1304,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                     </div>
                   </div>
                 )}
-                {/* Verified In-Season & Career Production */}
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    In-Season &amp; Career Stats
-                  </span>
-                  {seasons.length > 0 && !isLocked && (
-                    <div className="flex flex-wrap gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedStatYear('career')}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
-                          selectedStatYear === 'career'
-                            ? 'bg-slate-900 text-white'
-                            : 'bg-slate-100 text-slate-600 border border-slate-200 hover:text-slate-900'
-                        }`}
-                      >
-                        Career
-                      </button>
-                      {seasons.map((s) => (
-                        <button
-                          key={s.year}
-                          type="button"
-                          onClick={() => setSelectedStatYear(String(s.year))}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold font-metric transition-colors ${
-                            String(selectedStatYear) === String(s.year)
-                              ? 'bg-[#1c7ed6] text-white'
-                              : 'bg-slate-100 text-slate-600 border border-slate-200 hover:text-slate-900'
-                          }`}
-                        >
-                          {s.year}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                
                 </div>
 
                 {isLocked ? (
@@ -1514,6 +1483,23 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
               </div>
             </div>
           </div>
+
+          {/* ROW 5: AWARDS & HONORS */}
+          <AwardsSection
+            player={player}
+            db={db}
+            appId={appId}
+            canEdit={canCustomize && !isLocked}
+          />
+
+          {/* ROW 6: MULTI-YEAR & CAREER IN-SEASON STATS */}
+          <SeasonStatsSection
+            player={player}
+            db={db}
+            app={app}
+            appId={appId}
+            canEdit={canCustomize && !isLocked}
+          />
           </div>
         </div>
       </div>
@@ -1766,136 +1752,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                 </div>
               </div>
 
-              {/* 3. Multi-Year In-Season Stats Editor */}
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-3 border-b border-slate-200 pb-2">
-                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-900">
-                    3. In-Season Stats (By Year • Leave Blank to Hide)
-                  </h4>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const nextYear = String((Number(editForm.yearlyStats?.[0]?.year) || new Date().getFullYear()) - 1);
-                      const updated = [...(editForm.yearlyStats || []), createEmptySeason(nextYear)];
-                      setEditForm({ ...editForm, yearlyStats: updated });
-                      setActiveEditYearIdx(updated.length - 1);
-                    }}
-                    className="text-[11px] font-bold uppercase tracking-wider bg-slate-900 hover:bg-[#1c7ed6] text-white px-3 py-1.5 rounded-lg transition-colors"
-                  >
-                    + Add Season
-                  </button>
-                </div>
-
-                {/* Season Tabs */}
-                <div className="flex flex-wrap items-center gap-2 mb-4">
-                  {(editForm.yearlyStats || []).map((season, idx) => (
-                    <div key={idx} className="flex items-center">
-                      <button
-                        type="button"
-                        onClick={() => setActiveEditYearIdx(idx)}
-                        className={`px-3 py-1.5 rounded-l-lg text-xs font-bold font-metric transition-colors ${
-                          activeEditYearIdx === idx ? 'bg-[#1c7ed6] text-white' : 'bg-slate-100 text-slate-600 border border-slate-200 hover:text-slate-900'
-                        }`}
-                      >
-                        {season.year || `Season ${idx + 1}`}
-                      </button>
-                      {(editForm.yearlyStats || []).length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const updated = editForm.yearlyStats.filter((_, i) => i !== idx);
-                            setEditForm({ ...editForm, yearlyStats: updated });
-                            setActiveEditYearIdx(0);
-                          }}
-                          className="px-2 py-1.5 rounded-r-lg bg-slate-100 hover:bg-rose-50 text-rose-600 border border-l-0 border-slate-200 text-xs font-bold transition-colors"
-                          title="Remove Season"
-                        >
-                          ×
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-
-                {/* Active Season Inputs */}
-                {editForm.yearlyStats?.[activeEditYearIdx] && (
-                  <div className="space-y-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
-                    {/* Smart Stat Paste Box */}
-                    <div className="bg-white border border-blue-200 rounded-xl p-3.5 space-y-2">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#1c7ed6] flex items-center gap-1.5">
-                        <Sparkles size={12} /> Smart Stat Paste (Auto-Calculates Per-Game Averages)
-                      </span>
-                      <div className="flex flex-col sm:flex-row gap-2">
-                        <input
-                          type="text"
-                          placeholder='e.g. "12 games, 42 rec, 680 rec yds, 11 rec TDs, 5 INTs, 38 flag pulls"'
-                          value={statPasteText}
-                          onChange={(e) => setStatPasteText(e.target.value)}
-                          className="flex-1 bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]"
-                        />
-                        <button
-                          type="button"
-                          onClick={handleSmartStatPaste}
-                          disabled={!statPasteText.trim()}
-                          className="bg-slate-900 hover:bg-[#1c7ed6] disabled:bg-slate-200 disabled:text-slate-400 text-white text-[11px] font-bold uppercase tracking-wider px-4 py-2 rounded-lg transition-colors shrink-0"
-                        >
-                          Fill Stats
-                        </button>
-                      </div>
-                      {statPasteStatus && (
-                        <p className="text-[11px] font-semibold text-emerald-600">{statPasteStatus}</p>
-                      )}
-                    </div>
-
-                    <div className="w-40">
-                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Season Year</label>
-                      <input
-                        type="text"
-                        placeholder="e.g. 2026"
-                        value={editForm.yearlyStats[activeEditYearIdx].year}
-                        onChange={(e) => {
-                          const updated = [...editForm.yearlyStats];
-                          updated[activeEditYearIdx] = { ...updated[activeEditYearIdx], year: e.target.value };
-                          setEditForm({ ...editForm, yearlyStats: updated });
-                        }}
-                        className="w-full bg-white border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-sm font-bold font-metric"
-                      />
-                    </div>
-
-                    {STAT_GROUPS.map((group) => (
-                      <div key={group.id} className="pt-3 border-t border-slate-200">
-                        <span className="block text-[10px] font-bold text-[#1c7ed6] uppercase tracking-wider mb-2">
-                          {group.title}
-                        </span>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                          {group.fields.map((field) => (
-                            <div key={field.key}>
-                              <label className="text-[10px] font-semibold text-slate-500 block mb-1 truncate">
-                                {field.label}
-                              </label>
-                              <input
-                                type="number"
-                                step="any"
-                                placeholder="-"
-                                value={editForm.yearlyStats[activeEditYearIdx][field.key] ?? ''}
-                                onChange={(e) => {
-                                  const updated = [...editForm.yearlyStats];
-                                  updated[activeEditYearIdx] = {
-                                    ...updated[activeEditYearIdx],
-                                    [field.key]: e.target.value,
-                                  };
-                                  setEditForm({ ...editForm, yearlyStats: updated });
-                                }}
-                                className="w-full bg-white border border-slate-200 text-slate-900 rounded-lg px-2.5 py-1.5 text-xs font-semibold font-metric focus:outline-none focus:border-[#1c7ed6]"
-                              />
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              
 
               {/* Save & Delete Footer */}
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-200">
