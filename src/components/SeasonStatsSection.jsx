@@ -119,6 +119,8 @@ export const SeasonStatsSection = ({ player, db, app, appId, canEdit = false }) 
   const ydsPerCatch =
     activeStats.rec > 0 ? (activeStats.recYds / activeStats.rec).toFixed(1) : '—';
 
+  if (!canEdit && availableYears.length === 0) return null;
+
   return (
     <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 space-y-6">
       {/* HEADER + CAREER / YEAR SORT TABS */}
