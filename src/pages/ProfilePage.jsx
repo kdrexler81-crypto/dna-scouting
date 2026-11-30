@@ -1481,8 +1481,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
               </button>
             </div>
 
-            <div className="max-h-[80vh] overflow-y-auto">
-              <form onSubmit={handleSaveCustomProfile} className="p-6 sm:p-8 space-y-6">
+            <form onSubmit={handleSaveCustomProfile} className="p-6 sm:p-8 max-h-[80vh] overflow-y-auto space-y-6">
               {/* Quick Auto-Fill */}
               <div className="bg-blue-50/70 border border-blue-200 rounded-xl p-4 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1707,7 +1706,26 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                   </div>
                 </div>
               </div>
+{/* 3. Awards & Accolades */}
+           <AwardsSection
+             player={player}
+             db={db}
+             appId={appId}
+             canEdit={true}
+             embeddedInModal={true}
+           />
 
+           {/* 4. In-Season & Career Stats */}
+           <SeasonStatsSection
+             player={player}
+             db={db}
+             app={app}
+             appId={appId}
+             canEdit={true}
+             embeddedInModal={true}
+           />
+
+           {/* Save & Delete Footer */}
               
 
               {/* Save & Delete Footer */}
@@ -1740,24 +1758,6 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                 </div>
               </div>
             </form>
-
-              {/* 3. AWARDS & MULTI-YEAR STATS EDITORS */}
-              <div className="px-6 sm:px-8 pb-8 pt-6 space-y-6 border-t border-slate-200 bg-slate-50/70">
-                <AwardsSection
-                  player={player}
-                  db={db}
-                  appId={appId}
-                  canEdit={true}
-                />
-                <SeasonStatsSection
-                  player={player}
-                  db={db}
-                  app={app}
-                  appId={appId}
-                  canEdit={true}
-                />
-              </div>
-            </div>
           </div>
         </div>
       )}

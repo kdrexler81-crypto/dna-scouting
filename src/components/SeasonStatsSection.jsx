@@ -16,7 +16,7 @@ const EMPTY_SEASON = {
 
 const NUMERIC_KEYS = Object.keys(EMPTY_SEASON).filter((k) => k !== 'team');
 
-export const SeasonStatsSection = ({ player, db, app, appId, canEdit = false }) => {
+export const SeasonStatsSection = ({ player, db, app, appId, canEdit = false, embeddedInModal = false }) => {
   const seasonStats = player?.seasonStats || {};
   const availableYears = useMemo(
     () => Object.keys(seasonStats).sort((a, b) => Number(b) - Number(a)),
@@ -91,7 +91,7 @@ export const SeasonStatsSection = ({ player, db, app, appId, canEdit = false }) 
     }
   };
 
-  const handleSaveManual = async (e) => {
+  const handleSaveManual = async () => {
     e.preventDefault();
     if (!db || !player?.id || !editYear.trim()) return;
     setSaving(true);
@@ -264,7 +264,7 @@ export const SeasonStatsSection = ({ player, db, app, appId, canEdit = false }) 
           </div>
 
           {/* MANUAL EDIT FORM FOR SELECTED YEAR */}
-          <form onSubmit={handleSaveManual} className="space-y-3">
+          <div className="space-y-3">
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2.5">
               {NUMERIC_KEYS.map((key) => (
                 <div key={key}>
@@ -283,7 +283,7 @@ export const SeasonStatsSection = ({ player, db, app, appId, canEdit = false }) 
             </div>
             <div className="flex justify-end">
               <button
-                type="submit"
+                type="button" onClick={handleSaveManual}
                 disabled={saving}
                 className="bg-slate-900 hover:bg-emerald-600 text-white text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-xl flex items-center gap-2 transition-colors"
               >
@@ -291,7 +291,7 @@ export const SeasonStatsSection = ({ player, db, app, appId, canEdit = false }) 
                 Save {editYear} Season
               </button>
             </div>
-          </form>
+          </div>
         </div>
       )}
     </div>
