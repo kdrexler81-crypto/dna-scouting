@@ -11,6 +11,7 @@ import { HeroSlideshow } from '../components/HeroSlideshow';
 import { FeaturedAthleteBanner } from '../components/FeaturedAthleteBanner';
 import { LandingInfoSections } from '../components/LandingInfoSections';
 import { HomepageShowcase } from '../components/HomepageShowcase';
+import { isMiddleSchool, getGradeFromGradYear } from '../utils/dnaScore';
 
 // HELPER FUNCTIONS
 const getCategoryBadge = (category) => {
@@ -45,6 +46,7 @@ export const PublicHub = ({ onSelect }) => {
   const [newsFeed, setNewsFeed] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [divisionTab, setDivisionTab] = useState('HS'); // 'HS' | 'MS'
 
   // 1. FETCH INTERNAL & AUTOMATED NEWS FROM FIREBASE
   useEffect(() => {
@@ -72,21 +74,23 @@ export const PublicHub = ({ onSelect }) => {
 
   const combinedFeed = [...newsFeed, ...webNews].sort((a, b) => b.timestamp - a.timestamp);
 
-  // 3. GENERATE FULL NATIONAL LEADERBOARD (Sorted by DNA Score)
-  const fullLeaderboard = useMemo(() => {
-    return [...players].sort((a, b) => (Number(b.dnaScore) || 0) - (Number(a.dnaScore) || 0));
-  }, [players]);
+  // 3. GENERATE SEPARATE HIGH SCHOOL & MIDDLE SCHOOL LEADERBOARDS
+  const divisionRoster = useMemo(() => {
+    return players
+      .filter((p) => (divisionTab === 'MS' ? isMiddleSchool(p) : !isMiddleSchool(p)))
+      .sort((a, b) => (Number(b.dnaScore) || 0) - (Number(a.dnaScore) || 0));
+  }, [players, divisionTab]);
 
   const filteredLeaderboard = useMemo(() => {
-    if (!searchTerm.trim()) return fullLeaderboard;
+    if (!searchTerm.trim()) return divisionRoster;
     const lower = searchTerm.toLowerCase();
-    return fullLeaderboard.filter((p) =>
+    return divisionRoster.filter((p) =>
       p.name?.toLowerCase().includes(lower) ||
       p.primaryPos?.toLowerCase().includes(lower) ||
       p.state?.toLowerCase().includes(lower) ||
       String(p.gradYear || '').includes(lower)
     );
-  }, [fullLeaderboard, searchTerm]);
+  }, [divisionRoster, searchTerm]);
 
   const scrollToLeaderboard = () => {
     leaderboardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -111,10 +115,12 @@ export const PublicHub = ({ onSelect }) => {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 flex items-center gap-2.5">
-                      <Trophy className="text-[#1c7ed6]" size={26} /> National Leaderboard
+                      <Trophy className="text-[#1c7ed6]" size={26} />
+                      {divisionTab === 'MS' ? 'Middle School Leaderboard' : 'National Leaderboard'}
                     </h2>
                     <p className="text-xs font-medium text-slate-500 mt-1">
-                      <span className="font-metric font-bold text-slate-800">{fullLeaderboard.length}</span> verified prospects ranked by DNA Score
+                      <span className="font-metric font-bold text-slate-800">{divisionRoster.length}</span>{' '}
+                      {divisionTab === 'MS' ? 'grade-adjusted youth prospects (Grades 6–8)' : 'high school prospects ranked by DNA Score'}
                     </p>
                   </div>
 
@@ -128,6 +134,34 @@ export const PublicHub = ({ onSelect }) => {
                       onChange={(e) => setSearchTerm(e.target.value)}
                       className="w-full bg-white border border-slate-200 text-slate-900 placeholder-slate-400 rounded-xl pl-9 pr-4 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
                     />
+                  </div>
+                </div>
+
+                {/* HIGH SCHOOL vs. MIDDLE SCHOOL TABS */}
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex bg-slate-200/70 p-1 rounded-xl">
+                    <button
+                      type="button"
+                      onClick={() => setDivisionTab('HS')}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wider transition-all ${
+                        divisionTab === 'HS'
+                          ? 'bg-slate-900 text-white shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      High School (9–12)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDivisionTab('MS')}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wider transition-all ${
+                        divisionTab === 'MS'
+                          ? 'bg-[#1c7ed6] text-white shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Middle School (6–8)
+                    </button>
                   </div>
                 </div>
 
@@ -148,7 +182,8 @@ export const PublicHub = ({ onSelect }) => {
                   </p>
                 ) : (
                   filteredLeaderboard.map((player) => {
-                    const trueRank = fullLeaderboard.findIndex((p) => p.id === player.id);
+                    const trueRank = divisionRoster.findIndex((p) => p.id === player.id);
+                    const gradeNum = player.grade ? Number(player.grade) : getGradeFromGradYear(player.gradYear);
                     return (
                       <div
                         key={player.id}
@@ -184,9 +219,16 @@ export const PublicHub = ({ onSelect }) => {
                         {/* SCORE */}
                         <div className="text-right shrink-0 flex items-center gap-3">
                           <div>
-                            <span className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider">
-                              DNA Score
-                            </span>
+                            <div className="flex items-center justify-end gap-1">
+                              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">
+                                {divisionTab === 'MS' ? 'MS Score' : 'DNA Score'}
+                              </span>
+                              {divisionTab === 'MS' && (
+                                <span className="text-[9px] font-extrabold bg-blue-50 text-[#1c7ed6] border border-blue-200 px-1.5 py-0.2 rounded">
+                                  Gr {gradeNum}
+                                </span>
+                              )}
+                            </div>
                             <span className="text-lg sm:text-xl font-bold text-[#d6336c] font-metric">
                               {player.dnaScore || '0.0'}
                             </span>
