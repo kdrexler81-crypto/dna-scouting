@@ -16,17 +16,21 @@ const EMPTY_SEASON = {
 
 const NUMERIC_KEYS = Object.keys(EMPTY_SEASON).filter((k) => k !== 'team');
 
-export const SeasonStatsSection = ({ player, db, app, appId, canEdit = false, embeddedInModal = false }) => {
+export const SeasonStatsSection = ({
+  player,
+  db,
+  app,
+  appId,
+  canEdit = false,
+  embeddedInModal = false,
+}) => {
   const seasonStats = player?.seasonStats || {};
   const availableYears = useMemo(
     () => Object.keys(seasonStats).sort((a, b) => Number(b) - Number(a)),
     [seasonStats]
   );
 
-  // Viewer tab: 'career' or a specific year like '2026'
   const [selectedView, setSelectedView] = useState('career');
-
-  // Editor state
   const [editYear, setEditYear] = useState(String(new Date().getFullYear()));
   const [importUrl, setImportUrl] = useState('');
   const [importing, setImporting] = useState(false);
@@ -36,7 +40,6 @@ export const SeasonStatsSection = ({ player, db, app, appId, canEdit = false, em
     ...(seasonStats[String(new Date().getFullYear())] || {}),
   }));
 
-  // Auto-compile Career Stats across all saved years
   const careerTotals = useMemo(() => {
     const totals = { ...EMPTY_SEASON };
     availableYears.forEach((yr) => {
@@ -50,7 +53,9 @@ export const SeasonStatsSection = ({ player, db, app, appId, canEdit = false, em
   }, [seasonStats, availableYears]);
 
   const activeStats =
-    selectedView === 'career' ? careerTotals : { ...EMPTY_SEASON, ...(seasonStats[selectedView] || {}) };
+    selectedView === 'career'
+      ? careerTotals
+      : { ...EMPTY_SEASON, ...(seasonStats[selectedView] || {}) };
 
   const loadYearIntoEditor = (yr) => {
     setEditYear(yr);
@@ -76,7 +81,6 @@ export const SeasonStatsSection = ({ player, db, app, appId, canEdit = false, em
       };
       setDraft(merged);
 
-      // Immediately save to Firestore under this specific year key
       await updateDoc(
         doc(db, 'artifacts', appId, 'public', 'data', 'players', player.id),
         { [`seasonStats.${editYear}`]: merged }
@@ -92,7 +96,6 @@ export const SeasonStatsSection = ({ player, db, app, appId, canEdit = false, em
   };
 
   const handleSaveManual = async () => {
-    e.preventDefault();
     if (!db || !player?.id || !editYear.trim()) return;
     setSaving(true);
     try {
@@ -113,7 +116,9 @@ export const SeasonStatsSection = ({ player, db, app, appId, canEdit = false, em
   };
 
   const compPct =
-    activeStats.passAtt > 0 ? ((activeStats.passComp / activeStats.passAtt) * 100).toFixed(1) + '%' : '—';
+    activeStats.passAtt > 0
+      ? ((activeStats.passComp / activeStats.passAtt) * 100).toFixed(1) + '%'
+      : '—';
   const ydsPerCarry =
     activeStats.rushAtt > 0 ? (activeStats.rushYds / activeStats.rushAtt).toFixed(1) : '—';
   const ydsPerCatch =
@@ -121,25 +126,97 @@ export const SeasonStatsSection = ({ player, db, app, appId, canEdit = false, em
 
   if (!canEdit && availableYears.length === 0) return null;
 
-  return (
-    <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 space-y-6">
-      {/* HEADER + CAREER / YEAR SORT TABS */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2.5 rounded-xl bg-blue-50 text-[#1c7ed6]">
-            <BarChart3 size={20} />
-          </div>
-          <div>
-            <span className="text-[10px] font-black uppercase tracking-widest text-[#1c7ed6] block">
-              Verified Production
-            </span>
-            <h3 className="text-lg font-extrabold uppercase tracking-tight text-slate-900">
-              In-Season & Career Stats
-            </h3>
+  // --- MODAL EDITOR VIEW (Matches Sections 1, 2, 3) ---
+  if (embeddedInModal) {
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+          <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-900">
+            4. In-Season &amp; Career Stats
+          </h4>
+          <div className="flex items-center gap-2">
+            <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              Season Year:
+            </label>
+            <select
+              value={editYear}
+              onChange={(e) => loadYearIntoEditor(e.target.value)}
+              className="bg-slate-50 border border-slate-200 text-slate-900 text-xs font-bold font-metric rounded-lg px-2.5 py-1 focus:outline-none focus:border-[#1c7ed6]"
+            >
+              {['2027', '2026', '2025', '2024', '2023'].map((y) => (
+                <option key={y} value={y}>{y}</option>
+              ))}
+            </select>
           </div>
         </div>
 
-        {/* VIEWER FILTER PILLS */}
+        {/* Direct Import Bar (Light Theme) */}
+        <div className="bg-blue-50/70 border border-blue-200 rounded-xl p-4 space-y-2.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#1c7ed6] block">
+            Direct Import from MaxPreps, Hudl, or NJ.com
+          </span>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="url"
+              placeholder="Paste MaxPreps, Hudl, or highschoolsports.nj.com player URL..."
+              value={importUrl}
+              onChange={(e) => setImportUrl(e.target.value)}
+              className="flex-1 bg-white border border-slate-200 text-slate-900 placeholder-slate-400 rounded-lg px-3.5 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+            />
+            <button
+              type="button"
+              onClick={handleDirectImport}
+              disabled={importing || !importUrl.trim()}
+              className="bg-slate-900 hover:bg-[#1c7ed6] disabled:bg-slate-200 disabled:text-slate-400 text-white text-[11px] font-bold uppercase tracking-wider px-4 py-2 rounded-lg flex items-center justify-center gap-1.5 transition-colors shrink-0"
+            >
+              {importing ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+              {importing ? 'Importing...' : `Import ${editYear}`}
+            </button>
+          </div>
+        </div>
+
+        {/* Manual Stat Inputs */}
+        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2.5">
+            {NUMERIC_KEYS.map((key) => (
+              <div key={key}>
+                <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
+                  {key}
+                </label>
+                <input
+                  type="number"
+                  step="any"
+                  value={draft[key] ?? 0}
+                  onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+                  className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold font-metric text-slate-900 focus:outline-none focus:border-[#1c7ed6]"
+                />
+              </div>
+            ))}
+          </div>
+          <div className="flex justify-end pt-1">
+            <button
+              type="button"
+              onClick={handleSaveManual}
+              disabled={saving}
+              className="bg-slate-900 hover:bg-[#1c7ed6] text-white text-[11px] font-bold uppercase tracking-wider px-4 py-2 rounded-lg flex items-center gap-1.5 transition-colors"
+            >
+              {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
+              Save {editYear} Season
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // --- PUBLIC PROFILE DISPLAY VIEW ---
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 md:p-8 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+        <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+          <BarChart3 className="text-[#1c7ed6]" size={17} /> In-Season &amp; Career Stats
+        </h3>
+
         <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
           <button
             type="button"
@@ -169,131 +246,50 @@ export const SeasonStatsSection = ({ player, db, app, appId, canEdit = false, em
         </div>
       </div>
 
-      {/* STAT DISPLAY CARDS */}
-      {availableYears.length === 0 ? (
-        <p className="text-xs text-slate-400 font-semibold italic">
-          No season stats logged yet.
-        </p>
-      ) : (
-        <div className="space-y-4">
-          {selectedView !== 'career' && activeStats.sourceUrl && (
-            <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 bg-slate-50 px-4 py-2 rounded-xl">
-              <span>
-                Season: <strong className="text-slate-900">{selectedView}</strong>
-                {activeStats.team ? ` • ${activeStats.team}` : ''}
+      <div className="space-y-4">
+        {selectedView !== 'career' && activeStats.sourceUrl && (
+          <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 bg-slate-50 px-4 py-2 rounded-xl border border-slate-200/80">
+            <span>
+              Season: <strong className="text-slate-900">{selectedView}</strong>
+              {activeStats.team ? ` • ${activeStats.team}` : ''}
+            </span>
+            <a
+              href={activeStats.sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="text-[#1c7ed6] hover:underline flex items-center gap-1"
+            >
+              Source: {activeStats.source || 'Link'} <ExternalLink size={11} />
+            </a>
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+          {[
+            { label: 'Games', val: activeStats.gp },
+            { label: 'Pass Yds', val: activeStats.passYds },
+            { label: 'Pass TD / INT', val: `${activeStats.passTd} / ${activeStats.passInt}` },
+            { label: 'Comp %', val: compPct },
+            { label: 'Rush Yds', val: activeStats.rushYds },
+            { label: 'Yds / Carry', val: ydsPerCarry },
+            { label: 'Rec / Yds', val: `${activeStats.rec} / ${activeStats.recYds}` },
+            { label: 'Yds / Catch', val: ydsPerCatch },
+            { label: 'Rec + Rush TD', val: (activeStats.recTd || 0) + (activeStats.rushTd || 0) },
+            { label: 'Flag Pulls', val: activeStats.flagPulls },
+            { label: 'Sacks', val: activeStats.sacks },
+            { label: 'Def INT / PBU', val: `${activeStats.defInt} / ${activeStats.pbu}` },
+          ].map((item) => (
+            <div key={item.label} className="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 text-center">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                {item.label}
               </span>
-              <a
-                href={activeStats.sourceUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="text-[#1c7ed6] hover:underline flex items-center gap-1"
-              >
-                Source: {activeStats.source || 'Link'} <ExternalLink size={11} />
-              </a>
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
-            {[
-              { label: 'Games', val: activeStats.gp },
-              { label: 'Pass Yds', val: activeStats.passYds },
-              { label: 'Pass TD / INT', val: `${activeStats.passTd} / ${activeStats.passInt}` },
-              { label: 'Comp %', val: compPct },
-              { label: 'Rush Yds', val: activeStats.rushYds },
-              { label: 'Yds / Carry', val: ydsPerCarry },
-              { label: 'Rec / Yds', val: `${activeStats.rec} / ${activeStats.recYds}` },
-              { label: 'Yds / Catch', val: ydsPerCatch },
-              { label: 'Rec + Rush TD', val: (activeStats.recTd || 0) + (activeStats.rushTd || 0) },
-              { label: 'Flag Pulls', val: activeStats.flagPulls },
-              { label: 'Sacks', val: activeStats.sacks },
-              { label: 'Def INT / PBU', val: `${activeStats.defInt} / ${activeStats.pbu}` },
-            ].map((item) => (
-              <div key={item.label} className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 text-center">
-                <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 block">
-                  {item.label}
-                </span>
-                <span className="text-lg font-black text-slate-900 mt-0.5 block">
-                  {item.val}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* EDIT / DIRECT IMPORT PANEL (ATHLETE & ADMIN ONLY) */}
-      {canEdit && (
-        <div className="pt-5 border-t border-slate-200 space-y-4">
-          <div className="bg-slate-900 text-white rounded-2xl p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400">
-                Direct Import from MaxPreps, Hudl, or NJ.com
+              <span className="text-lg font-bold text-slate-900 font-metric mt-0.5 block">
+                {item.val}
               </span>
-              <div className="flex items-center gap-2">
-                <label className="text-[10px] font-bold uppercase text-slate-400">Season Year:</label>
-                <select
-                  value={editYear}
-                  onChange={(e) => loadYearIntoEditor(e.target.value)}
-                  className="bg-slate-800 border border-slate-700 text-white text-xs font-bold rounded-lg px-2.5 py-1"
-                >
-                  {['2027', '2026', '2025', '2024', '2023'].map((y) => (
-                    <option key={y} value={y}>{y}</option>
-                  ))}
-                </select>
-              </div>
             </div>
-
-            <div className="flex flex-col sm:flex-row gap-2">
-              <input
-                type="url"
-                placeholder="Paste MaxPreps, Hudl, or highschoolsports.nj.com player URL..."
-                value={importUrl}
-                onChange={(e) => setImportUrl(e.target.value)}
-                className="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-[#1c7ed6]"
-              />
-              <button
-                type="button"
-                onClick={handleDirectImport}
-                disabled={importing || !importUrl.trim()}
-                className="bg-[#1c7ed6] hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-extrabold uppercase tracking-wider px-5 py-2.5 rounded-xl flex items-center justify-center gap-2 shrink-0"
-              >
-                {importing ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
-                {importing ? 'Importing...' : `Import ${editYear} Stats`}
-              </button>
-            </div>
-          </div>
-
-          {/* MANUAL EDIT FORM FOR SELECTED YEAR */}
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2.5">
-              {NUMERIC_KEYS.map((key) => (
-                <div key={key}>
-                  <label className="text-[9px] font-bold uppercase text-slate-500 block mb-1">
-                    {key}
-                  </label>
-                  <input
-                    type="number"
-                    step="any"
-                    value={draft[key] ?? 0}
-                    onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900"
-                  />
-                </div>
-              ))}
-            </div>
-            <div className="flex justify-end">
-              <button
-                type="button" onClick={handleSaveManual}
-                disabled={saving}
-                className="bg-slate-900 hover:bg-emerald-600 text-white text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-xl flex items-center gap-2 transition-colors"
-              >
-                {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-                Save {editYear} Season
-              </button>
-            </div>
-          </div>
+          ))}
         </div>
-      )}
+      </div>
     </div>
   );
 };
