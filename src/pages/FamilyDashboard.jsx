@@ -14,6 +14,7 @@ import { useNavigate } from 'react-router-dom';
 import { useColleges } from '../hooks/useColleges';
 import { useCollegeActions } from '../hooks/useCollegeActions';
 import { GraphicStudio } from '../components/GraphicStudio';
+import { SocialBioToolkit } from '../components/SocialBioToolkit';
 import { ProfilePage } from './ProfilePage';
 
 const displayFont = { fontFamily: "'Barlow Condensed', sans-serif" };
@@ -745,7 +746,11 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
               </div>
               {/* TAB 0: MY PROFILE */}
               {athleteTab === 'profile' && (
-                <div className="animate-in fade-in">
+                <div className="space-y-6 animate-in fade-in">
+                  <SocialBioToolkit
+                    player={activeAthlete}
+                    profileUrl={`https://www.dnaflagratings.com/player/${activeAthlete.id}`}
+                  />
                   <ProfilePage embeddedPlayerId={activeAthlete.id} isEmbedded />
                 </div>
               )}
@@ -1002,6 +1007,12 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                     )}
                   </div>
                 </div>
+              )}
+              {myLinkedAthlete && (
+                <SocialBioToolkit
+                  player={myLinkedAthlete}
+                  profileUrl={`https://www.dnaflagratings.com/player/${myLinkedAthlete.id}`}
+                />
               )}
 
               {/* TAB 3: SMART COLLEGE MATCH + FULL DIRECTORY */}
