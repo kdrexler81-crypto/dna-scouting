@@ -65,7 +65,16 @@ export const CollegeDirectory = ({ onBack }) => {
   const [selectedDivision, setSelectedDivision] = useState('All');
   const [selectedState, setSelectedState] = useState('All');
   const [showTargetsOnly, setShowTargetsOnly] = useState(false);
+  const [showQuestionnaireOnly, setShowQuestionnaireOnly] = useState(false);
   const [forceBlurPreview, setForceBlurPreview] = useState(false);
+
+  const questionnaireCount = useMemo(
+    () =>
+      COLLEGES_DB.filter((c) =>
+        Boolean(ensureHttps(c.questionnaireUrl || c.questionnaire || c.recruitUrl || ''))
+      ).length,
+    [COLLEGES_DB]
+  );
 
   // Email Coach Modal State
   const [emailModalSchool, setEmailModalSchool] = useState(null);
@@ -132,10 +141,13 @@ export const CollegeDirectory = ({ onBack }) => {
         (c.state || '').trim().toUpperCase() === selectedState;
 
       const matchesTarget = !showTargetsOnly || isTargetSchool(c.name);
+      const matchesQuestionnaire =
+        !showQuestionnaireOnly ||
+        Boolean(ensureHttps(c.questionnaireUrl || c.questionnaire || c.recruitUrl || ''));
 
-      return matchesSearch && matchesDiv && matchesState && matchesTarget;
+      return matchesSearch && matchesDiv && matchesState && matchesTarget && matchesQuestionnaire;
     }).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-  }, [COLLEGES_DB, searchTerm, selectedDivision, selectedState, showTargetsOnly, targetSchools]);
+  }, [COLLEGES_DB, searchTerm, selectedDivision, selectedState, showTargetsOnly, showQuestionnaireOnly, targetSchools]);
 
   return (
     <div className="min-h-screen bg-slate-50/50 text-slate-900 pb-24 animate-in fade-in">
@@ -248,6 +260,19 @@ export const CollegeDirectory = ({ onBack }) => {
                   My Target Schools (<span className="font-metric">{targetSchools.length}</span>)
                 </button>
               )}
+
+              <button
+                type="button"
+                onClick={() => setShowQuestionnaireOnly(!showQuestionnaireOnly)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-colors border ${
+                  showQuestionnaireOnly
+                    ? 'bg-[#1c7ed6] text-white border-[#1c7ed6]'
+                    : 'bg-blue-50 text-[#1c7ed6] border-blue-200 hover:bg-blue-100'
+                }`}
+              >
+                <ClipboardList size={12} />
+                Has Questionnaire (<span className="font-metric">{questionnaireCount}</span>)
+              </button>
             </div>
 
             {isLocked && (
