@@ -1,10 +1,49 @@
 // src/utils/dnaScore.js
+// DNA Score v2.1 — Reliability-Weighted Matrix
+// 70–75% Timed Measurables (5-10-5, 3-Cone, 40-Yard) | 25–30% Clinic Drills (3–4 reps)
+// Scale: 1.0 (Novice) -> 5.0 (Avg for Grade) -> 10.0 (Generational / National-Team Track)
+
+export const POSITION_WEIGHTS = {
+  ATH:    { shuttle: 0.35, threeCone: 0.20, forty: 0.15, flagPull: 0.15, catching: 0.15, throwing: 0.00 },
+  WR_DB:  { shuttle: 0.35, threeCone: 0.20, forty: 0.15, flagPull: 0.15, catching: 0.15, throwing: 0.00 },
+  QB:     { shuttle: 0.30, threeCone: 0.15, forty: 0.15, throwing: 0.30, flagPull: 0.05, catching: 0.05 },
+  RUSHER: { shuttle: 0.35, threeCone: 0.25, forty: 0.15, flagPull: 0.20, catching: 0.05, throwing: 0.00 },
+};
+
+// Maps Firestore/AdminPanel position codes to v2.1 weight buckets
+const POSITION_BUCKET_MAP = {
+  QB: 'QB',
+  WR: 'WR_DB',
+  DB: 'WR_DB',
+  WR_DB: 'WR_DB',
+  RB: 'WR_DB',
+  TE: 'WR_DB',
+  C: 'WR_DB',
+  RUSH: 'RUSHER',
+  RUSHER: 'RUSHER',
+  LB: 'RUSHER',
+  ATH: 'ATH',
+};
+
+// Anchor pairs: [rawValue, score]
+// Timed drills: fastest -> slowest | Percentages: highest -> lowest
+const ANCHORS = {
+  shuttle:   [[4.50, 10], [4.65, 9], [4.84, 8], [4.97, 7], [5.09, 6], [5.25, 5], [5.40, 4], [5.65, 3], [6.10, 1]],
+  threeCone: [[7.25, 10], [7.45, 9], [7.74, 8], [7.92, 7], [8.09, 6], [8.32, 5], [8.55, 4], [8.85, 3], [9.40, 1]],
+  forty:     [[5.00, 10], [5.20, 9], [5.44, 8], [5.62, 7], [5.79, 6], [5.95, 5], [6.10, 4], [6.35, 3], [6.80, 1]],
+  flagPull:  [[92, 10],   [85, 9],   [76, 8],   [69, 7],   [63, 6],   [56, 5],   [50, 4],   [40, 3],   [25, 1]],
+  catching:  [[98, 10],   [95, 9],   [91, 8],   [87, 7],   [83, 6],   [79, 5],   [75, 4],   [65, 3],   [45, 1]],
+  throwing:  [[93, 10],   [86, 9],   [79, 8],   [74, 7],   [69, 6],   [64, 5],   [60, 4],   [50, 3],   [30, 1]],
+};
 
 export const GRADE_OFFSETS = {
   6: { forty: -0.55, shuttle: -0.35, threeCone: -0.55, flagPull: 12, catching: 12, throwing: 12 },
   7: { forty: -0.40, shuttle: -0.25, threeCone: -0.40, flagPull: 8,  catching: 8,  throwing: 8  },
   8: { forty: -0.25, shuttle: -0.15, threeCone: -0.25, flagPull: 5,  catching: 5,  throwing: 5  },
 };
+
+const HAND_TIME_PENALTY = { forty: 0.25, shuttle: 0.20, threeCone: 0.15 };
+const LOWER_IS_BETTER = new Set(['shuttle', 'threeCone', 'forty']);
 
 export function getGradeFromGradYear(gradYear) {
   const yr = Number(gradYear);
@@ -31,6 +70,7 @@ export function getTierLabel(score, grade = 10) {
     if (s >= 4.5) return 'Average Middle Schooler';
     return 'Developing / Foundational (MS)';
   }
+
   if (s >= 9.5) return 'Generational / National-Team Track';
   if (s >= 8.5) return 'Elite Tier-1 (Top D1 / Top-5 NAIA)';
   if (s >= 7.5) return 'Impact Scholarship (D1 / NAIA / Upper D2)';
@@ -40,28 +80,6 @@ export function getTierLabel(score, grade = 10) {
   if (s >= 3.5) return 'Below-Avg Varsity / Strong JV';
   return 'Developing / Foundational';
 }
-
-const ANCHORS = {
-  forty:     [[4.85, 10.0], [5.10, 9.0], [5.35, 8.0], [5.65, 6.5], [5.95, 5.0], [6.35, 3.0], [6.85, 1.0]],
-  shuttle:   [[4.15, 10.0], [4.35, 9.0], [4.55, 8.0], [4.80, 6.5], [5.05, 5.0], [5.40, 3.0], [5.85, 1.0]],
-  threeCone: [[6.75, 10.0], [7.05, 9.0], [7.35, 8.0], [7.70, 6.5], [8.05, 5.0], [8.55, 3.0], [9.15, 1.0]],
-  flagPull:  [[98, 10.0], [92, 9.0], [85, 8.0], [75, 6.5], [65, 5.0], [50, 3.0], [30, 1.0]],
-  catching:  [[98, 10.0], [92, 9.0], [85, 8.0], [75, 6.5], [65, 5.0], [50, 3.0], [30, 1.0]],
-  throwing:  [[95, 10.0], [88, 9.0], [80, 8.0], [70, 6.5], [60, 5.0], [45, 3.0], [25, 1.0]],
-};
-
-const POSITION_WEIGHTS = {
-  QB:     { forty: 0.15, shuttle: 0.15, threeCone: 0.15, throwing: 0.35, flagPull: 0.10, catching: 0.10 },
-  WR:     { forty: 0.25, shuttle: 0.20, threeCone: 0.20, catching: 0.25, flagPull: 0.10 },
-  RB:     { forty: 0.25, shuttle: 0.25, threeCone: 0.20, catching: 0.20, flagPull: 0.10 },
-  TE:     { forty: 0.20, shuttle: 0.20, threeCone: 0.20, catching: 0.30, flagPull: 0.10 },
-  C:      { forty: 0.15, shuttle: 0.25, threeCone: 0.25, catching: 0.25, flagPull: 0.10 },
-  DB:     { forty: 0.25, shuttle: 0.20, threeCone: 0.20, flagPull: 0.25, catching: 0.10 },
-  RUSH:   { forty: 0.25, shuttle: 0.25, threeCone: 0.20, flagPull: 0.30 },
-  RUSHER: { forty: 0.25, shuttle: 0.25, threeCone: 0.20, flagPull: 0.30 },
-  LB:     { forty: 0.20, shuttle: 0.25, threeCone: 0.20, flagPull: 0.35 },
-  ATH:    { forty: 0.22, shuttle: 0.20, threeCone: 0.18, flagPull: 0.15, catching: 0.15, throwing: 0.10 },
-};
 
 const parseNum = (v) => {
   if (v === '' || v === null || v === undefined) return '';
@@ -83,86 +101,139 @@ export function extractMetricsFromPlayer(player = {}) {
   };
 }
 
-function interpolate(val, points, lowerIsBetter) {
-  if (lowerIsBetter) {
-    if (val <= points[0][0]) return points[0][1];
-    if (val >= points[points.length - 1][0]) return points[points.length - 1][1];
-    for (let i = 0; i < points.length - 1; i++) {
-      const [x1, y1] = points[i];
-      const [x2, y2] = points[i + 1];
-      if (val >= x1 && val <= x2) {
-        return y1 + ((val - x1) / (x2 - x1)) * (y2 - y1);
-      }
-    }
-  } else {
-    if (val >= points[0][0]) return points[0][1];
-    if (val <= points[points.length - 1][0]) return points[points.length - 1][1];
-    for (let i = 0; i < points.length - 1; i++) {
-      const [x1, y1] = points[i];
-      const [x2, y2] = points[i + 1];
-      if (val <= x1 && val >= x2) {
-        return y1 + ((val - x1) / (x2 - x1)) * (y2 - y1);
-      }
+function interpolateScore(metric, rawValue) {
+  const points = ANCHORS[metric];
+  const lowerBetter = LOWER_IS_BETTER.has(metric);
+
+  if (lowerBetter ? rawValue <= points[0][0] : rawValue >= points[0][0]) return 10.0;
+  const last = points[points.length - 1];
+  if (lowerBetter ? rawValue >= last[0] : rawValue <= last[0]) return 1.0;
+
+  for (let i = 0; i < points.length - 1; i++) {
+    const [x1, y1] = points[i];
+    const [x2, y2] = points[i + 1];
+    const inRange = lowerBetter ? (rawValue >= x1 && rawValue <= x2) : (rawValue <= x1 && rawValue >= x2);
+
+    if (inRange) {
+      const ratio = (rawValue - x1) / (x2 - x1);
+      return Number((y1 + ratio * (y2 - y1)).toFixed(2));
     }
   }
-  return 5.0;
+  return 1.0;
 }
 
-export function calculateDNAScore({
-  player = null,
-  metrics = {},
-  position = 'ATH',
-  grade = null,
-  gradYear = null,
-  isHandTimed = null,
-}) {
-  const resolvedMetrics = player ? extractMetricsFromPlayer(player) : metrics;
-  const resolvedPos = player?.primaryPos || player?.pos || position || 'ATH';
-  const resolvedGradYear = player?.gradYear || gradYear;
-  const resolvedGrade = grade ? Number(grade) : getGradeFromGradYear(resolvedGradYear);
-  const resolvedHandTimed =
-    isHandTimed !== null
-      ? Boolean(isHandTimed)
-      : player?.speedVerifications?.sprint === 'stopwatch';
+/**
+ * Calculates the reliability-weighted DNA Score v2.1.
+ * Supports both:
+ *  - Object style (AdminPanel): calculateDNAScore({ player }) or calculateDNAScore({ metrics, position, gradYear, isHandTimed })
+ *  - Positional style: calculateDNAScore(metrics, position, timingMethod, grade)
+ */
+export function calculateDNAScore(arg1 = {}, positionArg = 'ATH', timingMethodArg = 'laser', gradeArg = 10) {
+  const isOptionsObj =
+    arg1 &&
+    typeof arg1 === 'object' &&
+    ('player' in arg1 || 'metrics' in arg1 || 'gradYear' in arg1 || 'isHandTimed' in arg1 || 'timingMethod' in arg1);
 
-  const posKey = resolvedPos.toUpperCase();
-  const weights = POSITION_WEIGHTS[posKey] || POSITION_WEIGHTS.ATH;
+  const player = isOptionsObj ? arg1.player || null : null;
+  const resolvedMetrics = isOptionsObj
+    ? (player ? extractMetricsFromPlayer(player) : (arg1.metrics || {}))
+    : (arg1 || {});
+
+  const rawPos = isOptionsObj
+    ? (player?.primaryPos || player?.pos || arg1.position || 'ATH')
+    : (positionArg || 'ATH');
+  const posBucket = POSITION_BUCKET_MAP[String(rawPos).toUpperCase()] || 'ATH';
+
+  const resolvedGradYear = isOptionsObj ? (player?.gradYear || arg1.gradYear) : null;
+  const resolvedGrade = isOptionsObj
+    ? (arg1.grade ? Number(arg1.grade) : getGradeFromGradYear(resolvedGradYear))
+    : Number(gradeArg || 10);
+
+  // Per-drill timing verification from Firestore (if available) or global timingMethod / isHandTimed
+  const verifications = player?.speedVerifications || (isOptionsObj ? arg1.speedVerifications : null) || {};
+  const globalTiming = isOptionsObj
+    ? (arg1.timingMethod || (arg1.isHandTimed ? 'hand' : 'laser'))
+    : (timingMethodArg || 'laser');
+
+  const isMetricHandTimed = (metric) => {
+    if (metric === 'forty' && verifications.sprint) return verifications.sprint === 'stopwatch';
+    if (metric === 'shuttle' && verifications.shuttle) return verifications.shuttle === 'stopwatch';
+    if (metric === 'threeCone' && verifications.lDrill) return verifications.lDrill === 'stopwatch';
+    return globalTiming === 'hand';
+  };
+
+  const weights = POSITION_WEIGHTS[posBucket] || POSITION_WEIGHTS.ATH;
   const offsets = GRADE_OFFSETS[resolvedGrade] || {};
-
+  const subScores = {};
   let weightedSum = 0;
-  let totalWeight = 0;
+  let totalWeightUsed = 0;
 
   for (const [metric, weight] of Object.entries(weights)) {
     const raw = resolvedMetrics[metric];
-    if (raw === '' || raw === null || raw === undefined || Number.isNaN(Number(raw)) || Number(raw) <= 0) {
-      continue;
+    const isBlank = raw === null || raw === undefined || String(raw).trim() === '';
+    const numericVal = Number(raw);
+
+    if (isBlank || Number.isNaN(numericVal) || weight === 0) continue;
+    if (LOWER_IS_BETTER.has(metric) && numericVal <= 0) continue;
+
+    let adjustedVal = numericVal;
+
+    // 1. Apply hand-timing penalty before scoring
+    if (HAND_TIME_PENALTY[metric] && isMetricHandTimed(metric)) {
+      adjustedVal += HAND_TIME_PENALTY[metric];
     }
 
-    let adjustedVal = Number(raw);
-    const lowerIsBetter = metric === 'forty' || metric === 'shuttle' || metric === 'threeCone';
-
-    if (resolvedHandTimed && metric === 'forty') {
-      adjustedVal += 0.24;
-    }
-
+    // 2. Apply Middle School developmental offset (grades 6–8)
     if (offsets[metric]) {
       adjustedVal += offsets[metric];
     }
 
-    const stationScore = interpolate(adjustedVal, ANCHORS[metric], lowerIsBetter);
+    const stationScore = interpolateScore(metric, adjustedVal);
+    subScores[metric] = stationScore;
     weightedSum += stationScore * weight;
-    totalWeight += weight;
+    totalWeightUsed += weight;
   }
 
-  if (totalWeight === 0) {
-    return { score: 0, tier: 'Unrated', grade: resolvedGrade, isMS: resolvedGrade <= 8 };
+  if (totalWeightUsed === 0) {
+    return {
+      score: 0,
+      dnaScore: null,
+      tier: 'Unrated',
+      tierLabel: 'Unrated',
+      grade: resolvedGrade,
+      isMS: resolvedGrade <= 8,
+      division: resolvedGrade <= 8 ? 'MS' : 'HS',
+      weightCoverage: 0,
+      subScores,
+      timingMethod: globalTiming,
+    };
   }
 
-  const finalScore = Number(Math.max(1.0, Math.min(10.0, weightedSum / totalWeight)).toFixed(1));
+  // Automatic re-normalization to 100% across completed stations
+  const finalScore = Number(Math.max(1.0, Math.min(10.0, weightedSum / totalWeightUsed)).toFixed(1));
+  const tierLabel = getTierLabel(finalScore, resolvedGrade);
+
   return {
     score: finalScore,
-    tier: getTierLabel(finalScore, resolvedGrade),
+    dnaScore: finalScore,
+    tier: tierLabel,
+    tierLabel,
     grade: resolvedGrade,
     isMS: resolvedGrade <= 8,
+    division: resolvedGrade <= 8 ? 'MS' : 'HS',
+    weightCoverage: Number(totalWeightUsed.toFixed(2)),
+    subScores,
+    timingMethod: globalTiming,
   };
+}
+
+/**
+ * Display-only helper: converts a 10m fly time (seconds) to Max Speed (mph).
+ */
+export function calculateMaxSpeedMph(fly10mSeconds) {
+  const isBlank = fly10mSeconds === null || fly10mSeconds === undefined || String(fly10mSeconds).trim() === '';
+  const seconds = Number(fly10mSeconds);
+
+  if (isBlank || Number.isNaN(seconds) || seconds <= 0) return null;
+  return Number((22.3694 / seconds).toFixed(1));
 }
