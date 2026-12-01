@@ -218,7 +218,7 @@ export function calculateDNAScore(arg1 = {}, positionArg = 'ATH', timingMethodAr
   };
 
   const weights = POSITION_WEIGHTS[posBucket] || POSITION_WEIGHTS.ATH;
-  const offsets = GRADE_OFFSETS[resolvedGrade] || {};
+  const offsets = resolvedGrade <= 6 ? GRADE_OFFSETS[6] : (GRADE_OFFSETS[resolvedGrade] || {});
   const subScores = {};
   let weightedSum = 0;
   let totalWeightUsed = 0;
