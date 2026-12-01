@@ -1,0 +1,213 @@
+// src/components/CollegeTradingCard.jsx
+import React from 'react';
+import {
+  MapPin, Star, Flag, User, Mail, Phone, ClipboardList, ExternalLink, Lock
+} from 'lucide-react';
+import { CollegeLogo } from './CollegeLogo';
+
+export const getQuestionnaireUrl = (school = {}) => {
+  const raw = String(
+    school.questionnaireUrl || school.questionnaire || school.recruitUrl || ''
+  ).trim();
+  if (!raw) return '';
+  return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+};
+
+export const CollegeTradingCard = ({
+  school,
+  isLocked = false,
+  starred = false,
+  savingTarget = false,
+  canStar = false,
+  onToggleStar,
+  onReport,
+  onEmailClick,
+  matchPct = null,
+  matchReason = '',
+}) => {
+  const phoneNum = school.phone || school.coachPhone || school.phoneNumber || '';
+  const questionnaireLink = getQuestionnaireUrl(school);
+
+  return (
+    <div className="bg-white rounded-2xl border-2 border-slate-200/90 hover:border-[#1c7ed6]/60 hover:shadow-lg flex flex-col justify-between overflow-hidden transition-all shadow-xs group">
+      {/* TOP BAR */}
+      <div>
+        <div
+          className="h-1.5 w-full"
+          style={{ background: 'linear-gradient(90deg, #1c7ed6 0%, #d6336c 100%)' }}
+        />
+        <div className="px-4 pt-3 pb-2 flex items-center justify-between gap-2 bg-slate-50/80 border-b border-slate-100">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="px-2.5 py-0.5 rounded-md bg-slate-900 text-white text-[10px] font-extrabold uppercase tracking-wider">
+              {school.division || 'College'}
+            </span>
+            {matchPct && (
+              <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1">
+                <Star size={10} className="fill-emerald-500 text-emerald-500" /> {matchPct}%
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="flex items-center gap-1 text-[11px] font-bold text-slate-600 font-metric">
+              <MapPin size={11} className="text-[#1c7ed6]" />
+              {school.state || 'USA'}
+            </span>
+
+            {canStar && (
+              <button
+                type="button"
+                onClick={() => onToggleStar?.(school)}
+                disabled={savingTarget}
+                title={starred ? 'Remove from Target Schools' : 'Save to Target Schools'}
+                className={`p-1 rounded-md border transition-colors ${
+                  starred
+                    ? 'bg-amber-50 border-amber-300 text-amber-500'
+                    : 'bg-white border-slate-200 text-slate-400 hover:text-amber-500'
+                }`}
+              >
+                <Star size={13} className={starred ? 'fill-amber-400' : ''} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* LARGE CENTERED CREST & SCHOOL NAME */}
+        <div className="px-5 pt-6 pb-4 text-center flex flex-col items-center">
+          <div className="w-24 h-24 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center mb-3.5 shadow-2xs transform group-hover:scale-105 transition-transform overflow-hidden">
+            <div className="scale-125">
+              <CollegeLogo school={school} size="lg" />
+            </div>
+          </div>
+          <h2 className="text-base font-extrabold text-slate-900 leading-snug line-clamp-2 min-h-[2.5rem] flex items-center justify-center">
+            {school.name}
+          </h2>
+          {matchReason && (
+            <span className="text-[10px] font-bold text-violet-600 uppercase tracking-wider mt-1">
+              {matchReason}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* CONTACT PANEL + ACTION BUTTONS */}
+      <div className="px-4 pb-4 flex-1 flex flex-col justify-end">
+        <div className="relative rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 mb-3.5 overflow-hidden">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest">
+              Recruiting Contact
+            </span>
+            {!isLocked && onReport && (
+              <button
+                type="button"
+                onClick={() => onReport(school)}
+                title="Report outdated coach or email"
+                className="text-[10px] font-semibold text-slate-400 hover:text-[#d6336c] flex items-center gap-1 transition-colors"
+              >
+                <Flag size={10} /> Report
+              </button>
+            )}
+          </div>
+
+          <div
+            style={isLocked ? { filter: 'blur(6px)', WebkitFilter: 'blur(6px)' } : {}}
+            className={`space-y-1.5 text-xs font-semibold text-slate-700 ${
+              isLocked ? 'select-none pointer-events-none opacity-50' : ''
+            }`}
+          >
+            <div className="flex items-center gap-2 truncate">
+              <User size={12} className="text-slate-400 shrink-0" />
+              <span className="truncate">
+                {isLocked ? 'Coach Alex Morgan' : school.coach || 'Contact Athletics'}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 truncate">
+              <Mail size={12} className="text-[#1c7ed6] shrink-0" />
+              {isLocked ? (
+                <span>coach@university.edu</span>
+              ) : school.email ? (
+                <button
+                  type="button"
+                  onClick={() => onEmailClick?.(school)}
+                  className="text-[#1c7ed6] hover:underline truncate text-left"
+                >
+                  {school.email}
+                </button>
+              ) : (
+                <span className="text-slate-400">Lookup Staff Directory</span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 truncate">
+              <Phone size={12} className="text-emerald-600 shrink-0" />
+              {isLocked ? (
+                <span>(555) 234-5678</span>
+              ) : phoneNum ? (
+                <a
+                  href={`tel:${phoneNum.replace(/[^\d+]/g, '')}`}
+                  className="text-slate-700 hover:text-[#1c7ed6] font-metric truncate"
+                >
+                  {phoneNum}
+                </a>
+              ) : (
+                <span className="text-slate-400 font-normal">Phone not listed</span>
+              )}
+            </div>
+          </div>
+
+          {isLocked && (
+            <div className="absolute inset-0 bg-slate-200/50 backdrop-blur-[2px] flex items-center justify-center p-2">
+              <div className="bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-xs flex items-center gap-1.5">
+                <Lock size={11} className="text-[#1c7ed6]" />
+                <span className="text-[10px] font-bold text-slate-800">Login to Unlock</span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-2">
+          {!isLocked && questionnaireLink && (
+            <a
+              href={questionnaireLink}
+              target="_blank"
+              rel="noreferrer"
+              className="w-full py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1c7ed6] border border-blue-200 text-[11px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <ClipboardList size={13} /> Questionnaire <ExternalLink size={11} />
+            </a>
+          )}
+
+          {isLocked ? (
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <Lock size={12} /> Portal Login to Contact
+            </button>
+          ) : school.email ? (
+            <button
+              type="button"
+              onClick={() => onEmailClick?.(school)}
+              className="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-[#1c7ed6] text-white text-[11px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <Mail size={13} /> Email Coaching Staff
+            </button>
+          ) : (
+            <a
+              href={`https://www.google.com/search?q=${encodeURIComponent(
+                `${school.name} women's flag football coach email staff directory`
+              )}`}
+              target="_blank"
+              rel="noreferrer"
+              className="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
+            >
+              Lookup Staff Directory <ExternalLink size={12} />
+            </a>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

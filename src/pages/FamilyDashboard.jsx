@@ -16,6 +16,9 @@ import { useCollegeActions } from '../hooks/useCollegeActions';
 import { GraphicStudio } from '../components/GraphicStudio';
 import { SocialBioToolkit } from '../components/SocialBioToolkit';
 import { ProfilePage } from './ProfilePage';
+import { ClipboardList } from 'lucide-react';
+import { CollegeTradingCard, getQuestionnaireUrl } from '../components/CollegeTradingCard';
+import { CoachEmailModal } from '../components/CoachEmailModal';
 
 const displayFont = { fontFamily: "'Barlow Condensed', sans-serif" };
 
@@ -66,6 +69,12 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
     userEmail: user?.email || ''
   });
   const [showTargetsOnly, setShowTargetsOnly] = useState(false);
+  const [showQuestionnaireOnly, setShowQuestionnaireOnly] = useState(false);
+
+  const questionnaireCount = useMemo(
+    () => COLLEGES_DB.filter((c) => Boolean(getQuestionnaireUrl(c))).length,
+    [COLLEGES_DB]
+  );
   const [athleteTab, setAthleteTab] = useState('profile'); 
   const [threads, setThreads] = useState([]);
   const [activeThread, setActiveThread] = useState(null);
@@ -317,6 +326,9 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
       const matchesTarget = !showTargetsOnly || isTargetSchool(c.name);
       return matchesSearch && matchesDiv && matchesTarget;
     });
+    const matchesTarget = !showTargetsOnly || isTargetSchool(c.name);
+    const matchesQuestionnaire = !showQuestionnaireOnly || Boolean(getQuestionnaireUrl(c));
+    return matchesSearch && matchesDiv && matchesTarget && matchesQuestionnaire;
   }, [collegeSearch, collegeDivision, COLLEGES_DB, showTargetsOnly, targetSchools]);
 
   // --- SMART COLLEGE MATCH RECOMMENDATION ENGINE ---
@@ -1057,36 +1069,20 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                         No programs found in this specific geographic filter. Switch to "National Fit" to see top matches.
                       </div>
                     ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                         {collegeMatches.topMatches.map((college) => (
-                          <div key={`match-${college.id}`} className="bg-slate-800/90 border border-slate-700 hover:border-violet-400 rounded-2xl p-5 flex flex-col justify-between transition-all">
-                            <div>
-                              <div className="flex items-center justify-between gap-2 mb-3">
-                                <span className="text-[10px] font-black uppercase tracking-widest bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-full flex items-center gap-1">
-                                  <Star size={11} className="fill-emerald-300" /> {college.matchPct}% Match
-                                </span>
-                                <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 bg-slate-900 px-2.5 py-1 rounded-full">
-                                  {college.division}
-                                </span>
-                              </div>
-                              <h4 className="text-base font-extrabold text-white uppercase tracking-tight" style={displayFont}>
-                                {college.name}
-                              </h4>
-                              <p className="text-[10px] font-bold text-violet-300 uppercase tracking-wider mt-1">
-                                {college.matchReason}
-                              </p>
-                              <p className="text-[11px] text-slate-400 font-semibold mt-3">
-                                Head Coach: <span className="text-white font-bold">{college.coach}</span> • {college.state}
-                              </p>
-                            </div>
-
-                            <button 
-                              onClick={() => generateOutboundEmail(college)} 
-                              className="mt-4 w-full bg-gradient-to-r from-[#1c7ed6] to-[#d6336c] hover:opacity-95 text-white font-bold py-2.5 rounded-xl uppercase tracking-wider text-[10px] flex justify-center items-center gap-1.5 shadow-md transition-all"
-                            >
-                              <Mail size={13} /> Pitch Matched Coach
-                            </button>
-                          </div>
+                          <CollegeTradingCard
+                            key={`match-${college.id}`}
+                            school={college}
+                            starred={isTargetSchool(college.name)}
+                            savingTarget={savingTarget === college.name}
+                            canStar={true}
+                            onToggleStar={toggleTargetSchool}
+                            onReport={reportOutdatedSchool}
+                            onEmailClick={generateOutboundEmail}
+                            matchPct={college.matchPct}
+                            matchReason={college.matchReason}
+                          />
                         ))}
                       </div>
                     )}
@@ -1112,6 +1108,18 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                           <Star size={13} className={showTargetsOnly ? 'fill-slate-950' : 'fill-amber-400'} />
                           Targets ({targetSchools.length})
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowQuestionnaireOnly(!showQuestionnaireOnly)}
+                          className={`px-4 py-2.5 rounded-full text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 border transition-colors shrink-0 ${
+                            showQuestionnaireOnly
+                              ? 'bg-[#1c7ed6] text-white border-[#1c7ed6] shadow-sm'
+                              : 'bg-blue-50 text-[#1c7ed6] border-blue-200 hover:bg-blue-100'
+                          }`}
+                        >
+                          <ClipboardList size={13} />
+                          Questionnaires ({questionnaireCount})
+                        </button>
                         <select 
                           className="bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-violet-500/20 transition-all focus:outline-none cursor-pointer"
                           value={collegeDivision} 
@@ -1134,60 +1142,19 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
                       {filteredColleges.map((college) => (
-                        <div key={college.id} className="border border-slate-200 rounded-2xl p-5 hover:border-violet-300 hover:shadow-md transition-all bg-slate-50/50 group flex flex-col">
-                          <div className="flex justify-between items-start mb-4">
-                            <div className="p-3 bg-white border border-slate-200 rounded-xl group-hover:border-violet-300 transition-colors"><GraduationCap className="text-slate-700 group-hover:text-violet-600 transition-colors" size={20}/></div>
-                            <div className="flex items-center gap-1.5">
-                            <span className="text-[10px] font-black text-slate-500 bg-white border border-slate-200 px-3 py-1 rounded-full uppercase tracking-widest">{college.division}</span>
-                            <button
-                              type="button"
-                              onClick={() => toggleTargetSchool(college)}
-                              disabled={savingTarget === college.name}
-                              title={isTargetSchool(college.name) ? 'Remove from Target Schools' : 'Save to Target Schools'}
-                              className={`p-1.5 rounded-lg border transition-colors ${
-                                isTargetSchool(college.name)
-                                  ? 'bg-amber-50 border-amber-300 text-amber-500'
-                                  : 'bg-white border-slate-200 text-slate-400 hover:text-amber-500'
-                              }`}
-                            >
-                              <Star size={14} className={isTargetSchool(college.name) ? 'fill-amber-400' : ''} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => reportOutdatedSchool(college)}
-                              title="Report outdated coach or email"
-                              className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-400 hover:text-[#d6336c] transition-colors"
-                            >
-                              <Flag size={13} />
-                            </button>
-                          </div>
-                          </div>
-                          <h4 className="text-lg font-extrabold text-slate-900 uppercase tracking-tight mb-1" style={displayFont}>{college.name}</h4>
-                          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">
-                            <MapPin size={12}/> {college.state}
-                          </div>
-                          <div className="mt-auto pt-4 border-t border-slate-200/60">
-                            <p className="text-[11px] font-semibold text-slate-500 mb-3">Head Coach: <span className="font-bold text-slate-900">{college.coach}</span></p>
-                            <button 
-                              onClick={() => generateOutboundEmail(college)} 
-                              className={`w-full font-bold py-2.5 rounded-xl uppercase tracking-wider text-[11px] flex justify-center items-center gap-2 transition-all shadow-sm ${
-                                college.email 
-                                  ? 'bg-violet-600 hover:bg-violet-700 text-white' 
-                                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                              }`}
-                            >
-                              <FileText size={14} /> 
-                              {college.email ? 'Auto-Generate Email' : 'Lookup Staff Directory'} 
-                              <ExternalLink size={12} className="ml-1 opacity-50"/>
-                            </button>
-                          </div>
-                        </div>
+                        <CollegeTradingCard
+                          key={college.id}
+                          school={college}
+                          starred={isTargetSchool(college.name)}
+                          savingTarget={savingTarget === college.name}
+                          canStar={true}
+                          onToggleStar={toggleTargetSchool}
+                          onReport={reportOutdatedSchool}
+                          onEmailClick={generateOutboundEmail}
+                        />
                       ))}
-                      {filteredColleges.length === 0 && (
-                        <div className="col-span-full text-center py-12 text-slate-400 text-sm font-medium">No colleges match your search.</div>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -1371,84 +1338,11 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
         </div>
       )}
 
-      {/* WEBMAIL LAUNCHER MODAL */}
-      {emailModalCollege && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in">
-          <div className="bg-white border border-slate-100 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden">
-            <div className="bg-slate-900 text-white p-6 flex justify-between items-center border-b-4 border-violet-500">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-widest text-violet-400">Outbound Recruiting Engine</span>
-                <h3 className="text-xl font-extrabold uppercase tracking-tight mt-0.5" style={displayFont}>
-                  Email {emailModalCollege.name}
-                </h3>
-              </div>
-              <button onClick={() => setEmailModalCollege(null)} className="text-slate-400 hover:text-white bg-white/10 p-2 rounded-full transition-colors">
-                <XCircle size={20} />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-5">
-              <p className="text-xs font-semibold text-slate-500 leading-relaxed">
-                Choose how you want to send your pre-written recruiting pitch to <span className="font-bold text-slate-900">Coach {emailModalCollege.coach}</span> ({emailModalCollege.email}):
-              </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button
-                  onClick={() => launchEmailClient('gmail')}
-                  className="bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 font-bold py-3.5 px-4 rounded-2xl uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-all shadow-sm"
-                >
-                  <Mail size={16} /> Open in Gmail (Web)
-                </button>
-
-                <button
-                  onClick={() => launchEmailClient('outlook')}
-                  className="bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200 font-bold py-3.5 px-4 rounded-2xl uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-all shadow-sm"
-                >
-                  <Mail size={16} /> Open in Outlook (Web)
-                </button>
-
-                <button
-                  onClick={() => launchEmailClient('yahoo')}
-                  className="bg-purple-50 hover:bg-purple-600 text-purple-700 hover:text-white border border-purple-200 font-bold py-3.5 px-4 rounded-2xl uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-all shadow-sm"
-                >
-                  <Mail size={16} /> Open in Yahoo (Web)
-                </button>
-
-                <button
-                  onClick={() => launchEmailClient('default')}
-                  className="bg-slate-100 hover:bg-slate-800 text-slate-700 hover:text-white border border-slate-200 font-bold py-3.5 px-4 rounded-2xl uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-all shadow-sm"
-                >
-                  <ExternalLink size={16} /> Apple / Phone Mail App
-                </button>
-              </div>
-
-              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Or Copy & Paste Manually</span>
-                  <button
-                    onClick={() => {
-                      const { to, subject, body } = buildEmailPayload(emailModalCollege);
-                      handleCopyText(`To: ${to}\nSubject: ${subject}\n\n${body}`, 'all');
-                    }}
-                    className="text-[10px] font-bold uppercase tracking-wider bg-violet-600 hover:bg-violet-700 text-white px-3 py-1 rounded-full transition-colors flex items-center gap-1"
-                  >
-                    {copiedField === 'all' ? <><Check size={12} /> Copied!</> : 'Copy Full Email'}
-                  </button>
-                </div>
-                <p className="text-[11px] font-bold text-slate-700 truncate mb-1">
-                  To: <span className="font-medium text-slate-600">{emailModalCollege.email}</span>
-                </p>
-                <p className="text-[11px] font-bold text-slate-700 truncate mb-2">
-                  Subject: <span className="font-medium text-slate-600">{buildEmailPayload(emailModalCollege).subject}</span>
-                </p>
-                <pre className="text-[11px] text-slate-600 bg-white border border-slate-200 rounded-xl p-3 max-h-36 overflow-y-auto whitespace-pre-wrap font-sans leading-relaxed">
-                  {buildEmailPayload(emailModalCollege).body}
-                </pre>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <CoachEmailModal
+        college={emailModalCollege}
+        athlete={activeAthlete}
+        onClose={() => setEmailModalCollege(null)}
+      />
     </div>
   );
 };

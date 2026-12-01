@@ -10,6 +10,8 @@ import { useApp } from '../context/AppContext';
 import { useColleges } from '../hooks/useColleges';
 import { useCollegeActions } from '../hooks/useCollegeActions';
 import { CollegeLogo } from '../components/CollegeLogo';
+import { CollegeTradingCard, getQuestionnaireUrl } from '../components/CollegeTradingCard';
+import { CoachEmailModal } from '../components/CoachEmailModal';
 
 const DIVISIONS = [
   { value: 'All', label: 'All Divisions' },
@@ -294,257 +296,28 @@ export const CollegeDirectory = ({ onBack }) => {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-            {filteredColleges.map((school, idx) => {
-              const starred = isTargetSchool(school.name);
-              const phoneNum = school.phone || school.coachPhone || school.phoneNumber || '';
-              const questionnaireLink = ensureHttps(
-                school.questionnaireUrl || school.questionnaire || school.recruitUrl || ''
-              );
-
-              return (
-                <div
-                  key={school.id || idx}
-                  className="bg-white rounded-2xl border-2 border-slate-200/90 hover:border-[#1c7ed6]/60 hover:shadow-lg flex flex-col justify-between overflow-hidden transition-all shadow-xs group"
-                >
-                  {/* TRADING CARD TOP HEADER STRIP */}
-                  <div>
-                    <div
-                      className="h-1.5 w-full"
-                      style={{ background: 'linear-gradient(90deg, #1c7ed6 0%, #d6336c 100%)' }}
-                    />
-                    <div className="px-4 pt-3.5 pb-2 flex items-center justify-between gap-2 bg-slate-50/70 border-b border-slate-100">
-                      <span className="px-2.5 py-0.5 rounded-md bg-slate-900 text-white text-[10px] font-extrabold uppercase tracking-wider">
-                        {school.division || 'College'}
-                      </span>
-
-                      <div className="flex items-center gap-1.5">
-                        <span className="flex items-center gap-1 text-[11px] font-bold text-slate-600 font-metric">
-                          <MapPin size={11} className="text-[#1c7ed6]" />
-                          {school.state || 'USA'}
-                        </span>
-
-                        {linkedPlayer && (
-                          <button
-                            type="button"
-                            onClick={() => toggleTargetSchool(school)}
-                            disabled={savingTarget === school.name}
-                            title={starred ? 'Remove from Target Schools' : 'Save to Target Schools'}
-                            className={`p-1 rounded-md border transition-colors ${
-                              starred
-                                ? 'bg-amber-50 border-amber-300 text-amber-500'
-                                : 'bg-white border-slate-200 text-slate-400 hover:text-amber-500'
-                            }`}
-                          >
-                            <Star size={13} className={starred ? 'fill-amber-400' : ''} />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* CENTERED CREST & SCHOOL NAME (PORTRAIT TRADING CARD) */}
-                    <div className="px-5 pt-6 pb-4 text-center flex flex-col items-center">
-                      <div className="mb-3 transform group-hover:scale-105 transition-transform">
-                        <CollegeLogo school={school} size="lg" />
-                      </div>
-                      <h2 className="text-base font-extrabold text-slate-900 leading-snug line-clamp-2 min-h-[2.5rem] flex items-center justify-center">
-                        {school.name}
-                      </h2>
-                    </div>
-                  </div>
-
-                  {/* MIDDLE: GATED COACH CONTACT & QUESTIONNAIRE PANEL */}
-                  <div className="px-4 pb-4 flex-1 flex flex-col justify-end">
-                    <div className="relative rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 mb-3.5 overflow-hidden">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest">
-                          Recruiting Contact
-                        </span>
-                        {!isLocked && (
-                          <button
-                            type="button"
-                            onClick={() => reportOutdatedSchool(school)}
-                            title="Report outdated coach or email"
-                            className="text-[10px] font-semibold text-slate-400 hover:text-[#d6336c] flex items-center gap-1 transition-colors"
-                          >
-                            <Flag size={10} /> Report
-                          </button>
-                        )}
-                      </div>
-
-                      <div
-                        style={isLocked ? { filter: 'blur(6px)', WebkitFilter: 'blur(6px)' } : {}}
-                        className={`space-y-1.5 text-xs font-semibold text-slate-700 ${
-                          isLocked ? 'select-none pointer-events-none opacity-50' : ''
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 truncate">
-                          <User size={12} className="text-slate-400 shrink-0" />
-                          <span className="truncate">
-                            {isLocked ? 'Coach Alex Morgan' : school.coach || 'Contact Athletics'}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-2 truncate">
-                          <Mail size={12} className="text-[#1c7ed6] shrink-0" />
-                          {isLocked ? (
-                            <span>coach@university.edu</span>
-                          ) : school.email ? (
-                            <button
-                              type="button"
-                              onClick={() => openEmailModal(school)}
-                              className="text-[#1c7ed6] hover:underline truncate text-left"
-                            >
-                              {school.email}
-                            </button>
-                          ) : (
-                            <span className="text-slate-400">Lookup Staff Directory</span>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-2 truncate">
-                          <Phone size={12} className="text-emerald-600 shrink-0" />
-                          {isLocked ? (
-                            <span>(555) 234-5678</span>
-                          ) : phoneNum ? (
-                            <a href={`tel:${phoneNum.replace(/[^\d+]/g, '')}`} className="text-slate-700 hover:text-[#1c7ed6] font-metric truncate">
-                              {phoneNum}
-                            </a>
-                          ) : (
-                            <span className="text-slate-400 font-normal">Phone not listed</span>
-                          )}
-                        </div>
-                      </div>
-
-                      {isLocked && (
-                        <div className="absolute inset-0 bg-slate-200/50 backdrop-blur-[2px] flex items-center justify-center p-2">
-                          <div className="bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-xs flex items-center gap-1.5">
-                            <Lock size={11} className="text-[#1c7ed6]" />
-                            <span className="text-[10px] font-bold text-slate-800">Login to Unlock</span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* CARD FOOTER ACTIONS */}
-                    <div className="space-y-2">
-                      {!isLocked && questionnaireLink && (
-                        <a
-                          href={questionnaireLink}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="w-full py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1c7ed6] border border-blue-200 text-[11px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
-                        >
-                          <ClipboardList size={13} /> Recruiting Questionnaire <ExternalLink size={11} />
-                        </a>
-                      )}
-
-                      {isLocked ? (
-                        <button
-                          type="button"
-                          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                          className="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
-                        >
-                          <Lock size={12} /> Portal Login to Contact
-                        </button>
-                      ) : school.email ? (
-                        <button
-                          type="button"
-                          onClick={() => openEmailModal(school)}
-                          className="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-[#1c7ed6] text-white text-[11px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
-                        >
-                          <Mail size={13} /> Email Coaching Staff
-                        </button>
-                      ) : (
-                        <a
-                          href={`https://www.google.com/search?q=${encodeURIComponent(
-                            `${school.name} women's flag football coach email staff directory`
-                          )}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
-                        >
-                          Lookup Staff Directory <ExternalLink size={12} />
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+            {filteredColleges.map((school, idx) => (
+              <CollegeTradingCard
+                key={school.id || idx}
+                school={school}
+                isLocked={isLocked}
+                starred={isTargetSchool(school.name)}
+                savingTarget={savingTarget === school.name}
+                canStar={Boolean(linkedPlayer)}
+                onToggleStar={toggleTargetSchool}
+                onReport={reportOutdatedSchool}
+                onEmailClick={(s) => setEmailModalSchool(s)}
+              />
+            ))}
           </div>
         )}
       </div>
 
-      {/* EMAIL COACHING STAFF MODAL */}
-      {emailModalSchool && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in">
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden">
-            <div className="bg-slate-950 text-white p-5 flex items-center justify-between">
-              <div className="min-w-0">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400 block">
-                  Recruiting Outreach
-                </span>
-                <h3 className="text-lg font-extrabold truncate mt-0.5">
-                  Email {emailModalSchool.name}
-                </h3>
-                <p className="text-xs text-slate-400 truncate">
-                  To: {emailModalSchool.coach || 'Coaching Staff'} ({emailModalSchool.email})
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEmailModalSchool(null)}
-                className="text-slate-400 hover:text-white bg-white/10 hover:bg-white/20 p-2 rounded-lg transition-colors shrink-0"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-4">
-              <div>
-                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
-                  Subject Line
-                </label>
-                <input
-                  type="text"
-                  value={emailSubject}
-                  onChange={(e) => setEmailSubject(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-[#1c7ed6]"
-                />
-              </div>
-
-              <div>
-                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
-                  Message
-                </label>
-                <textarea
-                  rows={8}
-                  value={emailBody}
-                  onChange={(e) => setEmailBody(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-800 leading-relaxed focus:outline-none focus:bg-white focus:border-[#1c7ed6]"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={handleCopyEmail}
-                  className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition-colors"
-                >
-                  {copiedEmail ? <><Check size={14} className="text-emerald-600" /> Copied!</> : <><Copy size={14} /> Copy Message</>}
-                </button>
-                <a
-                  href={`mailto:${emailModalSchool.email}?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`}
-                  className="px-5 py-2.5 rounded-xl text-white text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 hover:opacity-95 transition-opacity"
-                  style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
-                >
-                  <Send size={13} /> Open in Email App
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <CoachEmailModal
+        college={emailModalSchool}
+        athlete={linkedPlayer}
+        onClose={() => setEmailModalSchool(null)}
+      />
     </div>
   );
 };
