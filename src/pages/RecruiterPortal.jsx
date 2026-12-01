@@ -112,6 +112,7 @@ const DroppableColumn = ({ id, title, players, onPlayerClick, scoutNotes, onEdit
   );
 };
 
+
 export const RecruiterPortal = ({ onSelect, onLogout }) => {
   const { app, appId, db, players, recruiterData } = useApp();
 
