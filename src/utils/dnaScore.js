@@ -89,16 +89,71 @@ const parseNum = (v) => {
   return Number.isFinite(n) && n > 0 ? n : '';
 };
 
+const EXCLUDED_LDRILL_DATES = new Set(['2026-10-17', '10/17/2026', '10/17/26']);
+
+const isExcludedLDrillDate = (dateVal) => {
+  if (!dateVal) return false;
+  const normalized = String(dateVal).trim();
+  return EXCLUDED_LDRILL_DATES.has(normalized);
+};
+
 export function extractMetricsFromPlayer(player = {}) {
-  const m = player.metrics || {};
-  return {
-    forty:     parseNum(m.forty     ?? m.sprint     ?? m.fortyYd     ?? player.sprint     ?? player.fortyYd),
-    shuttle:   parseNum(m.shuttle   ?? m.proShuttle ?? player.shuttle ?? player.proShuttle),
-    threeCone: parseNum(m.threeCone ?? m.lDrill     ?? m.ldrill      ?? player.lDrill     ?? player.ldrill),
-    flagPull:  parseNum(m.flagPull  ?? m.flag       ?? player.flagPull ?? player.flag),
-    catching:  parseNum(m.catching  ?? m.catchingPct ?? player.catching ?? player.catchingPct),
-    throwing:  parseNum(m.throwing  ?? m.throwingPct ?? player.throwing ?? player.throwingPct),
+  const records = [];
+
+  // 1. Add all historical clinic records
+  if (Array.isArray(player.combineHistory)) {
+    for (const entry of player.combineHistory) {
+      if (!entry) continue;
+      records.push({
+        date: entry.date || '',
+        m: entry.metrics || entry,
+      });
+    }
+  }
+
+  // 2. Include top-level current metrics as a fallback/latest record
+  records.push({
+    date: player.combineEvent?.date || player.combineDate || player.metrics?.date || '',
+    m: player.metrics || player,
+  });
+
+  const best = {
+    forty: '',
+    shuttle: '',
+    threeCone: '',
+    flagPull: '',
+    catching: '',
+    throwing: '',
   };
+
+  const updateMin = (key, rawVal) => {
+    const n = parseNum(rawVal);
+    if (n === '') return;
+    if (best[key] === '' || n < best[key]) best[key] = n;
+  };
+
+  const updateMax = (key, rawVal) => {
+    const n = parseNum(rawVal);
+    if (n === '') return;
+    if (best[key] === '' || n > best[key]) best[key] = n;
+  };
+
+  for (const { date, m } of records) {
+    if (!m) continue;
+    updateMin('forty',     m.forty     ?? m.sprint     ?? m.fortyYd);
+    updateMin('shuttle',   m.shuttle   ?? m.proShuttle);
+
+    // Skip L-Drill from the 10/17/26 clinic only
+    if (!isExcludedLDrillDate(date)) {
+      updateMin('threeCone', m.threeCone ?? m.lDrill ?? m.ldrill);
+    }
+
+    updateMax('flagPull',  m.flagPull  ?? m.flag ?? m.flagPullingPct ?? m.flagPullPct);
+    updateMax('catching',  m.catching  ?? m.catchingPct);
+    updateMax('throwing',  m.throwing  ?? m.throwingPct);
+  }
+
+  return best;
 }
 
 function interpolateScore(metric, rawValue) {
@@ -212,7 +267,7 @@ export function calculateDNAScore(arg1 = {}, positionArg = 'ATH', timingMethodAr
   // Automatic re-normalization to 100% across completed stations
   const finalScore = Number(Math.max(1.0, Math.min(10.0, weightedSum / totalWeightUsed)).toFixed(1));
   const tierLabel = getTierLabel(finalScore, resolvedGrade);
-
+console.log(player?.name, { resolvedMetrics, verifications, resolvedGrade, finalScore });
   return {
     score: finalScore,
     dnaScore: finalScore,

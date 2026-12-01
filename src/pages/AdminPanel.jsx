@@ -678,18 +678,30 @@ const [newsItems, setNewsItems] = useState([]);
       let computedScore = 0;
       let divisionScale = '';
       if (hasAnyCombineMetric) {
-        const result = calculateDNAScore({
+        const currentEntry = {
+          date: metrics.combineDate || today,
           metrics: {
-            forty: bestSprint,
-            shuttle: bestShuttle,
-            threeCone: bestLDrill,
-            catching: catchingVal,
-            throwing: throwingVal,
-            flagPull: flagVal,
+            sprint: metrics.sprint,
+            shuttle: metrics.shuttle,
+            lDrill: metrics.lDrill,
+            catching: metrics.catchingPct,
+            throwing: metrics.throwingPct,
+            flag: metrics.flagPullingPct,
           },
-          position: metrics.primaryPos,
-          gradYear: Number(metrics.gradYear) || 0,
-          isHandTimed: metrics.sprintVerify === 'stopwatch',
+        };
+        const result = calculateDNAScore({
+          player: {
+            primaryPos: metrics.primaryPos,
+            gradYear: Number(metrics.gradYear) || 0,
+            speedVerifications: {
+              sprint: metrics.sprintVerify,
+              shuttle: metrics.shuttleVerify,
+              lDrill: metrics.lDrillVerify,
+            },
+            combineHistory: [...historyPool, currentEntry],
+            combineDate: currentEntry.date,
+            metrics: currentEntry.metrics,
+          },
         });
         computedScore = result.score;
         divisionScale = result.isMS ? `MS Grade ${result.grade}` : 'HS';
