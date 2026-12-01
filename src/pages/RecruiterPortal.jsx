@@ -49,27 +49,47 @@ const DatabaseRow = ({ player, onSelect, boardData, onMoveToBoard, isSelected, o
   );
 };
 
-const DraggableCard = ({ player, onClick }) => {
+const DraggableCard = ({ player, onClick, note, onEditNote }) => {
   const { attributes, listeners, setNodeRef, transform } = useDraggable({ id: player.id });
   const style = transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, zIndex: 999, position: 'relative' } : undefined;
   
   return (
-    <div ref={setNodeRef} style={style} {...listeners} {...attributes} className="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-[0_4px_12px_rgb(0,0,0,0.03)] cursor-grab active:cursor-grabbing hover:border-[#1c7ed6]/50 hover:shadow-md transition-all flex items-center gap-3 relative group touch-none">
-       <GripVertical size={16} className="text-slate-300 absolute left-1.5 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity" />
-       <img src={player.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${player.name}`} className="w-12 h-12 rounded-full border border-slate-100 ml-3 object-cover" alt={player.name} />
-       <div className="flex-1 min-w-0" onPointerDown={(e) => { e.stopPropagation(); onClick(player); }}>
-         <p className="text-sm font-bold text-slate-800 truncate group-hover:text-[#1c7ed6] transition-colors" style={displayFont}>{player.name}</p>
-         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate mt-0.5">{player.primaryPos} • {player.gradYear}</p>
+    <div ref={setNodeRef} style={style} {...listeners} {...attributes} className="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-[0_4px_12px_rgb(0,0,0,0.03)] cursor-grab active:cursor-grabbing hover:border-[#1c7ed6]/50 hover:shadow-md transition-all relative group touch-none">
+       <div className="flex items-center gap-3">
+         <GripVertical size={16} className="text-slate-300 absolute left-1.5 top-7 opacity-0 group-hover:opacity-100 transition-opacity" />
+         <img src={player.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${player.name}`} className="w-12 h-12 rounded-full border border-slate-100 ml-3 object-cover" alt={player.name} />
+         <div className="flex-1 min-w-0" onPointerDown={(e) => { e.stopPropagation(); onClick(player); }}>
+           <p className="text-sm font-bold text-slate-800 truncate group-hover:text-[#1c7ed6] transition-colors" style={displayFont}>{player.name}</p>
+           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate mt-0.5">{player.primaryPos} • {player.gradYear}</p>
+         </div>
+         <div className="text-center shrink-0 pr-1">
+           <span className="block text-[9px] font-bold text-slate-400 uppercase mb-0.5">DNA</span>
+           <span className="text-sm font-black text-[#d6336c]" style={displayFont}>{player.dnaScore}</span>
+         </div>
        </div>
-       <div className="text-center shrink-0 pr-1">
-         <span className="block text-[9px] font-bold text-slate-400 uppercase mb-0.5">DNA</span>
-         <span className="text-sm font-black text-[#d6336c]" style={displayFont}>{player.dnaScore}</span>
+
+       <div
+         className="mt-2.5 pt-2.5 border-t border-slate-100 flex items-start justify-between gap-2 ml-3"
+         onPointerDown={(e) => e.stopPropagation()}
+       >
+         {note ? (
+           <p className="text-[11px] text-slate-600 line-clamp-2 flex-1 leading-snug">{note}</p>
+         ) : (
+           <span className="text-[10px] text-slate-400 italic flex-1">No private note yet</span>
+         )}
+         <button
+           type="button"
+           onClick={() => onEditNote(player)}
+           className="text-[10px] font-extrabold uppercase tracking-wider text-[#1c7ed6] hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg shrink-0 transition-colors"
+         >
+           {note ? 'Edit Note' : '+ Note'}
+         </button>
        </div>
     </div>
   );
 };
 
-const DroppableColumn = ({ id, title, players, onPlayerClick }) => {
+const DroppableColumn = ({ id, title, players, onPlayerClick, scoutNotes, onEditNote }) => {
   const { isOver, setNodeRef } = useDroppable({ id });
   return (
     <div className="flex flex-col bg-slate-50/50 rounded-3xl border border-slate-100 w-full md:flex-1 md:min-w-[300px] md:h-[650px]">
@@ -78,7 +98,15 @@ const DroppableColumn = ({ id, title, players, onPlayerClick }) => {
          <span className="text-[11px] font-bold bg-slate-100 text-slate-500 px-2.5 py-1 rounded-full">{players.length}</span>
        </div>
        <div ref={setNodeRef} className={`flex-1 p-4 min-h-[120px] md:overflow-y-auto space-y-3 transition-colors rounded-b-3xl ${isOver ? 'bg-blue-50/50 ring-2 ring-inset ring-[#1c7ed6]/20' : ''}`}>
-         {players.map(p => <DraggableCard key={p.id} player={p} onClick={onPlayerClick} />)}
+         {players.map(p => (
+           <DraggableCard
+             key={p.id}
+             player={p}
+             onClick={onPlayerClick}
+             note={scoutNotes?.[p.id] || ''}
+             onEditNote={onEditNote}
+           />
+         ))}
        </div>
     </div>
   );
@@ -106,6 +134,10 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
 
   // Filters
   const [minDna, setMinDna] = useState(0); const [minGpa, setMinGpa] = useState(0); const [maxSprint, setMaxSprint] = useState(10); const [maxShuttle, setMaxShuttle] = useState(10); const [maxLDrill, setMaxLDrill] = useState(10); const [minBroad, setMinBroad] = useState(0); const [minVert, setMinVert] = useState(0); const [posFilter, setPosFilter] = useState('All'); const [yearFilter, setYearFilter] = useState('All');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [stateFilter, setStateFilter] = useState('All');
+  const [hasFilmOnly, setHasFilmOnly] = useState(false);
+  const [uncommittedOnly, setUncommittedOnly] = useState(false);
 
   useEffect(() => {
     if (!recruiterData?.uid || !db) return;
@@ -189,13 +221,38 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
 
   const uniquePositions = useMemo(() => ['All', ...new Set(players.map(p => p.primaryPos).filter(Boolean))].sort(), [players]);
   const uniqueYears = useMemo(() => ['All', ...new Set(players.map(p => p.gradYear).filter(Boolean))].sort((a,b)=>b-a), [players]);
+  const uniqueStates = useMemo(() => ['All', ...new Set(players.map(p => p.state).filter(Boolean))].sort(), [players]);
   const parseBroad = (str) => { if (!str) return 0; const ftMatch = str.match(/(\d+)'/); const inMatch = str.match(/(\d+)"/); return (ftMatch ? parseInt(ftMatch[1]) * 12 : 0) + (inMatch ? parseInt(inMatch[1]) : 0); };
+  const hasFilm = (p) => Boolean(p.hudlLink || p.youtubeLink || p.instagramReelsUrl);
+  const isCommitted = (p) => Array.isArray(p.offers) && p.offers.some(o => String(o?.type || '').toLowerCase() === 'committed');
 
   const filteredPlayers = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return players.filter(p => {
-      return (posFilter === 'All' || p.primaryPos === posFilter) && (yearFilter === 'All' || p.gradYear === Number(yearFilter)) && ((Number(p.dnaScore) || 0) >= Number(minDna)) && ((Number(p.gpa) || 0) >= Number(minGpa)) && (maxSprint >= 10 || (parseFloat(p.metrics?.sprint) || 99) <= Number(maxSprint)) && (maxShuttle >= 10 || (parseFloat(p.metrics?.shuttle) || 99) <= Number(maxShuttle)) && (maxLDrill >= 10 || (parseFloat(p.metrics?.lDrill) || 99) <= Number(maxLDrill)) && (minBroad <= 0 || parseBroad(p.metrics?.broad) >= Number(minBroad)) && (minVert <= 0 || (parseFloat(p.metrics?.vertical) || 0) >= Number(minVert));
+      const matchesSearch =
+        !q ||
+        (p.name || '').toLowerCase().includes(q) ||
+        (p.highSchool || '').toLowerCase().includes(q) ||
+        (p.clubTeam || '').toLowerCase().includes(q) ||
+        (p.city || '').toLowerCase().includes(q);
+
+      return (
+        matchesSearch &&
+        (posFilter === 'All' || p.primaryPos === posFilter) &&
+        (yearFilter === 'All' || p.gradYear === Number(yearFilter)) &&
+        (stateFilter === 'All' || p.state === stateFilter) &&
+        (!hasFilmOnly || hasFilm(p)) &&
+        (!uncommittedOnly || !isCommitted(p)) &&
+        ((Number(p.dnaScore) || 0) >= Number(minDna)) &&
+        ((Number(p.gpa) || 0) >= Number(minGpa)) &&
+        (maxSprint >= 10 || (parseFloat(p.metrics?.sprint) || 99) <= Number(maxSprint)) &&
+        (maxShuttle >= 10 || (parseFloat(p.metrics?.shuttle) || 99) <= Number(maxShuttle)) &&
+        (maxLDrill >= 10 || (parseFloat(p.metrics?.lDrill) || 99) <= Number(maxLDrill)) &&
+        (minBroad <= 0 || parseBroad(p.metrics?.broad) >= Number(minBroad)) &&
+        (minVert <= 0 || (parseFloat(p.metrics?.vertical) || 0) >= Number(minVert))
+      );
     }).sort((a, b) => Number(b.dnaScore) - Number(a.dnaScore));
-  }, [players, minDna, maxSprint, maxShuttle, maxLDrill, minBroad, minVert, minGpa, posFilter, yearFilter]);
+  }, [players, searchQuery, stateFilter, hasFilmOnly, uncommittedOnly, minDna, maxSprint, maxShuttle, maxLDrill, minBroad, minVert, minGpa, posFilter, yearFilter]);
 
   const getBoardStatus = (playerId) => { if (boardData.priority.includes(playerId)) return 'priority'; if (boardData.interested.includes(playerId)) return 'interested'; if (boardData.pass.includes(playerId)) return 'pass'; return ''; };
   const handleMoveToBoard = async (playerId, destCol) => { const newBoard = { priority: boardData.priority.filter(id => id !== playerId), interested: boardData.interested.filter(id => id !== playerId), pass: boardData.pass.filter(id => id !== playerId) }; if (destCol) newBoard[destCol].push(playerId); setBoardData(newBoard); try { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'recruiters', recruiterData.uid), { board: newBoard }); } catch (err) { console.error("Error saving board", err); } };
@@ -299,6 +356,39 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
                 <div className="flex justify-between items-center mb-6 border-b border-slate-100 pb-4">
                    <h3 className="text-sm font-extrabold uppercase tracking-widest text-slate-800" style={displayFont}>Advanced Filters</h3>
                    <button onClick={exportDatabaseCSV} className="text-[10px] font-bold text-white bg-slate-900 px-4 py-2 rounded-full flex items-center gap-2 uppercase tracking-wider hover:bg-[#1c7ed6] transition-colors shadow-sm"><Download size={14}/> Export CSV</button>
+                </div>
+                <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3 mb-6">
+                  <div className="relative flex-1">
+                    <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      placeholder="Search by athlete name, high school, club, or city..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+                    />
+                  </div>
+                  <select
+                    value={stateFilter}
+                    onChange={(e) => setStateFilter(e.target.value)}
+                    className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+                  >
+                    {uniqueStates.map(st => <option key={st} value={st}>{st === 'All' ? 'All States' : st}</option>)}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => setHasFilmOnly(!hasFilmOnly)}
+                    className={`px-4 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider border transition-colors ${hasFilmOnly ? 'bg-[#1c7ed6] text-white border-[#1c7ed6]' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}
+                  >
+                    🎥 Has Film
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setUncommittedOnly(!uncommittedOnly)}
+                    className={`px-4 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider border transition-colors ${uncommittedOnly ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}
+                  >
+                    Uncommitted Only
+                  </button>
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-5">
                    <div><label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Pos</label><select className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-[#1c7ed6] transition-all" value={posFilter} onChange={e=>setPosFilter(e.target.value)}>{uniquePositions.map(pos => <option key={pos} value={pos}>{pos}</option>)}</select></div>
@@ -454,9 +544,30 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
                 <button onClick={exportBoardCSV} className="text-[10px] font-bold text-white bg-slate-900 px-5 py-2.5 rounded-full flex items-center gap-2 uppercase tracking-wider hover:bg-[#1c7ed6] transition-colors shadow-sm whitespace-nowrap"><Download size={14}/> Export Board to CSV</button>
              </div>
              <div className="flex flex-col md:flex-row gap-6 md:overflow-x-auto pb-6">
-                <DroppableColumn id="priority" title="High Priority" players={boardData.priority.map(id => players.find(p=>p.id===id)).filter(Boolean)} onPlayerClick={onSelect} />
-                <DroppableColumn id="interested" title="Interested / Watch" players={boardData.interested.map(id => players.find(p=>p.id===id)).filter(Boolean)} onPlayerClick={onSelect} />
-                <DroppableColumn id="pass" title="Pass / Archive" players={boardData.pass.map(id => players.find(p=>p.id===id)).filter(Boolean)} onPlayerClick={onSelect} />
+                <DroppableColumn
+                  id="priority"
+                  title="High Priority"
+                  players={boardData.priority.map(id => players.find(p=>p.id===id)).filter(Boolean)}
+                  onPlayerClick={onSelect}
+                  scoutNotes={scoutNotes}
+                  onEditNote={(p) => { setEditingNotePlayer(p); setNoteDraft(scoutNotes[p.id] || ''); }}
+                />
+                <DroppableColumn
+                  id="interested"
+                  title="Interested / Watch"
+                  players={boardData.interested.map(id => players.find(p=>p.id===id)).filter(Boolean)}
+                  onPlayerClick={onSelect}
+                  scoutNotes={scoutNotes}
+                  onEditNote={(p) => { setEditingNotePlayer(p); setNoteDraft(scoutNotes[p.id] || ''); }}
+                />
+                <DroppableColumn
+                  id="pass"
+                  title="Pass / Archive"
+                  players={boardData.pass.map(id => players.find(p=>p.id===id)).filter(Boolean)}
+                  onPlayerClick={onSelect}
+                  scoutNotes={scoutNotes}
+                  onEditNote={(p) => { setEditingNotePlayer(p); setNoteDraft(scoutNotes[p.id] || ''); }}
+                />
              </div>
           </div>
         )}
