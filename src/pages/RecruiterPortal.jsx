@@ -4,7 +4,7 @@ import { collection, query, where, onSnapshot, doc, updateDoc, deleteDoc } from 
 import { getAuth, deleteUser } from 'firebase/auth';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { DndContext, useDraggable, useDroppable } from '@dnd-kit/core';
-import { Search, LayoutDashboard, GitCompare, Building, Star, MessageSquare, AtSign, Video, GripVertical, X, Send, Loader2, Shield, Download, Check, CheckCheck, Clock, Trash2, XCircle } from 'lucide-react';
+import { Search, LayoutDashboard, GitCompare, Building, Star, Heart, MessageSquare, AtSign, Video, GripVertical, X, Send, Loader2, Shield, Download, Check, CheckCheck, Clock, Trash2, XCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 const displayFont = { fontFamily: "'Outfit', sans-serif" };
@@ -254,7 +254,39 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
       );
     }).sort((a, b) => Number(b.dnaScore) - Number(a.dnaScore));
   }, [players, searchQuery, stateFilter, hasFilmOnly, uncommittedOnly, minDna, maxSprint, maxShuttle, maxLDrill, minBroad, minVert, minGpa, posFilter, yearFilter]);
+// Athletes who have saved the logged-in coach's school in FamilyDashboard
+  const interestedAthletes = useMemo(() => {
+    const coachSchool = String(recruiterData?.school || '').trim().toLowerCase();
+    const coachSchoolId = String(recruiterData?.collegeId || recruiterData?.schoolId || '').trim().toLowerCase();
+    if (!coachSchool && !coachSchoolId) return [];
 
+    return players
+      .filter((p) => {
+        const savedList =
+          p.savedColleges ||
+          p.targetColleges ||
+          p.targetSchools ||
+          p.collegeList ||
+          [];
+        if (!Array.isArray(savedList) || savedList.length === 0) return false;
+
+        return savedList.some((item) => {
+          if (typeof item === 'string') {
+            const val = item.trim().toLowerCase();
+            return (coachSchool && val === coachSchool) || (coachSchoolId && val === coachSchoolId);
+          }
+          if (item && typeof item === 'object') {
+            const nameVal = String(item.name || item.school || item.schoolName || '').trim().toLowerCase();
+            const idVal = String(item.id || item.collegeId || '').trim().toLowerCase();
+            return (coachSchool && nameVal === coachSchool) || (coachSchoolId && idVal === coachSchoolId);
+          }
+          return false;
+        });
+      })
+      .sort((a, b) => Number(b.dnaScore || 0) - Number(a.dnaScore || 0));
+  }, [players, recruiterData]);
+
+  
   const getBoardStatus = (playerId) => { if (boardData.priority.includes(playerId)) return 'priority'; if (boardData.interested.includes(playerId)) return 'interested'; if (boardData.pass.includes(playerId)) return 'pass'; return ''; };
   const handleMoveToBoard = async (playerId, destCol) => { const newBoard = { priority: boardData.priority.filter(id => id !== playerId), interested: boardData.interested.filter(id => id !== playerId), pass: boardData.pass.filter(id => id !== playerId) }; if (destCol) newBoard[destCol].push(playerId); setBoardData(newBoard); try { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'recruiters', recruiterData.uid), { board: newBoard }); } catch (err) { console.error("Error saving board", err); } };
   const handleBatchMoveToBoard = async (destCol) => { if (selectedPlayerIds.length === 0) return; const newBoard = { priority: boardData.priority.filter(id => !selectedPlayerIds.includes(id)), interested: boardData.interested.filter(id => !selectedPlayerIds.includes(id)), pass: boardData.pass.filter(id => !selectedPlayerIds.includes(id)) }; if (destCol) newBoard[destCol].push(...selectedPlayerIds); setBoardData(newBoard); setSelectedPlayerIds([]); try { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'recruiters', recruiterData.uid), { board: newBoard }); } catch (err) { console.error("Error saving batch update", err); } };
@@ -348,6 +380,14 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
            <button onClick={() => setActiveTab('database')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'database' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'database' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><Search size={16} className="hidden sm:block"/> Database</button>
            <button onClick={() => setActiveTab('inbox')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'inbox' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'inbox' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><MessageSquare size={16} className="hidden sm:block"/> Inbox</button>
            <button onClick={() => setActiveTab('board')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'board' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'board' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><LayoutDashboard size={16} className="hidden sm:block"/> Board</button>
+           <button onClick={() => setActiveTab('interested')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'interested' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'interested' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}>
+             <Heart size={16} className="hidden sm:block"/> Interested
+             {interestedAthletes.length > 0 && (
+               <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${activeTab === 'interested' ? 'bg-white/20 text-white' : 'bg-[#d6336c] text-white'}`}>
+                 {interestedAthletes.length}
+               </span>
+             )}
+           </button>
            <button onClick={() => setActiveTab('compare')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'compare' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'compare' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><GitCompare size={16} className="hidden sm:block"/> Compare</button>
         </div>
 
@@ -572,7 +612,122 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
              </div>
           </div>
         )}
+{activeTab === 'interested' && (
+          <div className="animate-in fade-in slide-in-from-right-4">
+            <div className="mb-8 p-6 bg-white rounded-3xl border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-rose-50 rounded-2xl">
+                  <Heart className="text-[#d6336c] shrink-0" size={24} />
+                </div>
+                <div>
+                  <h3 className="text-lg font-extrabold uppercase tracking-tight text-slate-900" style={displayFont}>
+                    Athletes Interested in {recruiterData?.school}
+                  </h3>
+                  <p className="text-[11px] font-semibold text-slate-400 uppercase mt-0.5">
+                    Prospects who have added your program to their target college list.
+                  </p>
+                </div>
+              </div>
+              <span className="text-xs font-extrabold uppercase tracking-wider px-4 py-2 rounded-full bg-rose-50 text-[#d6336c] border border-rose-200">
+                {interestedAthletes.length} Warm {interestedAthletes.length === 1 ? 'Lead' : 'Leads'}
+              </span>
+            </div>
 
+            {interestedAthletes.length === 0 ? (
+              <div className="bg-white rounded-3xl border border-slate-100 p-16 text-center shadow-sm">
+                <Heart size={48} className="mx-auto text-slate-200 mb-4" />
+                <h4 className="text-lg font-bold text-slate-800 uppercase tracking-tight" style={displayFont}>
+                  No Saved Interest Yet
+                </h4>
+                <p className="text-sm text-slate-400 mt-2 font-medium max-w-md mx-auto">
+                  When athletes save {recruiterData?.school} to their college list in their Family Dashboard, they will automatically appear here.
+                </p>
+              </div>
+            ) : (
+              <div className="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse min-w-[850px]">
+                    <thead>
+                      <tr className="bg-slate-50/80 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100">
+                        <th className="p-5 w-[240px]">Athlete</th>
+                        <th className="p-5 text-center">DNA Score</th>
+                        <th className="p-5 text-center">Pos / Yr</th>
+                        <th className="p-5 text-center">40-Yd</th>
+                        <th className="p-5 text-center">GPA</th>
+                        <th className="p-5 text-center">Contact</th>
+                        <th className="p-5 text-center">Board Status</th>
+                        <th className="p-5 text-center">Tape</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-50">
+                      {interestedAthletes.map((p) => (
+                        <tr key={p.id} className="hover:bg-slate-50/80 transition-colors group">
+                          <td className="p-4 md:p-5">
+                            <div className="flex items-center gap-4">
+                              <img
+                                src={p.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${p.name}`}
+                                alt={p.name}
+                                className="w-10 h-10 rounded-full border border-slate-200 object-cover cursor-pointer hover:border-[#1c7ed6]"
+                                onClick={() => onSelect(p)}
+                              />
+                              <div onClick={() => onSelect(p)} className="cursor-pointer">
+                                <p className="font-extrabold text-slate-900 text-sm group-hover:text-[#1c7ed6]" style={displayFont}>
+                                  {p.name}
+                                </p>
+                                <p className="text-slate-400 text-[10px] font-bold tracking-widest uppercase mt-0.5">
+                                  {p.city}, {p.state}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="p-4 md:p-5 text-center">
+                            <span className="font-black text-lg text-[#d6336c] bg-white px-3 py-1 rounded-lg border border-slate-100 shadow-sm" style={displayFont}>
+                              {p.dnaScore}
+                            </span>
+                          </td>
+                          <td className="p-4 md:p-5 text-center text-xs font-bold text-slate-600">
+                            {p.primaryPos} / {p.gradYear}
+                          </td>
+                          <td className="p-4 md:p-5 text-center text-xs font-semibold text-slate-600">
+                            {p.metrics?.sprint || '-'}
+                          </td>
+                          <td className="p-4 md:p-5 text-center text-xs font-semibold text-slate-600">
+                            {p.gpa || '-'}
+                          </td>
+                          <td className="p-4 md:p-5 text-center">
+                            <button
+                              onClick={() => handleOpenChat(p)}
+                              className="bg-[#1c7ed6] hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 shadow-sm shadow-blue-500/20 transition-colors"
+                            >
+                              <MessageSquare size={12} /> Message
+                            </button>
+                          </td>
+                          <td className="p-4 md:p-5 text-center">
+                            <BoardStatusDropdown playerId={p.id} />
+                          </td>
+                          <td className="p-4 md:p-5 text-center">
+                            {p.hudlLink ? (
+                              <a
+                                href={p.hudlLink}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-white bg-slate-900 px-3 py-1.5 rounded-lg hover:bg-[#1c7ed6] transition-colors uppercase tracking-wide"
+                              >
+                                <Video size={14} /> Film
+                              </a>
+                            ) : (
+                              '-'
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
         {activeTab === 'compare' && (
           <div className="animate-in fade-in slide-in-from-right-4">
             <div className="mb-8 p-6 bg-white rounded-3xl border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col md:flex-row items-center justify-between gap-5">
