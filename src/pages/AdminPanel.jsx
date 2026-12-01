@@ -7,8 +7,9 @@ import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import {
   Activity, Megaphone, Building, Search, Camera, Users, GraduationCap,
   Trophy, MapPin, Zap, Ruler, ChevronLeft, Key, Check, Copy, Download,
-  Loader2, Sparkles, Trash2, Calendar
+  Loader2, Sparkles, Trash2, Calendar, RefreshCw
 } from 'lucide-react';
+import { calculateDNAScore } from '../utils/dnaScore';
 import { AdminScoutApproval } from '../components/admin/AdminScoutApproval';
 import { AdminCollegeManager } from '../components/admin/AdminCollegeManager';
 import { AdminCampManager } from '../components/admin/AdminCampManager';
@@ -294,6 +295,7 @@ export const AdminPanel = ({ onBack, onLogout }) => {
   const [activeTab, setActiveTab] = useState('athlete');
   const [savingAthlete, setSavingAthlete] = useState(false);
   const [exportingCsv, setExportingCsv] = useState(false);
+  const [recalculating, setRecalculating] = useState(false);
   const [photoPreview, setPhotoPreview] = useState(null);
   const [selectedExistingId, setSelectedExistingId] = useState("");
   const [athleteSearchTerm, setAthleteSearchTerm] = useState("");
@@ -446,6 +448,34 @@ const [newsItems, setNewsItems] = useState([]);
       text: `Parsed from text: ${foundLabels.join(', ')}. Review the fields below and click Save Profile.`
     });
     setPastedText('');
+  };
+
+  // --- ONE-CLICK RECALCULATE ALL DNA SCORES (POSITION + GRADE ADJUSTED) ---
+  const handleRecalculateAllScores = async () => {
+    if (!dbConfigured || !db || !players?.length) return;
+    if (!window.confirm(`Recalculate DNA Scores for all ${players.length} athletes using the new position-weighted & grade-adjusted algorithm?`)) {
+      return;
+    }
+    setRecalculating(true);
+    let updatedCount = 0;
+    try {
+      for (const p of players) {
+        const result = calculateDNAScore({ player: p });
+        if (result.score > 0) {
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'players', p.id), {
+            dnaScore: result.score,
+            dnaTier: result.tier,
+            divisionScale: result.isMS ? 'MS' : 'HS',
+          });
+          updatedCount++;
+        }
+      }
+      alert(`Recalculated DNA Scores for ${updatedCount} athletes!`);
+    } catch (err) {
+      alert('Recalculation error: ' + err.message);
+    } finally {
+      setRecalculating(false);
+    }
   };
 
   // --- ONE-CLICK BATCH LOCK & CSV EXPORT FOR MAIL MERGE ---
@@ -612,8 +642,6 @@ const [newsItems, setNewsItems] = useState([]);
     try {
       const auth = getAuth(app);
       if (!auth.currentUser) { alert("Firebase Error: No secure session."); setSavingAthlete(false); return; }
-      const secureToken = await auth.currentUser.getIdToken(true);
-      const calculateDNAScore = httpsCallable(getFunctions(app), 'calculateDNAScore');
 
       const existingPlayer = selectedExistingId ? players.find(p => p.id === selectedExistingId) : null;
       let historyPool = existingPlayer?.combineHistory ? [...existingPlayer.combineHistory] : [];
@@ -648,25 +676,24 @@ const [newsItems, setNewsItems] = useState([]);
       );
 
       let computedScore = 0;
-   let divisionScale = '';
-   if (hasAnyCombineMetric) {
-     const overallResult = await calculateDNAScore({
-       token: secureToken,
-       gradYear: Number(metrics.gradYear) || 0,
-       sprint: bestSprint,
-       shuttle: bestShuttle,
-       lDrill: bestLDrill,
-       mph: bestMph,
-       catchingPct: catchingVal,
-       throwingPct: throwingVal,
-       flagPullingPct: flagVal,
-       broadInches: currentBroadInches,
-       vertical: verticalVal
-     });
-     const rawScore = Number(overallResult?.data?.dnaScore);
-     computedScore = Number.isFinite(rawScore) ? rawScore : 0;
-     divisionScale = overallResult?.data?.divisionScale || '';
-   }
+      let divisionScale = '';
+      if (hasAnyCombineMetric) {
+        const result = calculateDNAScore({
+          metrics: {
+            forty: bestSprint,
+            shuttle: bestShuttle,
+            threeCone: bestLDrill,
+            catching: catchingVal,
+            throwing: throwingVal,
+            flagPull: flagVal,
+          },
+          position: metrics.primaryPos,
+          gradYear: Number(metrics.gradYear) || 0,
+          isHandTimed: metrics.sprintVerify === 'stopwatch',
+        });
+        computedScore = result.score;
+        divisionScale = result.isMS ? `MS Grade ${result.grade}` : 'HS';
+      }
 
       const newCombineRecord = {
         location: metrics.combineLocation || 'Verified DNA Clinic',
@@ -835,18 +862,32 @@ const [newsItems, setNewsItems] = useState([]);
                   <label className="text-xs font-extrabold uppercase tracking-widest text-slate-800">
                     Select Existing Athlete (Or Create New)
                   </label>
-                  <button
-                    type="button"
-                    onClick={handleExportAccessCodesCSV}
-                    disabled={exportingCsv}
-                    className="bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white text-[10px] font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm shrink-0"
-                  >
-                    {exportingCsv ? (
-                      <><Loader2 size={14} className="animate-spin" /> Locking & Exporting...</>
-                    ) : (
-                      <><Download size={14} className="text-emerald-400" /> Lock & Export All Codes (CSV)</>
-                    )}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleRecalculateAllScores}
+                      disabled={recalculating}
+                      className="bg-[#1c7ed6] hover:bg-blue-700 disabled:bg-slate-400 text-white text-[10px] font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm shrink-0"
+                    >
+                      {recalculating ? (
+                        <><Loader2 size={14} className="animate-spin" /> Recalculating...</>
+                      ) : (
+                        <><RefreshCw size={14} /> Recalculate All Scores</>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExportAccessCodesCSV}
+                      disabled={exportingCsv}
+                      className="bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white text-[10px] font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm shrink-0"
+                    >
+                      {exportingCsv ? (
+                        <><Loader2 size={14} className="animate-spin" /> Locking & Exporting...</>
+                      ) : (
+                        <><Download size={14} className="text-emerald-400" /> Lock & Export All Codes (CSV)</>
+                      )}
+                    </button>
+                  </div>
                 </div>
 
                 <div className="relative mb-3"><Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} /><input type="text" placeholder="Search athlete by name..." className="w-full bg-white border border-slate-200 rounded-xl pl-12 pr-4 py-3 text-sm font-medium focus:ring-2 focus:ring-[#1c7ed6]/20 transition-all focus:outline-none" value={athleteSearchTerm} onChange={(e) => setAthleteSearchTerm(e.target.value)} /></div>

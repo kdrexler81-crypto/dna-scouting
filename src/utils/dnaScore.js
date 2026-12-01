@@ -6,13 +6,9 @@ export const GRADE_OFFSETS = {
   8: { forty: -0.25, shuttle: -0.15, threeCone: -0.25, flagPull: 5,  catching: 5,  throwing: 5  },
 };
 
-/**
- * Automatically derives current grade (6-12) from gradYear.
- * Rolls over every July 1 for the upcoming school year.
- */
 export function getGradeFromGradYear(gradYear) {
   const yr = Number(gradYear);
-  if (!yr || Number.isNaN(yr)) return 10; // Default to HS if missing
+  if (!yr || Number.isNaN(yr)) return 10;
   const now = new Date();
   const schoolYearEnd = now.getMonth() >= 6 ? now.getFullYear() + 1 : now.getFullYear();
   const grade = 12 - (yr - schoolYearEnd);
@@ -35,7 +31,6 @@ export function getTierLabel(score, grade = 10) {
     if (s >= 4.5) return 'Average Middle Schooler';
     return 'Developing / Foundational (MS)';
   }
-  // High School (9-12) Recruiting Labels
   if (s >= 9.5) return 'Generational / National-Team Track';
   if (s >= 8.5) return 'Elite Tier-1 (Top D1 / Top-5 NAIA)';
   if (s >= 7.5) return 'Impact Scholarship (D1 / NAIA / Upper D2)';
@@ -46,7 +41,6 @@ export function getTierLabel(score, grade = 10) {
   return 'Developing / Foundational';
 }
 
-// Piecewise linear anchors: [rawValue, dnaScore]
 const ANCHORS = {
   forty:     [[4.85, 10.0], [5.10, 9.0], [5.35, 8.0], [5.65, 6.5], [5.95, 5.0], [6.35, 3.0], [6.85, 1.0]],
   shuttle:   [[4.15, 10.0], [4.35, 9.0], [4.55, 8.0], [4.80, 6.5], [5.05, 5.0], [5.40, 3.0], [5.85, 1.0]],
@@ -59,12 +53,35 @@ const ANCHORS = {
 const POSITION_WEIGHTS = {
   QB:     { forty: 0.15, shuttle: 0.15, threeCone: 0.15, throwing: 0.35, flagPull: 0.10, catching: 0.10 },
   WR:     { forty: 0.25, shuttle: 0.20, threeCone: 0.20, catching: 0.25, flagPull: 0.10 },
+  RB:     { forty: 0.25, shuttle: 0.25, threeCone: 0.20, catching: 0.20, flagPull: 0.10 },
+  TE:     { forty: 0.20, shuttle: 0.20, threeCone: 0.20, catching: 0.30, flagPull: 0.10 },
+  C:      { forty: 0.15, shuttle: 0.25, threeCone: 0.25, catching: 0.25, flagPull: 0.10 },
   DB:     { forty: 0.25, shuttle: 0.20, threeCone: 0.20, flagPull: 0.25, catching: 0.10 },
   RUSH:   { forty: 0.25, shuttle: 0.25, threeCone: 0.20, flagPull: 0.30 },
   RUSHER: { forty: 0.25, shuttle: 0.25, threeCone: 0.20, flagPull: 0.30 },
   LB:     { forty: 0.20, shuttle: 0.25, threeCone: 0.20, flagPull: 0.35 },
   ATH:    { forty: 0.22, shuttle: 0.20, threeCone: 0.18, flagPull: 0.15, catching: 0.15, throwing: 0.10 },
 };
+
+const parseNum = (v) => {
+  if (v === '' || v === null || v === undefined) return '';
+  const cleaned = String(v).replace(/[^0-9.]/g, '');
+  if (!cleaned) return '';
+  const n = Number(cleaned);
+  return Number.isFinite(n) && n > 0 ? n : '';
+};
+
+export function extractMetricsFromPlayer(player = {}) {
+  const m = player.metrics || {};
+  return {
+    forty:     parseNum(m.forty     ?? m.sprint     ?? m.fortyYd     ?? player.sprint     ?? player.fortyYd),
+    shuttle:   parseNum(m.shuttle   ?? m.proShuttle ?? player.shuttle ?? player.proShuttle),
+    threeCone: parseNum(m.threeCone ?? m.lDrill     ?? m.ldrill      ?? player.lDrill     ?? player.ldrill),
+    flagPull:  parseNum(m.flagPull  ?? m.flag       ?? player.flagPull ?? player.flag),
+    catching:  parseNum(m.catching  ?? m.catchingPct ?? player.catching ?? player.catchingPct),
+    throwing:  parseNum(m.throwing  ?? m.throwingPct ?? player.throwing ?? player.throwingPct),
+  };
+}
 
 function interpolate(val, points, lowerIsBetter) {
   if (lowerIsBetter) {
@@ -91,19 +108,24 @@ function interpolate(val, points, lowerIsBetter) {
   return 5.0;
 }
 
-/**
- * Computes grade-adjusted DNA Score (1.0 - 10.0) and tier label.
- * metrics: { forty, shuttle, threeCone, flagPull, catching, throwing }
- */
 export function calculateDNAScore({
+  player = null,
   metrics = {},
   position = 'ATH',
   grade = null,
   gradYear = null,
-  isHandTimed = false,
+  isHandTimed = null,
 }) {
-  const resolvedGrade = grade ? Number(grade) : getGradeFromGradYear(gradYear);
-  const posKey = (position || 'ATH').toUpperCase();
+  const resolvedMetrics = player ? extractMetricsFromPlayer(player) : metrics;
+  const resolvedPos = player?.primaryPos || player?.pos || position || 'ATH';
+  const resolvedGradYear = player?.gradYear || gradYear;
+  const resolvedGrade = grade ? Number(grade) : getGradeFromGradYear(resolvedGradYear);
+  const resolvedHandTimed =
+    isHandTimed !== null
+      ? Boolean(isHandTimed)
+      : player?.speedVerifications?.sprint === 'stopwatch';
+
+  const posKey = resolvedPos.toUpperCase();
   const weights = POSITION_WEIGHTS[posKey] || POSITION_WEIGHTS.ATH;
   const offsets = GRADE_OFFSETS[resolvedGrade] || {};
 
@@ -111,18 +133,18 @@ export function calculateDNAScore({
   let totalWeight = 0;
 
   for (const [metric, weight] of Object.entries(weights)) {
-    const raw = metrics[metric];
-    if (raw === '' || raw === null || raw === undefined || Number.isNaN(Number(raw))) continue;
+    const raw = resolvedMetrics[metric];
+    if (raw === '' || raw === null || raw === undefined || Number.isNaN(Number(raw)) || Number(raw) <= 0) {
+      continue;
+    }
 
     let adjustedVal = Number(raw);
     const lowerIsBetter = metric === 'forty' || metric === 'shuttle' || metric === 'threeCone';
 
-    // 1. Hand-time adjustment (+0.24s on 40-yard dash)
-    if (isHandTimed && metric === 'forty') {
+    if (resolvedHandTimed && metric === 'forty') {
       adjustedVal += 0.24;
     }
 
-    // 2. Middle School grade offset (6th, 7th, 8th)
     if (offsets[metric]) {
       adjustedVal += offsets[metric];
     }
