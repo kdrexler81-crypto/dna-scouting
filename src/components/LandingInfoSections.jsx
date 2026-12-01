@@ -1,18 +1,57 @@
 // src/components/LandingInfoSections.jsx
-import React, { useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  GraduationCap, MapPin, ArrowRight, Camera, ExternalLink
+  GraduationCap, ArrowRight, Camera, ExternalLink
 } from 'lucide-react';
-import { CollegeLogo } from './CollegeLogo';
+import { useApp } from '../context/AppContext';
+import { useCollegeActions } from '../hooks/useCollegeActions';
+import { CollegeTradingCard } from './CollegeTradingCard';
+import { CoachEmailModal } from './CoachEmailModal';
 
 // --- INSTAGRAM SETTINGS (Edit these anytime) ---
 const INSTAGRAM_HANDLE = '@dna_girlsflagfootball';
 const INSTAGRAM_PROFILE_URL = 'https://www.instagram.com/dna_girlsflagfootball/';
 const BEHOLD_FEED_ID = 'hqxM0A49SqJJfyX5S1Vv';
 
+const getTimestampMs = (school = {}) => {
+  const raw = school.createdAt ?? school.addedAt ?? school.updatedAt ?? 0;
+  if (raw && typeof raw.toMillis === 'function') return raw.toMillis();
+  if (raw && typeof raw.seconds === 'number') return raw.seconds * 1000;
+  return Number(raw) || 0;
+};
+
 export const LandingInfoSections = ({ colleges = [] }) => {
   const navigate = useNavigate();
+  const { db, appId, authRole, players, familyData, user } = useApp();
+  const [emailModalSchool, setEmailModalSchool] = useState(null);
+
+  const hasValidRole = ['admin', 'recruiter', 'scout', 'parent', 'athlete'].includes(authRole);
+  const isLocked = !hasValidRole;
+
+  const activeEmail = (familyData?.email || user?.email || '').toLowerCase();
+  const linkedPlayer = useMemo(() => {
+    if (!activeEmail || !Array.isArray(players)) return null;
+    return (
+      players.find(
+        (p) =>
+          (p.guardianEmail || '').toLowerCase() === activeEmail ||
+          (p.athleteEmail || '').toLowerCase() === activeEmail
+      ) || null
+    );
+  }, [players, activeEmail]);
+
+  const {
+    isTargetSchool,
+    toggleTargetSchool,
+    reportOutdatedSchool,
+    savingTarget
+  } = useCollegeActions({
+    db,
+    appId,
+    linkedPlayer,
+    userEmail: activeEmail
+  });
 
   useEffect(() => {
     if (window.__bhldScript) return;
@@ -23,11 +62,16 @@ export const LandingInfoSections = ({ colleges = [] }) => {
     document.head.append(s);
   }, []);
 
-  // Pull the 6 most recently added college programs
+  // Pull the 4 most recently added college programs
   const newestColleges = useMemo(() => {
+    if (!Array.isArray(colleges) || colleges.length === 0) return [];
     return [...colleges]
-      .sort((a, b) => (b.createdAt || b.updatedAt || 0) - (a.createdAt || a.updatedAt || 0))
-      .slice(0, 6);
+      .sort((a, b) => {
+        const diff = getTimestampMs(b) - getTimestampMs(a);
+        if (diff !== 0) return diff;
+        return String(b.id || '').localeCompare(String(a.id || ''));
+      })
+      .slice(0, 4);
   }, [colleges]);
 
   return (
@@ -53,33 +97,19 @@ export const LandingInfoSections = ({ colleges = [] }) => {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {newestColleges.map((school, idx) => (
-            <div
+            <CollegeTradingCard
               key={school.id || `${school.name}-${idx}`}
-              onClick={() => navigate('/colleges')}
-              className="cursor-pointer bg-white border border-slate-200 hover:border-[#1c7ed6]/50 hover:shadow-md rounded-2xl p-5 transition-all flex flex-col justify-between gap-4 shadow-xs"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold uppercase tracking-wider border border-slate-200">
-                    {school.division || 'Varsity'}
-                  </span>
-                  <span className="text-xs font-semibold text-slate-500 flex items-center gap-1 font-metric">
-                    <MapPin size={12} className="text-[#1c7ed6]" /> {school.state || 'US'}
-                  </span>
-                </div>
-                <div className="flex items-center gap-3.5">
-                  <CollegeLogo school={school} size="md" />
-                  <h3 className="text-base font-extrabold text-slate-900 leading-snug">
-                    {school.name}
-                  </h3>
-                </div>
-              </div>
-              <p className="text-xs text-slate-500 truncate border-t border-slate-100 pt-3">
-                Head Coach: <span className="text-slate-800 font-semibold">{school.coach || 'TBA'}</span>
-              </p>
-            </div>
+              school={school}
+              isLocked={isLocked}
+              starred={isTargetSchool(school.name)}
+              savingTarget={savingTarget === school.name}
+              canStar={Boolean(linkedPlayer)}
+              onToggleStar={toggleTargetSchool}
+              onReport={reportOutdatedSchool}
+              onEmailClick={(s) => setEmailModalSchool(s)}
+            />
           ))}
         </div>
       </section>
@@ -111,6 +141,13 @@ export const LandingInfoSections = ({ colleges = [] }) => {
           <behold-widget feed-id={BEHOLD_FEED_ID}></behold-widget>
         </div>
       </section>
+
+      {/* SHARED WEBMAIL LAUNCHER MODAL */}
+      <CoachEmailModal
+        college={emailModalSchool}
+        athlete={linkedPlayer}
+        onClose={() => setEmailModalSchool(null)}
+      />
     </div>
   );
 };
