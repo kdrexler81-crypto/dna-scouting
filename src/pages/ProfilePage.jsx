@@ -1,5 +1,5 @@
 // src/pages/ProfilePage.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { doc, getDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
@@ -7,11 +7,13 @@ import {
   ArrowLeft, MapPin, GraduationCap, Trophy, Activity, Lock,
   ExternalLink, PlayCircle, BookOpen, Shield, Zap, Users,
   Calendar, Mail, Sparkles, FileText, Eye, EyeOff, Target,
-  Edit3, Save, Check, Upload, X, Loader2, Trash2, Camera, Video, Share2
+  Edit3, Save, Check, Upload, X, Loader2, Trash2, Camera, Video, Share2,
+  BarChart3, Award
 } from 'lucide-react';
 import { AwardsSection } from '../components/AwardsSection';
 import { SeasonStatsSection } from '../components/SeasonStatsSection';
 import { useApp } from '../context/AppContext';
+import { getGradeFromGradYear, getTierLabel, isMiddleSchool } from '../utils/dnaScore';
 
 const ensureHttps = (url = '') => {
   const clean = url.trim();
@@ -19,141 +21,6 @@ const ensureHttps = (url = '') => {
   return /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
 };
 
-// --- SMART STAT PASTE PARSER (MaxPreps / Hudl / Box Score Text) ---
-const parseSmartSeasonStats = (rawText) => {
-  if (!rawText || !rawText.trim()) return { parsed: {}, count: 0 };
-  const text = rawText.replace(/\r/g, ' ');
-  const parsed = {};
-
-  const matchers = [
-    { key: 'games', regex: /(?:(?:games\s*played|games|gp|g)\s*[:\-]?\s*(\d+)|(\d+)\s*(?:games\s*played|games|gp))/i },
-    { key: 'comp', regex: /(?:(?:completions|comp|cmp)\s*[:\-]?\s*(\d+)|(\d+)\s*(?:completions|comp|cmp))/i },
-    { key: 'att', regex: /(?:(?:pass(?:ing)?\s*att(?:empts)?|att)\s*[:\-]?\s*(\d+)|(\d+)\s*(?:pass(?:ing)?\s*att(?:empts)?|attempts))/i },
-    { key: 'passYds', regex: /(?:pass(?:ing)?\s*(?:yds|yards)\s*[:\-]?\s*([\d,]+)|([\d,]+)\s*pass(?:ing)?\s*(?:yds|yards))/i },
-    { key: 'passTds', regex: /(?:pass(?:ing)?\s*(?:tds|touchdowns)\s*[:\-]?\s*(\d+)|(\d+)\s*pass(?:ing)?\s*(?:tds|touchdowns))/i },
-    { key: 'passInts', regex: /(?:(?:ints?\s*thrown|pass(?:ing)?\s*ints?)\s*[:\-]?\s*(\d+)|(\d+)\s*ints?\s*thrown)/i },
-    { key: 'rushAtt', regex: /(?:(?:rush(?:ing)?\s*att(?:empts)?|carries|rushes)\s*[:\-]?\s*(\d+)|(\d+)\s*(?:carries|rushes))/i },
-    { key: 'rushYds', regex: /(?:rush(?:ing)?\s*(?:yds|yards)\s*[:\-]?\s*([\d,]+)|([\d,]+)\s*rush(?:ing)?\s*(?:yds|yards))/i },
-    { key: 'rushTds', regex: /(?:rush(?:ing)?\s*(?:tds|touchdowns)\s*[:\-]?\s*(\d+)|(\d+)\s*rush(?:ing)?\s*(?:tds|touchdowns))/i },
-    { key: 'rec', regex: /(?:(?:receptions|catches|rec)\s*[:\-]?\s*(\d+)|(\d+)\s*(?:receptions|catches))/i },
-    { key: 'recYds', regex: /(?:rec(?:eiving)?\s*(?:yds|yards)\s*[:\-]?\s*([\d,]+)|([\d,]+)\s*rec(?:eiving)?\s*(?:yds|yards))/i },
-    { key: 'recTds', regex: /(?:rec(?:eiving)?\s*(?:tds|touchdowns)\s*[:\-]?\s*(\d+)|(\d+)\s*rec(?:eiving)?\s*(?:tds|touchdowns))/i },
-    { key: 'defInts', regex: /(?:(?:def(?:ensive)?\s*ints?|interceptions)\s*[:\-]?\s*(\d+)|(\d+)\s*(?:interceptions|ints))/i },
-    { key: 'flagPullsPg', regex: /(?:flag\s*pulls\s*(?:\/g|per\s*game)\s*[:\-]?\s*([\d.]+)|([\d.]+)\s*flag\s*pulls\s*(?:\/g|per\s*game))/i },
-    { key: 'flagPullsTotal', regex: /(?:(?:total\s*)?flag\s*pulls\s*[:\-]?\s*(\d+)|(\d+)\s*flag\s*pulls(?!\s*(?:\/g|per|for)))/i },
-    { key: 'pbu', regex: /(?:(?:passes\s*defended|pass\s*breakups|pbu|pd)\s*[:\-]?\s*(\d+)|(\d+)\s*(?:passes\s*defended|pbu|pd))/i },
-    { key: 'tfl', regex: /(?:(?:tfl|flag\s*pulls\s*for\s*loss|sacks)\s*[:\-]?\s*(\d+)|(\d+)\s*(?:tfl|sacks))/i },
-  ];
-
-  matchers.forEach(({ key, regex }) => {
-    const m = text.match(regex);
-    if (m) {
-      const val = (m[1] || m[2] || '').replace(/,/g, '');
-      if (val) parsed[key] = val;
-    }
-  });
-
-  const gp = Number(parsed.games);
-  if (gp > 0) {
-    if (parsed.comp && !parsed.compPg) parsed.compPg = (Number(parsed.comp) / gp).toFixed(1);
-    if (parsed.att && !parsed.attPg) parsed.attPg = (Number(parsed.att) / gp).toFixed(1);
-    if (parsed.passYds && !parsed.passYdsPg) parsed.passYdsPg = (Number(parsed.passYds) / gp).toFixed(1);
-    if (parsed.passTds && !parsed.passTdsPg) parsed.passTdsPg = (Number(parsed.passTds) / gp).toFixed(1);
-    if (parsed.passInts && !parsed.passIntsPg) parsed.passIntsPg = (Number(parsed.passInts) / gp).toFixed(1);
-    if (parsed.rushYds && !parsed.rushYdsPg) parsed.rushYdsPg = (Number(parsed.rushYds) / gp).toFixed(1);
-    if (parsed.recYds && !parsed.recYdsPg) parsed.recYdsPg = (Number(parsed.recYds) / gp).toFixed(1);
-    if (parsed.flagPullsTotal && !parsed.flagPullsPg) parsed.flagPullsPg = (Number(parsed.flagPullsTotal) / gp).toFixed(1);
-  }
-
-  delete parsed.games;
-  delete parsed.flagPullsTotal;
-
-  return { parsed, count: Object.keys(parsed).length };
-};
-
-// --- STAT SCHEMA & CAREER TOTALS HELPERS ---
-const STAT_GROUPS = [
-  {
-    id: 'passing',
-    title: 'Passing (QB)',
-    fields: [
-      { key: 'comp', label: 'Completions', type: 'sum' },
-      { key: 'att', label: 'Attempts', type: 'sum' },
-      { key: 'passYds', label: 'Passing Yds', type: 'sum' },
-      { key: 'passTds', label: 'Passing TDs', type: 'sum' },
-      { key: 'passInts', label: 'INTs Thrown', type: 'sum' },
-      { key: 'compPg', label: 'Comp / Game', type: 'avg' },
-      { key: 'attPg', label: 'Att / Game', type: 'avg' },
-      { key: 'passYdsPg', label: 'Pass Yds / Game', type: 'avg' },
-      { key: 'passTdsPg', label: 'Pass TDs / Game', type: 'avg' },
-      { key: 'passIntsPg', label: 'INTs / Game', type: 'avg' },
-    ],
-  },
-  {
-    id: 'rushing',
-    title: 'Rushing',
-    fields: [
-      { key: 'rushAtt', label: 'Rushes', type: 'sum' },
-      { key: 'rushYds', label: 'Total Rush Yds', type: 'sum' },
-      { key: 'rushYdsPg', label: 'Rush Yds / Game', type: 'avg' },
-      { key: 'rushTds', label: 'Rushing TDs', type: 'sum' },
-    ],
-  },
-  {
-    id: 'receiving',
-    title: 'Receiving',
-    fields: [
-      { key: 'rec', label: 'Receptions', type: 'sum' },
-      { key: 'recYds', label: 'Total Rec Yds', type: 'sum' },
-      { key: 'recYdsPg', label: 'Rec Yds / Game', type: 'avg' },
-      { key: 'recTds', label: 'Receiving TDs', type: 'sum' },
-    ],
-  },
-  {
-    id: 'defense',
-    title: 'Defense',
-    fields: [
-      { key: 'defInts', label: 'Interceptions', type: 'sum' },
-      { key: 'flagPullsPg', label: 'Flag Pulls / Game', type: 'avg' },
-      { key: 'pbu', label: 'Passes Defended', type: 'sum' },
-      { key: 'tfl', label: 'Flag Pulls for Loss', type: 'sum' },
-    ],
-  },
-];
-
-const createEmptySeason = (year = String(new Date().getFullYear())) => ({
-  year,
-  comp: '', att: '', passYds: '', passTds: '', passInts: '',
-  compPg: '', attPg: '', passYdsPg: '', passTdsPg: '', passIntsPg: '',
-  rushAtt: '', rushYds: '', rushYdsPg: '', rushTds: '',
-  rec: '', recYds: '', recYdsPg: '', recTds: '',
-  defInts: '', flagPullsPg: '', pbu: '', tfl: '',
-});
-
-const buildCareerTotals = (yearlyStats = []) => {
-  const career = { year: 'Career' };
-  STAT_GROUPS.forEach((group) => {
-    group.fields.forEach(({ key, type }) => {
-      const nums = yearlyStats
-        .map((s) => s[key])
-        .filter((v) => v !== '' && v !== null && v !== undefined && !isNaN(Number(v)))
-        .map(Number);
-
-      if (nums.length === 0) {
-        career[key] = '';
-      } else if (type === 'sum') {
-        const sum = nums.reduce((a, b) => a + b, 0);
-        career[key] = Number.isInteger(sum) ? String(sum) : sum.toFixed(1);
-      } else {
-        const avg = nums.reduce((a, b) => a + b, 0) / nums.length;
-        career[key] = avg.toFixed(1);
-      }
-    });
-  });
-  return career;
-};
-
-// --- SOCIAL MEDIA URL HELPER ---
 const formatSocialUrl = (platform, value) => {
   if (!value) return '';
   const clean = value.trim();
@@ -166,7 +33,6 @@ const formatSocialUrl = (platform, value) => {
   return `https://${clean}`;
 };
 
-// --- HUDL & YOUTUBE EMBED PARSER ---
 const getVideoEmbedUrl = (input) => {
   if (!input || typeof input !== 'string') return null;
   let url = input.trim();
@@ -191,7 +57,7 @@ const getVideoEmbedUrl = (input) => {
 
   return null;
 };
-// --- INSTAGRAM REELS EMBED PARSER (SUPPORTS 1 TO 3 PUBLIC REEL LINKS) ---
+
 const getInstagramReelEmbeds = (input = '') => {
   if (!input || typeof input !== 'string') return [];
   const regex = /instagram\.com\/(reel|reels|p)\/([a-zA-Z0-9_-]+)/gi;
@@ -212,7 +78,7 @@ const getInstagramReelEmbeds = (input = '') => {
   }
   return embeds;
 };
-// --- COPY & PASTE PROFILE TEXT PARSER ---
+
 const US_STATES = new Set([
   'AL','AK','AZ','AR','CA','CO','CT','DE','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME','MD',
   'MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI','SC',
@@ -220,11 +86,10 @@ const US_STATES = new Set([
 ]);
 
 const parsePastedProfileText = (rawText) => {
-  if (!rawText || !rawText.trim()) return { fields: {}, parsedStats: {}, foundLabels: [] };
+  if (!rawText || !rawText.trim()) return { fields: {}, foundLabels: [] };
 
   const text = rawText.replace(/\r/g, '');
   const fields = {};
-  const parsedStats = {};
   const foundLabels = [];
 
   const gradExplicit = text.match(/(?:class\s+of|grad(?:uation)?(?:\s+year)?|c\/o)\s*[:\-]?\s*['’]?(20[2-3]\d|[2-3]\d)['’]?/i);
@@ -322,48 +187,16 @@ const parsePastedProfileText = (rawText) => {
   const ttUrl = text.match(/https?:\/\/(?:www\.)?tiktok\.com\/[^\s"'<>]+/i);
   if (ttUrl) { fields.tiktok = ttUrl[0]; foundLabels.push('TikTok'); }
 
-  const statMatchers = [
-    { key: 'passYds', regex: /(?:pass(?:ing)?\s*(?:yds|yards)\s*[:\-]?\s*([\d,]+)|([\d,]+)\s*pass(?:ing)?\s*(?:yds|yards))/i },
-    { key: 'passTds', regex: /(?:pass(?:ing)?\s*(?:tds|touchdowns)\s*[:\-]?\s*(\d+)|(\d+)\s*pass(?:ing)?\s*(?:tds|touchdowns))/i },
-    { key: 'comp', regex: /(?:completions\s*[:\-]?\s*(\d+)|(\d+)\s*completions)/i },
-    { key: 'rushYds', regex: /(?:rush(?:ing)?\s*(?:yds|yards)\s*[:\-]?\s*([\d,]+)|([\d,]+)\s*rush(?:ing)?\s*(?:yds|yards))/i },
-    { key: 'rushTds', regex: /(?:rush(?:ing)?\s*(?:tds|touchdowns)\s*[:\-]?\s*(\d+)|(\d+)\s*rush(?:ing)?\s*(?:tds|touchdowns))/i },
-    { key: 'rec', regex: /(?:receptions\s*[:\-]?\s*(\d+)|(\d+)\s*(?:receptions|catches))/i },
-    { key: 'recYds', regex: /(?:rec(?:eiving)?\s*(?:yds|yards)\s*[:\-]?\s*([\d,]+)|([\d,]+)\s*rec(?:eiving)?\s*(?:yds|yards))/i },
-    { key: 'recTds', regex: /(?:rec(?:eiving)?\s*(?:tds|touchdowns)\s*[:\-]?\s*(\d+)|(\d+)\s*rec(?:eiving)?\s*(?:tds|touchdowns))/i },
-    { key: 'defInts', regex: /(?:interceptions\s*[:\-]?\s*(\d+)|(\d+)\s*(?:interceptions|ints))/i },
-    { key: 'flagPullsPg', regex: /(?:flag\s*pulls\s*(?:\/g|per game)\s*[:\-]?\s*([\d.]+)|([\d.]+)\s*flag\s*pulls\s*(?:\/g|per game))/i },
-    { key: 'pbu', regex: /(?:(?:passes\s*defended|pbu)\s*[:\-]?\s*(\d+)|(\d+)\s*(?:passes\s*defended|pbu))/i },
-    { key: 'tfl', regex: /(?:(?:tfl|flag\s*pulls\s*for\s*loss)\s*[:\-]?\s*(\d+)|(\d+)\s*tfl)/i },
-  ];
-
-  let statsFoundCount = 0;
-  statMatchers.forEach(({ key, regex }) => {
-    const match = text.match(regex);
-    if (match) {
-      const rawNum = (match[1] || match[2] || '').replace(/,/g, '');
-      if (rawNum) {
-        parsedStats[key] = rawNum;
-        statsFoundCount++;
-      }
-    }
-  });
-  if (statsFoundCount > 0) {
-    foundLabels.push(`${statsFoundCount} Stat${statsFoundCount > 1 ? 's' : ''}`);
-  }
-
-  const skipLine = /hudl|maxpreps|skip to|log in|sign in|sign up|search|follow|highlights|schedule|stats|about|bio|menu|home|varsity|football|class of|gpa|http/i;
-  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
-  for (const line of lines.slice(0, 12)) {
-    if (!skipLine.test(line) && /^[A-Z][a-z'-]+\s+[A-Z][a-z'-]+(?:\s+[A-Z][a-z'-]+)?$/.test(line)) {
-      fields.name = line;
-      foundLabels.unshift(`Name (${line})`);
-      break;
-    }
-  }
-
-  return { fields, parsedStats, foundLabels };
+  return { fields, foundLabels };
 };
+
+const PROFILE_TABS = [
+  { id: 'overview', label: 'Overview', icon: Activity },
+  { id: 'metrics', label: 'Metrics & Clinics', icon: Zap },
+  { id: 'film', label: 'Film & Reels', icon: PlayCircle },
+  { id: 'stats', label: 'In-Season Stats', icon: BarChart3 },
+  { id: 'recruiting', label: 'Recruiting & Contact', icon: BookOpen },
+];
 
 export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) => {
   const { id: paramId } = useParams();
@@ -374,30 +207,18 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
   const [player, setPlayer] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [activeTab, setActiveTab] = useState('overview');
   const [forceBlurPreview, setForceBlurPreview] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  const handleCopyProfileLink = () => {
-    const url = `https://www.dnaflagratings.com/player/${player?.id || id}`;
-    navigator.clipboard.writeText(url);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2000);
-  };
-
-  // --- STATS TAB & EDITOR STATE ---
-  const [selectedStatYear, setSelectedStatYear] = useState('career');
-  const [activeEditYearIdx, setActiveEditYearIdx] = useState(0);
-  const [statPasteText, setStatPasteText] = useState('');
-  const [statPasteStatus, setStatPasteStatus] = useState('');
-
-  // --- FAMILY PROFILE EDITOR & DELETE STATE ---
+  // Modal & Editor State
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [deletingProfile, setDeletingProfile] = useState(false);
   const [editForm, setEditForm] = useState({});
 
-  // --- HUDL / EXTERNAL LINK & TEXT IMPORTER STATE ---
-  const [showImportBar, setShowImportBar] = useState(true);
+  // Quick Auto-Fill State
+  const [showImportBar, setShowImportBar] = useState(false);
   const [importMode, setImportMode] = useState('url');
   const [importUrl, setImportUrl] = useState('');
   const [pastedText, setPastedText] = useState('');
@@ -421,7 +242,6 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
       try {
         const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'players', id);
         const docSnap = await getDoc(docRef);
-
         if (docSnap.exists()) {
           setPlayer({ id: docSnap.id, ...docSnap.data() });
         } else if (!cached) {
@@ -436,6 +256,37 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
 
     fetchPlayer();
   }, [id, db, appId, isFirebaseActive, players]);
+
+  // Auto-calculated National & State Ranks (within HS or MS division)
+  const { nationalRank, stateRank, divisionCount, stateCount } = useMemo(() => {
+    if (!player || !Array.isArray(players) || players.length === 0) {
+      return { nationalRank: null, stateRank: null, divisionCount: 0, stateCount: 0 };
+    }
+    const targetIsMS = isMiddleSchool(player);
+    const divRoster = players
+      .filter((p) => isMiddleSchool(p) === targetIsMS && Number(p.dnaScore) > 0)
+      .sort((a, b) => (Number(b.dnaScore) || 0) - (Number(a.dnaScore) || 0));
+
+    const natIdx = divRoster.findIndex((p) => String(p.id) === String(player.id));
+    const stRoster = player.state
+      ? divRoster.filter((p) => (p.state || '').toUpperCase() === player.state.toUpperCase())
+      : [];
+    const stIdx = stRoster.findIndex((p) => String(p.id) === String(player.id));
+
+    return {
+      nationalRank: natIdx >= 0 ? natIdx + 1 : null,
+      stateRank: stIdx >= 0 ? stIdx + 1 : null,
+      divisionCount: divRoster.length,
+      stateCount: stRoster.length,
+    };
+  }, [player, players]);
+
+  const handleCopyProfileLink = () => {
+    const url = `https://www.dnaflagratings.com/player/${player?.id || id}`;
+    navigator.clipboard.writeText(url);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2000);
+  };
 
   if (loading) {
     return (
@@ -463,11 +314,9 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
     );
   }
 
-  // Auth & Privacy Gate
   const hasValidRole = ['admin', 'recruiter', 'scout', 'parent', 'athlete'].includes(authRole);
   const isLocked = !hasValidRole || forceBlurPreview;
 
-  // Ownership check
   const userEmail = familyData?.email?.toLowerCase();
   const isOwner = Boolean(
     (userEmail && (
@@ -480,58 +329,37 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
   );
   const canCustomize = authRole === 'admin' || ((authRole === 'parent' || authRole === 'athlete') && isOwner);
 
-  const buildEditFormState = (overrides = {}) => {
-    const existingSeasons =
-      Array.isArray(player.yearlyStats) && player.yearlyStats.length > 0
-        ? player.yearlyStats.map((s) => ({ ...createEmptySeason(s.year), ...s }))
-        : [createEmptySeason()];
+  const athleteGrade = player.grade ? Number(player.grade) : getGradeFromGradYear(player.gradYear);
+  const isMS = athleteGrade <= 8;
+  const tierLabel = player.dnaTier || getTierLabel(player.dnaScore, athleteGrade);
 
-    return {
-      name: player.name || '',
-      avatar: player.avatar || player.photo || '',
-      primaryPos: player.primaryPos || 'WR',
-      secondaryPos: player.secondaryPos || '',
-      gradYear: player.gradYear || '',
-      state: player.state || '',
-      height: player.height || player.metrics?.height || '',
-      weight: player.weight || player.metrics?.weight || '',
-      externalClub: player.externalClub || player.thirdPartyClub || '',
-      gpa: player.gpa || '',
-      satAct: player.satAct || player.sat || '',
-      twitter: player.twitter || player.social || '',
-      instagram: player.instagram || '',
-      youtube: player.youtube || '',
-      tiktok: player.tiktok || '',
-      hudlLink: player.hudlLink || player.highlightUrl || '',
-      hudlProfileUrl: player.hudlProfileUrl || '',
-      maxPrepsUrl: player.maxPrepsUrl || '',
-      ncsaUrl: player.ncsaUrl || '',
-      instagramReelsUrl: player.instagramReelsUrl || '',
-      yearlyStats: existingSeasons,
-      ...overrides
-    };
-  };
-
-  const handleSmartStatPaste = () => {
-    if (!statPasteText.trim()) return;
-    const { parsed, count } = parseSmartSeasonStats(statPasteText);
-    if (count === 0) {
-      setStatPasteStatus('No stats recognized. Example: "12 games, 42 rec, 680 rec yds, 11 rec TDs, 5 INTs"');
-      return;
-    }
-    const updated = [...(editForm.yearlyStats || [createEmptySeason()])];
-    const idx = updated[activeEditYearIdx] ? activeEditYearIdx : 0;
-    updated[idx] = { ...updated[idx], ...parsed };
-    setEditForm({ ...editForm, yearlyStats: updated });
-    setStatPasteStatus(`Auto-filled ${count} stat fields into ${updated[idx].year || 'this season'}.`);
-    setStatPasteText('');
-  };
+  const buildEditFormState = (overrides = {}) => ({
+    name: player.name || '',
+    avatar: player.avatar || player.photo || '',
+    primaryPos: player.primaryPos || 'WR',
+    secondaryPos: player.secondaryPos || '',
+    gradYear: player.gradYear || '',
+    state: player.state || '',
+    height: player.height || player.metrics?.height || '',
+    weight: player.weight || player.metrics?.weight || '',
+    externalClub: player.externalClub || player.thirdPartyClub || '',
+    gpa: player.gpa || '',
+    satAct: player.satAct || player.sat || '',
+    twitter: player.twitter || player.social || '',
+    instagram: player.instagram || '',
+    youtube: player.youtube || '',
+    tiktok: player.tiktok || '',
+    hudlLink: player.hudlLink || player.highlightUrl || '',
+    hudlProfileUrl: player.hudlProfileUrl || '',
+    maxPrepsUrl: player.maxPrepsUrl || '',
+    ncsaUrl: player.ncsaUrl || '',
+    instagramReelsUrl: player.instagramReelsUrl || '',
+    ...overrides,
+  });
 
   const openEditModal = () => {
     setEditForm(buildEditFormState());
-    setActiveEditYearIdx(0);
     setImportStatus(null);
-    setStatPasteStatus('');
     setIsEditModalOpen(true);
   };
 
@@ -542,42 +370,30 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
     try {
       const importFn = httpsCallable(getFunctions(app), 'importExternalProfile');
       const { data } = await importFn({ url: importUrl.trim() });
-      const rawFound = data?.imported || {};
-      const found = { ...rawFound };
-
-      // Never overwrite an existing athlete's name
-      if ((player?.name || editForm?.name || '').trim()) {
-        delete found.name;
-      }
-
+      const found = { ...(data?.imported || {}) };
+      if ((player?.name || editForm?.name || '').trim()) delete found.name;
       const keys = Object.keys(found);
 
       if (keys.length === 0) {
         setImportStatus({
           type: 'error',
-          text: 'Could not read public profile data from that link. Switch to "Paste Profile Text (Ctrl+A)" to pull all details directly.'
+          text: 'Could not read public profile data from that link. Switch to "Paste Profile Text (Ctrl+A)".',
         });
       } else {
         if (openModalAfter && !isEditModalOpen) {
           setEditForm(buildEditFormState(found));
-          setActiveEditYearIdx(0);
           setIsEditModalOpen(true);
         } else {
           setEditForm((prev) => ({ ...prev, ...found }));
         }
         setImportStatus({
           type: 'success',
-          text: data?.fetchBlocked
-            ? `Saved link (${keys.join(', ')}). Switch to "Paste Profile Text (Ctrl+A)" to also pull Height, Weight, GPA, Position, and Stats.`
-            : `Auto-filled: ${keys.join(', ')}. Review the fields below and click Save Profile Updates.`
+          text: `Auto-filled: ${keys.join(', ')}. Review and click Save Updates.`,
         });
         setImportUrl('');
       }
     } catch (err) {
-      setImportStatus({
-        type: 'error',
-        text: err.message || 'Failed to import link.'
-      });
+      setImportStatus({ type: 'error', text: err.message || 'Failed to import link.' });
     } finally {
       setImportingProfile(false);
     }
@@ -585,37 +401,20 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
 
   const handleParsePastedText = (openModalAfter = false) => {
     if (!pastedText.trim()) return;
-    const { fields, parsedStats, foundLabels } = parsePastedProfileText(pastedText);
-
+    const { fields, foundLabels } = parsePastedProfileText(pastedText);
     if (foundLabels.length === 0) {
       setImportStatus({
         type: 'error',
-        text: 'Could not detect profile info in that text. Open the Hudl or MaxPreps About/Bio page, press Ctrl+A then Ctrl+C, and paste again.'
+        text: 'Could not detect profile info. Copy the Hudl or MaxPreps Bio page (Ctrl+A, Ctrl+C) and paste again.',
       });
       return;
     }
-
     const baseForm = openModalAfter && !isEditModalOpen ? buildEditFormState() : editForm;
-    const updatedSeasons =
-      Array.isArray(baseForm.yearlyStats) && baseForm.yearlyStats.length > 0
-        ? [...baseForm.yearlyStats]
-        : [createEmptySeason()];
-
-    if (Object.keys(parsedStats).length > 0) {
-      const targetIdx = openModalAfter && !isEditModalOpen ? 0 : activeEditYearIdx;
-      updatedSeasons[targetIdx] = { ...updatedSeasons[targetIdx], ...parsedStats };
-    }
-
-    setEditForm({ ...baseForm, ...fields, yearlyStats: updatedSeasons });
-
-    if (openModalAfter && !isEditModalOpen) {
-      setActiveEditYearIdx(0);
-      setIsEditModalOpen(true);
-    }
-
+    setEditForm({ ...baseForm, ...fields });
+    if (openModalAfter && !isEditModalOpen) setIsEditModalOpen(true);
     setImportStatus({
       type: 'success',
-      text: `Parsed from text: ${foundLabels.join(', ')}. Review the fields below and click Save Profile Updates.`
+      text: `Parsed: ${foundLabels.join(', ')}. Review and click Save Updates.`,
     });
     setPastedText('');
   };
@@ -640,10 +439,8 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
         }
         canvas.width = width;
         canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-        setEditForm((prev) => ({ ...prev, avatar: dataUrl }));
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        setEditForm((prev) => ({ ...prev, avatar: canvas.toDataURL('image/jpeg', 0.82) }));
       };
       img.src = event.target.result;
     };
@@ -681,8 +478,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
         maxPrepsUrl: (editForm.maxPrepsUrl || '').trim(),
         ncsaUrl: (editForm.ncsaUrl || '').trim(),
         instagramReelsUrl: (editForm.instagramReelsUrl || '').trim(),
-        yearlyStats: editForm.yearlyStats || [],
-        updatedAt: Date.now()
+        updatedAt: Date.now(),
       };
       await updateDoc(docRef, updatedFields);
       setPlayer((prev) => ({ ...prev, ...updatedFields }));
@@ -697,10 +493,9 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
   const handleDeleteAthleteProfile = async () => {
     if (!db || !player?.id) return;
     const confirmed = window.confirm(
-      `PERMANENT ACTION: Are you sure you want to permanently delete ${player.name}'s athlete profile from the national leaderboard? This cannot be undone.`
+      `PERMANENT ACTION: Are you sure you want to permanently delete ${player.name}'s athlete profile? This cannot be undone.`
     );
     if (!confirmed) return;
-
     setDeletingProfile(true);
     try {
       await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'players', player.id));
@@ -716,6 +511,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
   };
 
   const m = player.metrics || {};
+  const sv = player.speedVerifications || {};
   const val = (key, altKey, suffix = '') => {
     const raw =
       m[key] !== undefined && m[key] !== ''
@@ -727,53 +523,47 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
         : player[altKey] !== undefined && player[altKey] !== ''
         ? player[altKey]
         : null;
-
     if (raw === null || raw === undefined || raw === '') return 'N/A';
-
     const strVal = String(raw).trim();
     if (!suffix) return strVal;
-
     const cleanSuffix = suffix.trim().toLowerCase();
     if (strVal.toLowerCase().endsWith(cleanSuffix)) return strVal;
     return `${strVal}${suffix}`;
+  };
+
+  const verifyBadge = (key) => {
+    if (sv[key] === 'laser') return 'Laser';
+    if (sv[key] === 'stopwatch') return 'Hand';
+    if (sv[key] === 'standard') return 'Verified';
+    return null;
   };
 
   const highlightUrl = player.hudlLink || player.highlightUrl || player.videoUrl || player.filmLink || '';
   const embedUrl = getVideoEmbedUrl(highlightUrl);
   const reelEmbeds = getInstagramReelEmbeds(player.instagramReelsUrl || player.instagram || '');
   const twitterHandle = player.twitter || player.social || '';
-
-  const seasons = Array.isArray(player.yearlyStats)
-    ? [...player.yearlyStats].sort((a, b) => Number(b.year) - Number(a.year))
+  const clinicHistory = Array.isArray(player.combineHistory)
+    ? [...player.combineHistory].reverse()
     : [];
-  const careerStats = seasons.length > 0 ? buildCareerTotals(seasons) : null;
-  const activeStatsObj =
-    selectedStatYear === 'career'
-      ? careerStats
-      : seasons.find((s) => String(s.year) === String(selectedStatYear)) || careerStats;
 
-  const visibleStatGroups = activeStatsObj
-    ? STAT_GROUPS.map((group) => ({
-        ...group,
-        filledFields: group.fields.filter((f) => {
-          const v = activeStatsObj[f.key];
-          return v !== '' && v !== null && v !== undefined;
-        }),
-      })).filter((group) => group.filledFields.length > 0)
-    : [];
+  const hasSocialLinks = Boolean(
+    twitterHandle || player.instagram || player.youtube || player.tiktok ||
+    player.hudlProfileUrl || player.maxPrepsUrl || player.ncsaUrl || player.instagramReelsUrl
+  );
 
   return (
-    <div className={isEmbedded ? 'bg-white text-slate-900 pb-12 rounded-3xl border border-slate-200 overflow-hidden shadow-xs animate-in fade-in' : 'min-h-screen bg-white text-slate-900 pb-24 animate-in fade-in'}>
-      {/* 1. PUBLIC HEADER */}
-      <div className="bg-slate-50 border-b border-slate-200 pt-8 pb-20">
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <div className={isEmbedded ? 'bg-white text-slate-900 pb-12 rounded-3xl border border-slate-200 overflow-hidden shadow-xs animate-in fade-in' : 'min-h-screen bg-slate-50/50 text-slate-900 pb-24 animate-in fade-in'}>
+      {/* 1. COMPACT LIGHT-THEME PRO-SCOUT HEADER (PG-STYLE) */}
+      <div className="bg-white border-b border-slate-200">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-5 pb-6">
+          {/* Top Utility Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
             {!isEmbedded ? (
               <button
                 onClick={() => (onBack ? onBack() : navigate(-1))}
-                className="flex items-center gap-2 text-slate-500 hover:text-slate-900 transition-colors text-xs font-bold uppercase tracking-wider"
+                className="flex items-center gap-1.5 text-slate-500 hover:text-slate-900 transition-colors text-xs font-bold uppercase tracking-wider"
               >
-                <ArrowLeft size={15} /> Back to Directory
+                <ArrowLeft size={14} /> Back to Directory
               </button>
             ) : (
               <span className="text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6]">
@@ -781,25 +571,17 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
               </span>
             )}
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={handleCopyProfileLink}
-                className={`text-xs font-bold px-3.5 py-2 rounded-xl border flex items-center gap-1.5 transition-colors ${
+                className={`text-xs font-bold px-3 py-1.5 rounded-lg border flex items-center gap-1.5 transition-colors ${
                   copiedLink
-                    ? 'bg-emerald-500 text-white border-emerald-500 shadow-xs'
-                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                    ? 'bg-emerald-500 text-white border-emerald-500'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                 }`}
               >
-                {copiedLink ? (
-                  <>
-                    <Check size={13} /> Link Copied!
-                  </>
-                ) : (
-                  <>
-                    <Share2 size={13} className="text-[#1c7ed6]" /> Share Profile
-                  </>
-                )}
+                {copiedLink ? <><Check size={13} /> Copied!</> : <><Share2 size={13} className="text-[#1c7ed6]" /> Share</>}
               </button>
 
               {canCustomize && (
@@ -807,26 +589,19 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                   <button
                     type="button"
                     onClick={() => setShowImportBar((prev) => !prev)}
-                    className={`text-xs font-bold px-3.5 py-2 rounded-xl border flex items-center gap-2 transition-colors ${
+                    className={`text-xs font-bold px-3 py-1.5 rounded-lg border flex items-center gap-1.5 transition-colors ${
                       showImportBar
                         ? 'bg-blue-50 text-[#1c7ed6] border-blue-200'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                     }`}
                   >
-                    <Sparkles size={13} /> Quick Auto-Fill
+                    <Sparkles size={13} /> Auto-Fill
                   </button>
                   <button
                     onClick={openEditModal}
-                    className="text-xs font-bold px-4 py-2 rounded-xl bg-slate-900 hover:bg-[#1c7ed6] text-white flex items-center gap-2 transition-colors"
+                    className="text-xs font-bold px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-[#1c7ed6] text-white flex items-center gap-1.5 transition-colors"
                   >
                     <Edit3 size={13} /> Customize Profile
-                  </button>
-                  <button
-                    onClick={handleDeleteAthleteProfile}
-                    disabled={deletingProfile}
-                    className="text-xs font-bold px-3.5 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 flex items-center gap-1.5 transition-colors"
-                  >
-                    {deletingProfile ? <Loader2 size={13} className="animate-spin" /> : <><Trash2 size={13} /> Delete</>}
                   </button>
                 </>
               )}
@@ -834,32 +609,32 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
               {hasValidRole && (
                 <button
                   onClick={() => setForceBlurPreview(!forceBlurPreview)}
-                  className={`text-xs font-bold px-3.5 py-2 rounded-xl border flex items-center gap-2 transition-colors ${
+                  className={`text-xs font-bold px-3 py-1.5 rounded-lg border flex items-center gap-1.5 transition-colors ${
                     forceBlurPreview
                       ? 'bg-amber-400 text-slate-950 border-amber-400'
-                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                   }`}
                 >
-                  {forceBlurPreview ? <><Eye size={13} /> Exit Guest Preview</> : <><EyeOff size={13} /> Preview Public Blur</>}
+                  {forceBlurPreview ? <><Eye size={13} /> Exit Guest Preview</> : <><EyeOff size={13} /> Guest Preview</>}
                 </button>
               )}
             </div>
           </div>
 
-          {/* PROMINENT ON-PAGE AUTO-FILL BAR */}
+          {/* Optional Quick Auto-Fill Drawer */}
           {canCustomize && showImportBar && (
-            <div className="mb-8 bg-white border border-blue-200 rounded-2xl p-4 sm:p-5 shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#1c7ed6] flex items-center gap-1.5">
+            <div className="mb-6 bg-blue-50/60 border border-blue-200 rounded-xl p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#1c7ed6] flex items-center gap-1.5">
                     <Sparkles size={13} /> Quick Auto-Fill
                   </span>
-                  <div className="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+                  <div className="inline-flex bg-white p-0.5 rounded-lg border border-slate-200">
                     <button
                       type="button"
                       onClick={() => { setImportMode('url'); setImportStatus(null); }}
-                      className={`px-3 py-1 rounded-md text-[11px] font-bold transition-colors ${
-                        importMode === 'url' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-900'
+                      className={`px-2.5 py-1 rounded-md text-[10px] font-bold ${
+                        importMode === 'url' ? 'bg-slate-900 text-white' : 'text-slate-500'
                       }`}
                     >
                       Paste Link
@@ -867,134 +642,220 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                     <button
                       type="button"
                       onClick={() => { setImportMode('text'); setImportStatus(null); }}
-                      className={`px-3 py-1 rounded-md text-[11px] font-bold transition-colors ${
-                        importMode === 'text' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-900'
+                      className={`px-2.5 py-1 rounded-md text-[10px] font-bold ${
+                        importMode === 'text' ? 'bg-slate-900 text-white' : 'text-slate-500'
                       }`}
                     >
-                      Paste Profile Text (Ctrl+A)
+                      Paste Text (Ctrl+A)
                     </button>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowImportBar(false)}
-                  className="text-slate-400 hover:text-slate-900 transition-colors"
-                  title="Hide Auto-Fill Bar"
-                >
+                <button type="button" onClick={() => setShowImportBar(false)} className="text-slate-400 hover:text-slate-800">
                   <X size={15} />
                 </button>
               </div>
 
               {importMode === 'url' ? (
-                <div className="flex flex-col sm:flex-row gap-2.5">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <input
                     type="url"
-                    placeholder="Paste public Hudl profile, highlight video, MaxPreps, or social URL..."
+                    placeholder="Paste public Hudl, MaxPreps, or social URL..."
                     value={importUrl}
                     onChange={(e) => setImportUrl(e.target.value)}
-                    className="flex-1 bg-slate-50 text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]"
+                    className="flex-1 bg-white border border-slate-200 rounded-lg px-3.5 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
                   />
                   <button
                     type="button"
                     onClick={() => handleImportFromLink(true)}
                     disabled={importingProfile || !importUrl.trim()}
-                    className="bg-slate-900 hover:bg-[#1c7ed6] disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-xl flex items-center justify-center gap-2 transition-colors shrink-0"
+                    className="bg-slate-900 hover:bg-[#1c7ed6] disabled:bg-slate-300 text-white text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-lg flex items-center justify-center gap-1.5 shrink-0"
                   >
-                    {importingProfile ? <><Loader2 size={14} className="animate-spin" /> Importing...</> : <><Sparkles size={14} /> Auto-Fill</>}
+                    {importingProfile ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />} Auto-Fill
                   </button>
                 </div>
               ) : (
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   <textarea
-                    rows={3}
-                    placeholder="Open your Hudl or MaxPreps profile page, press Ctrl+A then Ctrl+C, and paste here (Ctrl+V)..."
+                    rows={2}
+                    placeholder="Paste copied Hudl or MaxPreps bio text here..."
                     value={pastedText}
                     onChange={(e) => setPastedText(e.target.value)}
-                    className="w-full bg-slate-50 text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]"
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3.5 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
                   />
                   <div className="flex justify-end">
                     <button
                       type="button"
                       onClick={() => handleParsePastedText(true)}
                       disabled={!pastedText.trim()}
-                      className="bg-slate-900 hover:bg-[#1c7ed6] disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-xl flex items-center justify-center gap-2 transition-colors"
+                      className="bg-slate-900 hover:bg-[#1c7ed6] disabled:bg-slate-300 text-white text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-lg flex items-center gap-1.5"
                     >
-                      <Sparkles size={14} /> Parse &amp; Auto-Fill
+                      <Sparkles size={13} /> Parse &amp; Auto-Fill
                     </button>
                   </div>
                 </div>
               )}
-
               {importStatus && !isEditModalOpen && (
-                <p className={`mt-2.5 text-xs font-semibold ${importStatus.type === 'success' ? 'text-emerald-600' : 'text-amber-600'}`}>
+                <p className={`mt-2 text-xs font-semibold ${importStatus.type === 'success' ? 'text-emerald-600' : 'text-amber-600'}`}>
                   {importStatus.text}
                 </p>
               )}
             </div>
           )}
 
-          {/* ATHLETE IDENTITY ROW */}
-          <div className="flex flex-col md:flex-row items-center md:items-end gap-6 text-center md:text-left">
-            <div className="relative shrink-0">
-              <img
-                src={player.avatar || player.photo || `https://api.dicebear.com/7.x/avataaars/svg?seed=${player.name}`}
-                alt={player.name}
-                className="w-28 h-28 md:w-36 md:h-36 rounded-full border-4 border-white shadow-md object-cover bg-white"
-              />
-              <div
-                className="absolute -bottom-1 -right-1 bg-[#1c7ed6] text-white p-1.5 rounded-full border-4 border-slate-50"
-                title="Verified DNA Profile"
-              >
-                <Shield size={15} />
+          {/* MAIN PRO-SCOUT IDENTITY ROW */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            {/* Left: Photo + Bio + Vitals */}
+            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
+              <div className="relative shrink-0">
+                <img
+                  src={player.avatar || player.photo || `https://api.dicebear.com/7.x/avataaars/svg?seed=${player.name}`}
+                  alt={player.name}
+                  className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl border-2 border-slate-200 shadow-xs object-cover bg-slate-50"
+                />
+                <div
+                  className="absolute -bottom-1.5 -right-1.5 bg-[#1c7ed6] text-white p-1.5 rounded-lg border-2 border-white shadow-xs"
+                  title="Verified DNA Prospect"
+                >
+                  <Shield size={13} />
+                </div>
+              </div>
+
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1">
+                  <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                    Verified DNA Prospect
+                  </span>
+                  {isMS && (
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1c7ed6] bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">
+                      Middle School • Grade {athleteGrade}
+                    </span>
+                  )}
+                </div>
+
+                <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
+                  {player.name}
+                </h1>
+
+                {/* Compact Vitals Strip (PG Style) */}
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1.5 mt-2.5 text-xs font-semibold text-slate-600">
+                  <span className="flex items-center gap-1 text-slate-900 font-bold">
+                    <Trophy size={13} className="text-[#1c7ed6]" />
+                    {player.primaryPos || 'ATH'}{player.secondaryPos ? ` / ${player.secondaryPos}` : ''}
+                  </span>
+                  <span className="text-slate-300">|</span>
+                  <span className="flex items-center gap-1 font-metric">
+                    <GraduationCap size={13} className="text-slate-400" />
+                    Class of {player.gradYear || 'N/A'}
+                  </span>
+                  <span className="text-slate-300">|</span>
+                  <span className="flex items-center gap-1">
+                    <MapPin size={13} className="text-emerald-600" />
+                    {player.city ? `${player.city}, ` : ''}{player.state || 'N/A'}
+                  </span>
+                  {(player.height || player.weight) && (
+                    <>
+                      <span className="text-slate-300">|</span>
+                      <span className="font-metric">
+                        {player.height || '—'}{player.weight ? ` • ${player.weight} lbs` : ''}
+                      </span>
+                    </>
+                  )}
+                  {player.gpa && (
+                    <>
+                      <span className="text-slate-300">|</span>
+                      <span className="font-metric text-slate-900 font-bold">GPA {player.gpa}</span>
+                    </>
+                  )}
+                </div>
+
+                {(player.dnaTeam && player.dnaTeam !== 'None') || player.externalClub ? (
+                  <p className="text-[11px] font-semibold text-slate-500 mt-2">
+                    Club: <span className="text-slate-800">{[player.dnaTeam !== 'None' ? player.dnaTeam : null, player.externalClub].filter(Boolean).join(' • ')}</span>
+                  </p>
+                ) : null}
               </div>
             </div>
 
-            <div className="flex-1 min-w-0">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-600 mb-2">
-                Verified Prospect Profile
-              </span>
-              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 mb-3">
-                {player.name}
-              </h1>
-              <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5 text-slate-700 font-semibold text-xs">
-                <span className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-lg border border-slate-200">
-                  <Trophy size={13} className="text-[#1c7ed6]" />
-                  {player.primaryPos || 'ATH'} {player.secondaryPos ? `/ ${player.secondaryPos}` : ''}
+            {/* Right: DNA Grade + National & State Rank Boxes */}
+            <div className="grid grid-cols-3 gap-2.5 shrink-0">
+              {/* DNA Score Box */}
+              <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-center min-w-[115px]">
+                <span className="block text-[9px] font-extrabold text-slate-400 uppercase tracking-wider">
+                  {isMS ? `MS Grade ${athleteGrade}` : 'DNA Score'}
                 </span>
-                <span className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-lg border border-slate-200 font-metric">
-                  <GraduationCap size={13} className="text-slate-500" />
-                  Class of {player.gradYear || 'N/A'}
+                <span className="block text-3xl font-extrabold text-[#d6336c] font-metric leading-tight mt-0.5">
+                  {player.dnaScore || '0.0'}
                 </span>
-                <span className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-lg border border-slate-200">
-                  <MapPin size={13} className="text-emerald-600" />
-                  {player.state || 'N/A'}
+                <span className="block text-[9px] font-bold text-slate-500 truncate max-w-[120px] mx-auto mt-0.5" title={tierLabel}>
+                  {tierLabel}
+                </span>
+              </div>
+
+              {/* National / Division Rank Box */}
+              <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-center min-w-[105px]">
+                <span className="block text-[9px] font-extrabold text-slate-400 uppercase tracking-wider">
+                  {isMS ? 'MS National' : 'National Rank'}
+                </span>
+                <span className="block text-3xl font-extrabold text-slate-900 font-metric leading-tight mt-0.5">
+                  {nationalRank ? `#${nationalRank}` : '—'}
+                </span>
+                <span className="block text-[9px] font-semibold text-slate-400 mt-0.5">
+                  {divisionCount > 0 ? `of ${divisionCount}` : 'Unranked'}
+                </span>
+              </div>
+
+              {/* State Rank Box */}
+              <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-center min-w-[105px]">
+                <span className="block text-[9px] font-extrabold text-slate-400 uppercase tracking-wider">
+                  {player.state ? `${player.state} Rank` : 'State Rank'}
+                </span>
+                <span className="block text-3xl font-extrabold text-[#1c7ed6] font-metric leading-tight mt-0.5">
+                  {stateRank ? `#${stateRank}` : '—'}
+                </span>
+                <span className="block text-[9px] font-semibold text-slate-400 mt-0.5">
+                  {stateCount > 0 ? `of ${stateCount}` : '—'}
                 </span>
               </div>
             </div>
+          </div>
+        </div>
 
-            <div className="bg-white border border-slate-200 shadow-xs p-5 rounded-2xl shrink-0 mt-4 md:mt-0 min-w-[155px] text-center">
-              <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-[0.16em] mb-1">
-                Verified DNA Score
-              </span>
-              <span className="text-4xl md:text-5xl font-bold text-[#d6336c] font-metric">
-                {player.dnaScore || '0.0'}
-              </span>
-            </div>
+        {/* STICKY HORIZONTAL PROFILE TAB BAR */}
+        <div className="border-t border-slate-200 bg-slate-50/70">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex items-center gap-1 overflow-x-auto no-scrollbar">
+            {PROFILE_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center gap-1.5 px-4 py-3.5 text-xs font-extrabold uppercase tracking-wider border-b-2 whitespace-nowrap transition-colors ${
+                    active
+                      ? 'border-[#1c7ed6] text-[#1c7ed6] bg-white'
+                      : 'border-transparent text-slate-500 hover:text-slate-900'
+                  }`}
+                >
+                  <Icon size={14} /> {tab.label}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
 
-      {/* 2. COACH PREVIEW (UNLOCKED FOR GUESTS) + PROTECTED METRICS SECTION */}
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 -mt-10 relative z-10 space-y-6">
-        {/* UNLOCKED COACH PREVIEW: FILM + GPA */}
-        {isLocked && (
-          <div className="bg-white rounded-2xl p-6 md:p-8 border border-slate-200 shadow-md">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
+      {/* 2. TABBED BODY CONTENT */}
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-6 space-y-6">
+        {/* UNLOCKED COACH PREVIEW BANNER (For Guests on Overview or Film) */}
+        {isLocked && (activeTab === 'overview' || activeTab === 'film') && (
+          <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
               <div>
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#1c7ed6]">
                   <PlayCircle size={13} /> College Coach Preview
                 </span>
-                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 mt-0.5">
+                <h2 className="text-lg font-extrabold text-slate-900">
                   Highlight Film &amp; Academic Snapshot
                 </h2>
               </div>
@@ -1004,8 +865,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Left: Playable Highlight Film & Instagram Reels */}
-              <div className="lg:col-span-7 space-y-5">
+              <div className="lg:col-span-7">
                 {embedUrl ? (
                   <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-slate-950 border border-slate-200">
                     <iframe
@@ -1025,66 +885,29 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                     className="flex items-center justify-between p-5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-11 h-11 rounded-lg bg-white border border-slate-200 text-[#1c7ed6] flex items-center justify-center shrink-0">
-                        <PlayCircle size={20} />
-                      </div>
+                      <PlayCircle size={22} className="text-[#1c7ed6] shrink-0" />
                       <div className="min-w-0">
                         <h4 className="text-sm font-bold text-slate-900">Watch Highlight Film</h4>
-                        <p className="text-xs text-slate-500 truncate mt-0.5">{highlightUrl}</p>
+                        <p className="text-xs text-slate-500 truncate">{highlightUrl}</p>
                       </div>
                     </div>
                     <ExternalLink size={16} className="text-[#1c7ed6] shrink-0" />
                   </a>
-                ) : reelEmbeds.length === 0 ? (
+                ) : (
                   <div className="aspect-video w-full rounded-xl bg-slate-50 border border-slate-200 flex flex-col items-center justify-center p-6 text-center">
                     <PlayCircle size={32} className="text-slate-300 mb-2" />
-                    <p className="text-xs font-semibold text-slate-500">
-                      Highlight film not uploaded yet.
-                    </p>
-                  </div>
-                ) : null}
-
-                {reelEmbeds.length > 0 && (
-                  <div className={embedUrl || highlightUrl ? 'pt-4 border-t border-slate-100' : ''}>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5 mb-3">
-                      <Video size={13} className="text-[#d6336c]" /> Instagram Highlight Reels ({reelEmbeds.length})
-                    </span>
-                    <div className={`grid gap-4 ${reelEmbeds.length === 1 ? 'grid-cols-1 max-w-[340px]' : 'grid-cols-1 sm:grid-cols-2'}`}>
-                      {reelEmbeds.map((reel) => (
-                        <InstagramReelCard key={`preview-${reel.code}`} reel={reel} />
-                      ))}
-                    </div>
+                    <p className="text-xs font-semibold text-slate-500">Highlight film not uploaded yet.</p>
                   </div>
                 )}
               </div>
 
-              {/* Right: GPA + Coach Unlock CTA */}
-              <div className="lg:col-span-5 flex flex-col justify-between gap-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-                    <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                      Cumulative GPA
-                    </span>
-                    <span className="text-2xl font-bold text-slate-900 font-metric">
-                      {player.gpa || 'N/A'}
-                    </span>
-                  </div>
-                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-                    <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                      Verified DNA Score
-                    </span>
-                    <span className="text-2xl font-bold text-[#d6336c] font-metric">
-                      {player.dnaScore || '0.0'}
-                    </span>
-                  </div>
-                </div>
-
+              <div className="lg:col-span-5 space-y-4">
                 <div className="bg-slate-950 text-white rounded-2xl p-5 border border-slate-800 space-y-3">
                   <div className="flex items-center gap-2 text-emerald-400 text-[10px] font-extrabold uppercase tracking-wider">
                     <Shield size={13} /> Verified .EDU Coach Access
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    Sign in with your <strong className="text-white">.edu college email</strong> to unlock laser-timed 40-yard dash &amp; shuttle metrics, full season stats, and parent-approved direct messaging.
+                    Sign in with your <strong className="text-white">.edu college email</strong> to unlock laser-timed speed metrics, clinic history, full season stats, and guardian contact info.
                   </p>
                   <button
                     type="button"
@@ -1098,7 +921,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                     <button
                       type="button"
                       onClick={() => setForceBlurPreview(false)}
-                      className="text-xs font-bold text-amber-300 hover:underline block w-full text-center pt-1"
+                      className="text-xs font-bold text-amber-300 hover:underline block w-full text-center"
                     >
                       Exit Guest Preview Mode
                     </button>
@@ -1109,151 +932,266 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
           </div>
         )}
 
-        {/* LOCKED METRICS, STATS & CONTACT INFO */}
+        {/* PROTECTED TAB CONTENT WRAPPER */}
         <div className="relative">
           {isLocked && (
-            <div className="absolute inset-0 z-30 flex flex-col items-center justify-start pt-16 sm:pt-24 bg-white/60 backdrop-blur-[5px] rounded-2xl">
-              <div className="bg-white p-8 rounded-2xl text-center max-w-md border border-slate-200 shadow-xl mx-4 sticky top-32">
-                <div className="w-14 h-14 bg-blue-50 border border-blue-100 text-[#1c7ed6] rounded-xl flex items-center justify-center mx-auto mb-5">
-                  <Lock size={26} />
+            <div className="absolute inset-0 z-30 flex flex-col items-center justify-start pt-16 bg-white/60 backdrop-blur-[5px] rounded-2xl">
+              <div className="bg-white p-7 rounded-2xl text-center max-w-md border border-slate-200 shadow-xl mx-4 sticky top-28">
+                <div className="w-12 h-12 bg-blue-50 border border-blue-100 text-[#1c7ed6] rounded-xl flex items-center justify-center mx-auto mb-4">
+                  <Lock size={22} />
                 </div>
-                <h3 className="text-2xl font-extrabold tracking-tight text-slate-900 mb-2">
+                <h3 className="text-xl font-extrabold text-slate-900 mb-2">
                   Verified Metrics &amp; Contact Locked
                 </h3>
-                <p className="text-xs text-slate-500 mb-6 leading-relaxed">
-                  Laser-timed speed verifications, skill percentages, guardian contact emails, and direct messaging are restricted to verified <strong className="text-slate-800">.EDU College Coaches, Parents, and Athletes</strong>.
+                <p className="text-xs text-slate-500 mb-5 leading-relaxed">
+                  Laser-timed speed verifications, clinic history, and guardian contact emails are restricted to verified <strong className="text-slate-800">.EDU College Coaches, Parents, and Athletes</strong>.
                 </p>
                 <button
                   onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                  className="w-full text-white font-extrabold py-3.5 rounded-xl uppercase tracking-wider text-xs hover:opacity-95 transition-opacity"
+                  className="w-full text-white font-extrabold py-3 rounded-xl uppercase tracking-wider text-xs"
                   style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
                 >
-                  Open Menu in Top Right to Sign In
+                  Sign In in Top Right Menu
                 </button>
               </div>
             </div>
           )}
 
-        <div
-          style={isLocked ? { filter: 'blur(12px)', WebkitFilter: 'blur(12px)' } : {}}
-          className={`space-y-6 transition-all duration-300 ${isLocked ? 'select-none pointer-events-none opacity-50' : ''}`}
-        >
-          {/* ROW 1: CLUB TEAM ASSIGNMENT & CLINIC DETAILS */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs">
-              <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider mb-5 flex items-center gap-2 border-b border-slate-100 pb-3.5">
-                <Users className="text-[#1c7ed6]" size={17} /> Club Team Assignment
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-                  <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                    DNA Roster (Tournament)
-                  </span>
-                  <span className="text-sm font-bold text-slate-900">
-                    {isLocked ? 'DNA 17U National' : (player.dnaRoster || player.dnaTeam || player.clubTeam || 'Unassigned')}
-                  </span>
-                </div>
-                <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-                  <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                    3rd Party / External Club
-                  </span>
-                  <span className="text-sm font-bold text-slate-900">
-                    {isLocked ? 'External Select' : (player.externalClub || player.thirdPartyClub || 'None Listed')}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs">
-              <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider mb-5 flex items-center gap-2 border-b border-slate-100 pb-3.5">
-                <Calendar className="text-[#1c7ed6]" size={17} /> Verification Clinic Details
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-                  <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                    Clinic Location
-                  </span>
-                  <span className="text-sm font-bold text-slate-900">
-                    {isLocked ? 'Horseshoe Lake Turf, NJ' : (player.combineEvent?.location || player.combineLocation || m.location || player.location || 'Verified DNA Clinic')}
-                  </span>
-                </div>
-                <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-                  <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                    Verification Date
-                  </span>
-                  <span className="text-sm font-bold text-slate-900 font-metric">
-                    {isLocked ? 'October 2026' : (player.combineEvent?.date || player.combineDate || m.date || player.date || 'Verified')}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* ROW 2: SPEED VERIFICATIONS */}
-          <div className="bg-white rounded-2xl p-6 md:p-8 border border-slate-200 shadow-xs">
-            <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider mb-6 flex items-center gap-2 border-b border-slate-100 pb-4">
-              <Zap className="text-[#1c7ed6]" size={17} /> Speed Verifications (Laser-Timed)
-            </h3>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <MetricCard label="40-Yd Dash" value={isLocked ? '4.78s' : val('sprint', 'fortyYd', 's')} highlight />
-              <MetricCard label="5-10-5 Shuttle" value={isLocked ? '4.42s' : val('shuttle', 'proShuttle', 's')} highlight />
-              <MetricCard label="L-Drill" value={isLocked ? '7.15s' : val('lDrill', 'ldrill', 's')} />
-              <MetricCard label="Max Speed" value={isLocked ? '17.4 mph' : val('mph', 'maxSpeed', ' mph')} />
-            </div>
-          </div>
-
-          {/* ROW 3: SKILLS & EXPLOSIVENESS */}
-          <div className="bg-white rounded-2xl p-6 md:p-8 border border-slate-200 shadow-xs">
-            <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider mb-6 flex items-center gap-2 border-b border-slate-100 pb-4">
-              <Target className="text-[#1c7ed6]" size={17} /> Skills, Measurables &amp; Explosiveness
-            </h3>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-4">
-              <MetricCard label="Catching %" value={isLocked ? '92%' : val('catching', 'catchingPct', '%')} />
-              <MetricCard label="Throwing %" value={isLocked ? '88%' : val('throwing', 'throwingPct', '%')} />
-              <MetricCard label="Flag Pull %" value={isLocked ? '95%' : val('flag', 'flagPull', '%')} />
-              <MetricCard label="Height" value={isLocked ? '5\'6"' : (player.height || val('height', 'ht', ''))} />
-              <MetricCard label="Weight" value={isLocked ? '130 lbs' : (player.weight && Number(player.weight) > 0 ? `${player.weight} lbs` : 'N/A')} />
-              <MetricCard label="Broad Jump" value={isLocked ? '94"' : val('broad', 'broadJump', '"')} />
-              <MetricCard label="Vertical" value={isLocked ? '26.5"' : val('vertical', 'vert', '"')} />
-            </div>
-          </div>
-
-          {/* ROW 4: MEDIA & IN-SEASON STATS + ACADEMIC & RECRUITING */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Media & Multi-Year In-Season Stats */}
-            <div className="lg:col-span-6 bg-white rounded-2xl p-6 md:p-8 border border-slate-200 shadow-xs flex flex-col justify-between">
-              <div>
-                <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider mb-6 flex items-center gap-2 border-b border-slate-100 pb-4">
-                  <PlayCircle className="text-[#1c7ed6]" size={17} /> Game Film &amp; Highlight Reels
-                </h3>
-
-                {/* Embedded Highlight Tape Player */}
-                <div className="mb-6">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                      Highlight Tape (Hudl / YouTube)
+          <div
+            style={isLocked ? { filter: 'blur(10px)', WebkitFilter: 'blur(10px)' } : {}}
+            className={`space-y-6 transition-all ${isLocked ? 'select-none pointer-events-none opacity-50' : ''}`}
+          >
+            {/* ================= TAB 1: OVERVIEW ================= */}
+            {activeTab === 'overview' && (
+              <>
+                {/* 6-Tile PG-Style Top Verified Metrics Strip */}
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
+                      <Zap size={14} className="text-[#1c7ed6]" /> Top Verified Clinic Metrics
                     </span>
-                    {highlightUrl && !isLocked && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('metrics')}
+                      className="text-[11px] font-bold text-[#1c7ed6] hover:underline"
+                    >
+                      View All &amp; Clinic History →
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                    <MetricTile label="40-Yd Dash" value={isLocked ? '5.42s' : val('sprint', 'fortyYd', 's')} badge={verifyBadge('sprint')} highlight />
+                    <MetricTile label="5-10-5 Shuttle" value={isLocked ? '4.81s' : val('shuttle', 'proShuttle', 's')} badge={verifyBadge('shuttle')} highlight />
+                    <MetricTile label="L-Drill" value={isLocked ? '7.72s' : val('lDrill', 'ldrill', 's')} badge={verifyBadge('lDrill')} />
+                    <MetricTile label="Catching %" value={isLocked ? '91%' : val('catching', 'catchingPct', '%')} />
+                    <MetricTile label="Flag Pull %" value={isLocked ? '85%' : val('flag', 'flagPull', '%')} />
+                    <MetricTile label="Max Speed" value={isLocked ? '16.8 mph' : val('mph', 'maxSpeed', ' mph')} badge={verifyBadge('mph')} />
+                  </div>
+                </div>
+
+                {/* 2-Column PG Overview Body */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  {/* Left 8 Cols: Scouting Report + Featured Film */}
+                  <div className="lg:col-span-8 space-y-6">
+                    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
+                      <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3 mb-4">
+                        <FileText size={15} className="text-[#1c7ed6]" /> Official DNA Scouting Report
+                      </h3>
+                      <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+                        {isLocked
+                          ? 'Elite lateral quickness in space with verified shuttle mechanics. High-academic prospect with natural hands catching away from her frame.'
+                          : (player.scoutNotes || player.notes || player.bio || 'No official evaluation notes recorded yet.')}
+                      </p>
+                    </div>
+
+                    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
+                      <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                        <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+                          <PlayCircle size={15} className="text-[#1c7ed6]" /> Featured Highlight Tape
+                        </h3>
+                        {reelEmbeds.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab('film')}
+                            className="text-[11px] font-bold text-[#d6336c] hover:underline"
+                          >
+                            +{reelEmbeds.length} IG Reel{reelEmbeds.length > 1 ? 's' : ''} →
+                          </button>
+                        )}
+                      </div>
+                      {embedUrl ? (
+                        <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-slate-950 border border-slate-200">
+                          <iframe
+                            src={embedUrl}
+                            title={`${player.name} Highlight Reel`}
+                            className="absolute inset-0 w-full h-full"
+                            frameBorder="0"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                            allowFullScreen
+                          />
+                        </div>
+                      ) : highlightUrl ? (
+                        <a
+                          href={highlightUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center justify-between p-4 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <PlayCircle size={20} className="text-[#1c7ed6] shrink-0" />
+                            <span className="text-xs font-bold text-slate-900 truncate">{highlightUrl}</span>
+                          </div>
+                          <ExternalLink size={15} className="text-[#1c7ed6] shrink-0" />
+                        </a>
+                      ) : (
+                        <p className="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-5 text-center">
+                          No highlight video uploaded yet.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Right 4 Cols: Awards, Clinic Info & Recruiting Links */}
+                  <div className="lg:col-span-4 space-y-6">
+                    <AwardsSection player={player} db={db} appId={appId} canEdit={false} />
+
+                    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+                      <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
+                        <Calendar size={14} className="text-[#1c7ed6]" /> Latest Verification
+                      </h3>
+                      <div className="space-y-2.5 text-xs">
+                        <div className="flex justify-between gap-2">
+                          <span className="text-slate-500 font-medium">Clinic</span>
+                          <span className="font-bold text-slate-900 text-right">
+                            {player.combineEvent?.location || player.combineLocation || m.location || 'Verified DNA Clinic'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <span className="text-slate-500 font-medium">Date</span>
+                          <span className="font-bold text-slate-900 font-metric">
+                            {player.combineEvent?.date || player.combineDate || m.date || 'Verified'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <span className="text-slate-500 font-medium">SAT / ACT</span>
+                          <span className="font-bold text-slate-900 font-metric">
+                            {player.satAct || player.sat || 'N/A'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {hasSocialLinks && (
+                      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5">
+                        <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-3 mb-3">
+                          Recruiting &amp; Social Links
+                        </h3>
+                        <SocialLinksRow player={player} twitterHandle={twitterHandle} />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* ================= TAB 2: METRICS & CLINICS ================= */}
+            {activeTab === 'metrics' && (
+              <div className="space-y-6">
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3 mb-5">
+                    <Zap size={15} className="text-[#1c7ed6]" /> Speed &amp; Agility Verifications
+                  </h3>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <MetricTile label="40-Yd Dash" value={val('sprint', 'fortyYd', 's')} badge={verifyBadge('sprint')} highlight />
+                    <MetricTile label="5-10-5 Shuttle" value={val('shuttle', 'proShuttle', 's')} badge={verifyBadge('shuttle')} highlight />
+                    <MetricTile label="L-Drill" value={val('lDrill', 'ldrill', 's')} badge={verifyBadge('lDrill')} />
+                    <MetricTile label="Max Speed" value={val('mph', 'maxSpeed', ' mph')} badge={verifyBadge('mph')} />
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3 mb-5">
+                    <Target size={15} className="text-[#1c7ed6]" /> Skills, Measurables &amp; Explosiveness
+                  </h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+                    <MetricTile label="Catching %" value={val('catching', 'catchingPct', '%')} />
+                    <MetricTile label="Throwing %" value={val('throwing', 'throwingPct', '%')} />
+                    <MetricTile label="Flag Pull %" value={val('flag', 'flagPull', '%')} />
+                    <MetricTile label="Height" value={player.height || val('height', 'ht', '')} />
+                    <MetricTile label="Weight" value={player.weight && Number(player.weight) > 0 ? `${player.weight} lbs` : 'N/A'} />
+                    <MetricTile label="Broad Jump" value={val('broad', 'broadJump', '"')} />
+                    <MetricTile label="Vertical" value={val('vertical', 'vert', '"')} />
+                  </div>
+                </div>
+
+                {/* PG-Style Event / Clinic History Table */}
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                  <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+                      <Calendar size={15} className="text-[#1c7ed6]" /> Verified Clinic History
+                    </h3>
+                    <span className="text-[11px] font-bold text-slate-400">
+                      {clinicHistory.length} {clinicHistory.length === 1 ? 'Event' : 'Events'}
+                    </span>
+                  </div>
+                  {clinicHistory.length === 0 ? (
+                    <p className="p-6 text-xs text-slate-500 text-center">No clinic history records yet.</p>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                          <tr>
+                            <th className="px-5 py-3">Date</th>
+                            <th className="px-5 py-3">Clinic Location</th>
+                            <th className="px-4 py-3 text-center">DNA Score</th>
+                            <th className="px-4 py-3 text-center">40-Yd</th>
+                            <th className="px-4 py-3 text-center">5-10-5</th>
+                            <th className="px-4 py-3 text-center">L-Drill</th>
+                            <th className="px-4 py-3 text-center">Catch / Flag</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {clinicHistory.map((ev, i) => (
+                            <tr key={i} className="hover:bg-slate-50/70">
+                              <td className="px-5 py-3.5 font-metric font-semibold text-slate-700 whitespace-nowrap">{ev.date || '—'}</td>
+                              <td className="px-5 py-3.5 font-bold text-slate-900">{ev.location || 'Verified DNA Clinic'}</td>
+                              <td className="px-4 py-3.5 text-center font-metric font-extrabold text-[#d6336c]">{ev.dnaScore || '—'}</td>
+                              <td className="px-4 py-3.5 text-center font-metric font-semibold text-slate-800">{ev.metrics?.sprint || '—'}</td>
+                              <td className="px-4 py-3.5 text-center font-metric font-semibold text-slate-800">{ev.metrics?.shuttle || '—'}</td>
+                              <td className="px-4 py-3.5 text-center font-metric font-semibold text-slate-800">{ev.metrics?.lDrill || '—'}</td>
+                              <td className="px-4 py-3.5 text-center font-metric font-semibold text-slate-600">
+                                {ev.metrics?.catching || '—'} / {ev.metrics?.flag || '—'}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* ================= TAB 3: FILM & REELS ================= */}
+            {activeTab === 'film' && (
+              <div className="space-y-6">
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+                      <PlayCircle size={15} className="text-[#1c7ed6]" /> Primary Highlight Tape (Hudl / YouTube)
+                    </h3>
+                    {highlightUrl && (
                       <a
                         href={highlightUrl.includes('<iframe') ? (embedUrl || '#') : highlightUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[11px] font-bold text-[#1c7ed6] hover:underline flex items-center gap-1"
+                        className="text-xs font-bold text-[#1c7ed6] hover:underline flex items-center gap-1"
                       >
-                        Open Original <ExternalLink size={11} />
+                        Open Original <ExternalLink size={12} />
                       </a>
                     )}
                   </div>
-
-                  {isLocked ? (
-                    <div className="aspect-video w-full rounded-xl bg-slate-100 flex flex-col items-center justify-center border border-slate-200">
-                      <PlayCircle size={36} className="text-slate-400 mb-2" />
-                      <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                        Verified Game Film Locked
-                      </span>
-                    </div>
-                  ) : embedUrl ? (
-                    <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-slate-950 border border-slate-200">
+                  {embedUrl ? (
+                    <div className="relative w-full max-w-4xl aspect-video rounded-xl overflow-hidden bg-slate-950 border border-slate-200">
                       <iframe
                         src={embedUrl}
                         title={`${player.name} Highlight Reel`}
@@ -1268,36 +1206,24 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                       href={highlightUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-center justify-between p-4 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors"
+                      className="flex items-center justify-between p-4 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200"
                     >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-lg bg-white border border-slate-200 text-[#1c7ed6] flex items-center justify-center shrink-0">
-                          <PlayCircle size={19} />
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="text-xs font-bold text-slate-900">Watch Verified Game Film</h4>
-                          <p className="text-[11px] text-slate-500 truncate mt-0.5">{highlightUrl}</p>
-                        </div>
-                      </div>
+                      <span className="text-xs font-bold text-slate-900 truncate">{highlightUrl}</span>
                       <ExternalLink size={15} className="text-[#1c7ed6] shrink-0" />
                     </a>
                   ) : (
-                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center">
-                      <p className="text-xs font-medium text-slate-500">
-                        No highlight link uploaded yet.
-                      </p>
-                    </div>
+                    <p className="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-6 text-center">
+                      No highlight tape uploaded yet.
+                    </p>
                   )}
                 </div>
-{/* Playable Instagram Reels Grid */}
-                {!isLocked && reelEmbeds.length > 0 && (
-                  <div className="mb-6 pt-5 border-t border-slate-100">
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                        <Video size={13} className="text-[#d6336c]" /> Instagram Highlight Reels ({reelEmbeds.length})
-                      </span>
-                    </div>
-                    <div className={`grid gap-4 ${reelEmbeds.length === 1 ? 'grid-cols-1 max-w-[340px]' : 'grid-cols-1 sm:grid-cols-2'}`}>
+
+                {reelEmbeds.length > 0 && (
+                  <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3 mb-4">
+                      <Video size={15} className="text-[#d6336c]" /> Instagram Highlight Reels ({reelEmbeds.length})
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                       {reelEmbeds.map((reel) => (
                         <InstagramReelCard key={reel.code} reel={reel} />
                       ))}
@@ -1305,173 +1231,92 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                   </div>
                 )}
               </div>
-            </div>
+            )}
 
-            {/* Academic, Social Media & Recruiting Profile */}
-            <div className="lg:col-span-6 bg-white rounded-2xl p-6 md:p-8 border border-slate-200 shadow-xs">
-              <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider mb-6 flex items-center gap-2 border-b border-slate-100 pb-4">
-                <BookOpen className="text-[#1c7ed6]" size={17} /> Academic &amp; Recruiting Information
-              </h3>
-
-              {/* GPA & SAT/ACT Row */}
-              <div className="grid grid-cols-2 gap-4 mb-6">
-                <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-                  <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                    Cumulative GPA
-                  </span>
-                  <span className="text-2xl font-bold text-slate-900 font-metric">
-                    {isLocked ? '3.92' : (player.gpa || 'N/A')}
-                  </span>
-                </div>
-                <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-                  <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                    SAT / ACT Score
-                  </span>
-                  <span className="text-2xl font-bold text-slate-900 font-metric">
-                    {isLocked ? '1340' : (player.satAct || player.sat || player.act || 'N/A')}
-                  </span>
-                </div>
-              </div>
-
-              {/* Multi-Link Recruiting & Social Channels */}
-              <div className="mb-6">
-                <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2.5">
-                  Recruiting &amp; Social Channels
-                </span>
-                {isLocked ? (
-                  <div className="flex flex-wrap gap-2">
-                    <span className="px-3.5 py-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-500 text-xs font-semibold">Hudl Profile</span>
-                    <span className="px-3.5 py-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-500 text-xs font-semibold">MaxPreps</span>
-                    <span className="px-3.5 py-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-500 text-xs font-semibold">@AthleteFlag27</span>
-                  </div>
-                ) : (twitterHandle || player.instagram || player.youtube || player.tiktok || player.hudlProfileUrl || player.maxPrepsUrl || player.ncsaUrl || player.instagramReelsUrl) ? (
-                  <div className="flex flex-wrap gap-2">
-                    {player.hudlProfileUrl && (
-                      <a href={ensureHttps(player.hudlProfileUrl)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold transition-colors">
-                        <PlayCircle size={14} className="text-orange-500" /> Hudl Profile <ExternalLink size={11} className="text-slate-400" />
-                      </a>
-                    )}
-                    {player.maxPrepsUrl && (
-                      <a href={ensureHttps(player.maxPrepsUrl)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold transition-colors">
-                        <Trophy size={14} className="text-[#1c7ed6]" /> MaxPreps <ExternalLink size={11} className="text-slate-400" />
-                      </a>
-                    )}
-                    {player.ncsaUrl && (
-                      <a href={ensureHttps(player.ncsaUrl)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold transition-colors">
-                        <GraduationCap size={14} className="text-emerald-600" /> NCSA Profile <ExternalLink size={11} className="text-slate-400" />
-                      </a>
-                    )}
-                    {player.instagramReelsUrl && (
-                      <a
-                        href={ensureHttps(player.instagramReelsUrl.split(/[\s,]+/).find(Boolean) || '')}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold transition-colors"
-                      >
-                        <Video size={14} className="text-[#d6336c]" /> IG Reels <ExternalLink size={11} className="text-slate-400" />
-                      </a>
-                    )}
-                    {twitterHandle && (
-                      <a href={formatSocialUrl('twitter', twitterHandle)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold transition-colors">
-                        <Share2 size={14} className="text-slate-700" /> X / Twitter <ExternalLink size={11} className="text-slate-400" />
-                      </a>
-                    )}
-                    {player.instagram && (
-                      <a href={formatSocialUrl('instagram', player.instagram)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold transition-colors">
-                        <Camera size={14} className="text-[#d6336c]" /> Instagram <ExternalLink size={11} className="text-slate-400" />
-                      </a>
-                    )}
-                    {player.youtube && (
-                      <a href={formatSocialUrl('youtube', player.youtube)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold transition-colors">
-                        <Video size={14} className="text-rose-600" /> YouTube <ExternalLink size={11} className="text-slate-400" />
-                      </a>
-                    )}
-                    {player.tiktok && (
-                      <a href={formatSocialUrl('tiktok', player.tiktok)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold transition-colors">
-                        <PlayCircle size={14} className="text-slate-700" /> TikTok <ExternalLink size={11} className="text-slate-400" />
-                      </a>
-                    )}
-                  </div>
-                ) : (
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500">
-                    No social or recruiting links added yet.
+            {/* ================= TAB 4: IN-SEASON STATS ================= */}
+            {activeTab === 'stats' && (
+              <div className="space-y-6">
+                <SeasonStatsSection player={player} db={db} app={app} appId={appId} canEdit={false} />
+                {(!player.seasonStats || Object.keys(player.seasonStats).length === 0) && (
+                  <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+                    <BarChart3 size={28} className="mx-auto text-slate-300 mb-2" />
+                    <p className="text-xs font-semibold text-slate-500">
+                      No verified in-season stats recorded yet.
+                    </p>
                   </div>
                 )}
               </div>
+            )}
 
-              {/* Compliance Contact Emails */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-3">
-                  <Shield size={17} className="text-emerald-600 shrink-0" />
-                  <div className="min-w-0">
-                    <span className="block text-[10px] font-bold text-emerald-600 uppercase tracking-wider">
-                      Guardian Compliance
-                    </span>
-                    <span className="text-xs font-semibold text-slate-800 truncate block mt-0.5">
-                      {isLocked ? 'parent.verified@email.com' : (player.guardianEmail || player.parentEmail || 'Protected via CRM Inbox')}
-                    </span>
+            {/* ================= TAB 5: RECRUITING & CONTACT ================= */}
+            {activeTab === 'recruiting' && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
+                    <BookOpen size={15} className="text-[#1c7ed6]" /> Academics &amp; Compliance Contact
+                  </h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+                      <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Cumulative GPA</span>
+                      <span className="text-2xl font-bold text-slate-900 font-metric">{player.gpa || 'N/A'}</span>
+                    </div>
+                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+                      <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">SAT / ACT</span>
+                      <span className="text-2xl font-bold text-slate-900 font-metric">{player.satAct || player.sat || 'N/A'}</span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-3">
+                      <Shield size={17} className="text-emerald-600 shrink-0" />
+                      <div className="min-w-0">
+                        <span className="block text-[10px] font-bold text-emerald-600 uppercase tracking-wider">Guardian Compliance</span>
+                        <span className="text-xs font-semibold text-slate-800 truncate block mt-0.5">
+                          {player.guardianEmail || player.parentEmail || 'Protected via CRM Inbox'}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-3">
+                      <Mail size={17} className="text-[#1c7ed6] shrink-0" />
+                      <div className="min-w-0">
+                        <span className="block text-[10px] font-bold text-[#1c7ed6] uppercase tracking-wider">Athlete Locker Room</span>
+                        <span className="text-xs font-semibold text-slate-800 truncate block mt-0.5">
+                          {player.athleteEmail || player.email || 'Protected via CRM Inbox'}
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </div>
-                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-3">
-                  <Mail size={17} className="text-[#1c7ed6] shrink-0" />
-                  <div className="min-w-0">
-                    <span className="block text-[10px] font-bold text-[#1c7ed6] uppercase tracking-wider">
-                      Athlete Locker Room
-                    </span>
-                    <span className="text-xs font-semibold text-slate-800 truncate block mt-0.5">
-                      {isLocked ? 'athlete.verified@email.com' : (player.athleteEmail || player.email || 'Protected via CRM Inbox')}
-                    </span>
+
+                <div className="lg:col-span-6 space-y-6">
+                  <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3 mb-4">
+                      <Users size={15} className="text-[#1c7ed6]" /> Recruiting &amp; Social Channels
+                    </h3>
+                    {hasSocialLinks ? (
+                      <SocialLinksRow player={player} twitterHandle={twitterHandle} />
+                    ) : (
+                      <p className="text-xs text-slate-500">No social or recruiting links added yet.</p>
+                    )}
                   </div>
+                  <AwardsSection player={player} db={db} appId={appId} canEdit={false} />
                 </div>
               </div>
-
-              {/* Official Scout Notes */}
-              <div>
-                <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                  <FileText size={12} /> Official DNA Evaluation &amp; Scout Notes
-                </span>
-                <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-4 text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">
-                  {isLocked
-                    ? 'Elite lateral quickness in space with verified sub-4.5 shuttle mechanics. High-academic prospect with strong field vision and natural hands catching away from her frame.'
-                    : (player.scoutNotes || player.notes || player.bio || 'No official evaluation notes recorded yet.')}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* ROW 5: AWARDS & HONORS (Display Only) */}
-          <AwardsSection
-            player={player}
-            db={db}
-            appId={appId}
-            canEdit={false}
-          />
-
-          {/* ROW 6: MULTI-YEAR & CAREER IN-SEASON STATS (Display Only) */}
-          <SeasonStatsSection
-            player={player}
-            db={db}
-            app={app}
-            appId={appId}
-            canEdit={false}
-          />
+            )}
           </div>
         </div>
       </div>
 
-      {/* 3. SELF-SERVICE CUSTOMIZATION MODAL (LIGHT THEME) */}
+      {/* 3. SELF-SERVICE CUSTOMIZATION MODAL (SECTIONS 1–4) */}
       {isEditModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 overflow-y-auto animate-in fade-in">
           <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden my-8">
-            {/* Modal Header */}
             <div className="bg-slate-950 text-white p-6 flex justify-between items-center border-b border-slate-800">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400 flex items-center gap-1.5">
                   <Shield size={12} /> Verified Clinic Metrics Remain Protected
                 </span>
-                <h3 className="text-xl font-extrabold tracking-tight mt-1">
-                  Customize Athlete Profile
-                </h3>
+                <h3 className="text-xl font-extrabold tracking-tight mt-1">Customize Athlete Profile</h3>
               </div>
               <button
                 onClick={() => setIsEditModalOpen(false)}
@@ -1482,92 +1327,15 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
             </div>
 
             <form onSubmit={handleSaveCustomProfile} className="p-6 sm:p-8 max-h-[80vh] overflow-y-auto space-y-6">
-              {/* Quick Auto-Fill */}
-              <div className="bg-blue-50/70 border border-blue-200 rounded-xl p-4 space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#1c7ed6] flex items-center gap-1.5">
-                    <Sparkles size={13} /> Quick Auto-Fill
-                  </span>
-                  <div className="inline-flex bg-white p-0.5 rounded-lg border border-slate-200">
-                    <button
-                      type="button"
-                      onClick={() => { setImportMode('url'); setImportStatus(null); }}
-                      className={`px-2.5 py-1 rounded-md text-[10px] font-bold transition-colors ${
-                        importMode === 'url' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-900'
-                      }`}
-                    >
-                      Paste Link
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setImportMode('text'); setImportStatus(null); }}
-                      className={`px-2.5 py-1 rounded-md text-[10px] font-bold transition-colors ${
-                        importMode === 'text' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-900'
-                      }`}
-                    >
-                      Paste Profile Text (Ctrl+A)
-                    </button>
-                  </div>
-                </div>
-
-                {importMode === 'url' ? (
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <input
-                      type="url"
-                      placeholder="Paste public Hudl profile, highlight video, or social URL..."
-                      value={importUrl}
-                      onChange={(e) => setImportUrl(e.target.value)}
-                      className="flex-1 bg-white border border-slate-200 text-slate-900 placeholder-slate-400 rounded-lg px-3.5 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleImportFromLink(false)}
-                      disabled={importingProfile || !importUrl.trim()}
-                      className="bg-slate-900 hover:bg-[#1c7ed6] disabled:bg-slate-200 disabled:text-slate-400 text-white text-[11px] font-bold uppercase tracking-wider px-4 py-2 rounded-lg flex items-center justify-center gap-1.5 transition-colors shrink-0"
-                    >
-                      {importingProfile ? <><Loader2 size={13} className="animate-spin" /> Importing...</> : 'Auto-Fill Link'}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    <textarea
-                      rows={3}
-                      placeholder="Open your Hudl or MaxPreps profile, press Ctrl+A then Ctrl+C, and paste here (Ctrl+V)..."
-                      value={pastedText}
-                      onChange={(e) => setPastedText(e.target.value)}
-                      className="w-full bg-white border border-slate-200 text-slate-900 placeholder-slate-400 rounded-lg px-3.5 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
-                    />
-                    <div className="flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => handleParsePastedText(false)}
-                        disabled={!pastedText.trim()}
-                        className="bg-slate-900 hover:bg-[#1c7ed6] disabled:bg-slate-200 disabled:text-slate-400 text-white text-[11px] font-bold uppercase tracking-wider px-4 py-2 rounded-lg flex items-center justify-center gap-1.5 transition-colors"
-                      >
-                        <Sparkles size={13} /> Parse &amp; Auto-Fill
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {importStatus && (
-                  <p className={`text-[11px] font-semibold ${importStatus.type === 'success' ? 'text-emerald-600' : 'text-amber-600'}`}>
-                    {importStatus.text}
-                  </p>
-                )}
-              </div>
-
-              {/* Photo Upload & URL */}
+              {/* Photo Upload */}
               <div className="flex flex-col sm:flex-row items-center gap-5 bg-slate-50 p-4 rounded-xl border border-slate-200">
                 <img
                   src={editForm.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${editForm.name}`}
                   alt="Preview"
-                  className="w-20 h-20 rounded-full object-cover border-2 border-white shadow-xs bg-white shrink-0"
+                  className="w-20 h-20 rounded-2xl object-cover border-2 border-white shadow-xs bg-white shrink-0"
                 />
                 <div className="flex-1 w-full space-y-2">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
-                    Profile Picture
-                  </label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Profile Picture</label>
                   <div className="flex flex-wrap items-center gap-2">
                     <label className="cursor-pointer bg-slate-900 hover:bg-[#1c7ed6] text-white text-[11px] font-bold uppercase tracking-wider px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition-colors">
                       <Upload size={13} /> Upload Photo
@@ -1585,7 +1353,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                 </div>
               </div>
 
-              {/* 1. Basic Identity */}
+              {/* 1. Identity & Position */}
               <div>
                 <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 mb-3 border-b border-slate-200 pb-2">
                   1. Athlete Identity &amp; Position
@@ -1620,7 +1388,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                       <input type="number" placeholder="2027" value={editForm.gradYear} onChange={(e) => setEditForm({ ...editForm, gradYear: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium font-metric focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
                     </div>
                     <div>
-                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">State (2-Letter)</label>
+                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">State</label>
                       <input type="text" maxLength="2" placeholder="NJ" value={editForm.state} onChange={(e) => setEditForm({ ...editForm, state: e.target.value.toUpperCase() })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium uppercase focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
                     </div>
                   </div>
@@ -1637,7 +1405,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                 </div>
               </div>
 
-              {/* 2. Academics, Social & Highlight Film */}
+              {/* 2. Academics, Recruiting Links & Highlight Film */}
               <div>
                 <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 mb-3 border-b border-slate-200 pb-2">
                   2. Academics, Recruiting Links &amp; Highlight Film
@@ -1652,81 +1420,60 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                     <input type="text" placeholder="e.g. 1280" value={editForm.satAct} onChange={(e) => setEditForm({ ...editForm, satAct: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium font-metric focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
                   </div>
                   <div>
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Twitter / X Handle or URL</label>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Twitter / X</label>
                     <input type="text" placeholder="@handle" value={editForm.twitter} onChange={(e) => setEditForm({ ...editForm, twitter: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
                   </div>
                   <div>
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Instagram Handle or URL</label>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Instagram</label>
                     <input type="text" placeholder="@handle" value={editForm.instagram} onChange={(e) => setEditForm({ ...editForm, instagram: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
                   </div>
                   <div>
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">YouTube Channel or Handle</label>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">YouTube</label>
                     <input type="text" placeholder="https://youtube.com/@..." value={editForm.youtube} onChange={(e) => setEditForm({ ...editForm, youtube: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
                   </div>
                   <div>
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">TikTok Handle or URL</label>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">TikTok</label>
                     <input type="text" placeholder="@handle" value={editForm.tiktok} onChange={(e) => setEditForm({ ...editForm, tiktok: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
                   </div>
                 </div>
 
-                <div>
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Highlight Tape URL or Embed Code (Hudl / YouTube)</label>
-                  <input type="text" placeholder="https://www.hudl.com/video/... or https://youtu.be/..." value={editForm.hudlLink} onChange={(e) => setEditForm({ ...editForm, hudlLink: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
-                  <p className="text-[11px] text-slate-500 mt-1">Set Hudl highlight privacy to Public so it plays directly on your profile.</p>
-                </div>
-
-                {/* Multi-Link Recruiting Hub */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4 pt-4 border-t border-slate-200">
+                <div className="space-y-4">
                   <div>
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Full Hudl Profile URL</label>
-                    <input type="url" placeholder="https://www.hudl.com/profile/..." value={editForm.hudlProfileUrl || ''} onChange={(e) => setEditForm({ ...editForm, hudlProfileUrl: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Highlight Tape URL (Hudl / YouTube)</label>
+                    <input type="text" placeholder="https://www.hudl.com/video/... or https://youtu.be/..." value={editForm.hudlLink} onChange={(e) => setEditForm({ ...editForm, hudlLink: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Full Hudl Profile URL</label>
+                      <input type="url" placeholder="https://www.hudl.com/profile/..." value={editForm.hudlProfileUrl || ''} onChange={(e) => setEditForm({ ...editForm, hudlProfileUrl: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">MaxPreps Profile URL</label>
+                      <input type="url" placeholder="https://www.maxpreps.com/..." value={editForm.maxPrepsUrl || ''} onChange={(e) => setEditForm({ ...editForm, maxPrepsUrl: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">NCSA Recruiting URL</label>
+                      <input type="url" placeholder="https://www.ncsasports.org/..." value={editForm.ncsaUrl || ''} onChange={(e) => setEditForm({ ...editForm, ncsaUrl: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
+                    </div>
                   </div>
                   <div>
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">MaxPreps Profile URL</label>
-                    <input type="url" placeholder="https://www.maxpreps.com/..." value={editForm.maxPrepsUrl || ''} onChange={(e) => setEditForm({ ...editForm, maxPrepsUrl: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
-                  </div>
-                  <div>
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">NCSA Recruiting URL</label>
-                    <input type="url" placeholder="https://www.ncsasports.org/..." value={editForm.ncsaUrl || ''} onChange={(e) => setEditForm({ ...editForm, ncsaUrl: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
-                      Instagram Reels Highlight URLs (1–3 Public Reel Links)
-                    </label>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Instagram Reels URLs (1–3 Public Links)</label>
                     <textarea
                       rows={2}
-                      placeholder="Paste 1 to 3 public Instagram Reel links (separated by commas or new lines), e.g. https://www.instagram.com/reel/..."
+                      placeholder="Paste 1 to 3 public Instagram Reel links..."
                       value={editForm.instagramReelsUrl || ''}
                       onChange={(e) => setEditForm({ ...editForm, instagramReelsUrl: e.target.value })}
                       className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]"
                     />
-                    <p className="text-[11px] text-slate-500 mt-1">
-                      Public Instagram Reels embed and play directly on your profile below your highlight tape.
-                    </p>
                   </div>
                 </div>
               </div>
-{/* 3. Awards & Accolades */}
-           <AwardsSection
-             player={player}
-             db={db}
-             appId={appId}
-             canEdit={true}
-             embeddedInModal={true}
-           />
 
-           {/* 4. In-Season & Career Stats */}
-           <SeasonStatsSection
-             player={player}
-             db={db}
-             app={app}
-             appId={appId}
-             canEdit={true}
-             embeddedInModal={true}
-           />
+              {/* 3. Awards & Accolades */}
+              <AwardsSection player={player} db={db} appId={appId} canEdit={true} embeddedInModal={true} />
 
-           {/* Save & Delete Footer */}
-              
+              {/* 4. In-Season & Career Stats */}
+              <SeasonStatsSection player={player} db={db} app={app} appId={appId} canEdit={true} embeddedInModal={true} />
 
               {/* Save & Delete Footer */}
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-200">
@@ -1738,7 +1485,6 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                 >
                   {deletingProfile ? <Loader2 size={15} className="animate-spin" /> : <><Trash2 size={14} /> Permanently Delete</>}
                 </button>
-
                 <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
                   <button
                     type="button"
@@ -1765,38 +1511,75 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
   );
 };
 
-// Light-Theme Metric Card
-function MetricCard({ label, value, highlight = false }) {
+function MetricTile({ label, value, badge = null, highlight = false }) {
   return (
     <div
-      className={`rounded-xl p-4 border text-center ${
-        highlight
-          ? 'bg-blue-50/60 border-blue-200'
-          : 'bg-slate-50 border-slate-200/80'
+      className={`rounded-xl p-3.5 border text-center ${
+        highlight ? 'bg-blue-50/50 border-blue-200/80' : 'bg-slate-50 border-slate-200/80'
       }`}
     >
-      <span className="block text-[10px] font-bold uppercase tracking-wider mb-1.5 text-slate-400">
-        {label}
-      </span>
-      <span
-        className={`text-xl md:text-2xl font-bold font-metric ${
-          highlight ? 'text-[#1c7ed6]' : 'text-slate-900'
-        }`}
-      >
+      <div className="flex items-center justify-center gap-1 mb-1">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</span>
+        {badge && (
+          <span className="text-[8px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-500">
+            {badge}
+          </span>
+        )}
+      </div>
+      <span className={`text-lg sm:text-xl font-extrabold font-metric ${highlight ? 'text-[#1c7ed6]' : 'text-slate-900'}`}>
         {value}
       </span>
     </div>
   );
 }
-// Official Instagram Reel Embed (uses Instagram's embed.js with clickable fallback)
+
+function SocialLinksRow({ player, twitterHandle }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {player.hudlProfileUrl && (
+        <a href={ensureHttps(player.hudlProfileUrl)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
+          <PlayCircle size={13} className="text-orange-500" /> Hudl <ExternalLink size={10} className="text-slate-400" />
+        </a>
+      )}
+      {player.maxPrepsUrl && (
+        <a href={ensureHttps(player.maxPrepsUrl)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
+          <Trophy size={13} className="text-[#1c7ed6]" /> MaxPreps <ExternalLink size={10} className="text-slate-400" />
+        </a>
+      )}
+      {player.ncsaUrl && (
+        <a href={ensureHttps(player.ncsaUrl)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
+          <GraduationCap size={13} className="text-emerald-600" /> NCSA <ExternalLink size={10} className="text-slate-400" />
+        </a>
+      )}
+      {twitterHandle && (
+        <a href={formatSocialUrl('twitter', twitterHandle)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
+          <Share2 size={13} className="text-slate-700" /> X / Twitter <ExternalLink size={10} className="text-slate-400" />
+        </a>
+      )}
+      {player.instagram && (
+        <a href={formatSocialUrl('instagram', player.instagram)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
+          <Camera size={13} className="text-[#d6336c]" /> Instagram <ExternalLink size={10} className="text-slate-400" />
+        </a>
+      )}
+      {player.youtube && (
+        <a href={formatSocialUrl('youtube', player.youtube)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
+          <Video size={13} className="text-rose-600" /> YouTube <ExternalLink size={10} className="text-slate-400" />
+        </a>
+      )}
+      {player.tiktok && (
+        <a href={formatSocialUrl('tiktok', player.tiktok)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
+          <PlayCircle size={13} className="text-slate-700" /> TikTok <ExternalLink size={10} className="text-slate-400" />
+        </a>
+      )}
+    </div>
+  );
+}
+
 function InstagramReelCard({ reel }) {
   useEffect(() => {
     const processEmbeds = () => {
-      if (window.instgrm?.Embeds) {
-        window.instgrm.Embeds.process();
-      }
+      if (window.instgrm?.Embeds) window.instgrm.Embeds.process();
     };
-
     if (!document.getElementById('instagram-embed-script')) {
       const script = document.createElement('script');
       script.id = 'instagram-embed-script';
@@ -1816,33 +1599,14 @@ function InstagramReelCard({ reel }) {
           className="instagram-media"
           data-instgrm-permalink={`${reel.originalUrl}?utm_source=ig_embed&utm_campaign=loading`}
           data-instgrm-version="14"
-          style={{
-            background: '#FFF',
-            border: 0,
-            borderRadius: '10px',
-            margin: '0 auto',
-            maxWidth: '326px',
-            minWidth: '260px',
-            width: '100%',
-          }}
+          style={{ background: '#FFF', border: 0, borderRadius: '10px', margin: '0 auto', maxWidth: '326px', minWidth: '260px', width: '100%' }}
         >
-          <a
-            href={reel.originalUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="flex flex-col items-center justify-center py-12 px-4 text-center text-xs font-bold text-slate-600 hover:text-[#d6336c]"
-          >
-            <Video size={28} className="text-[#d6336c] mb-2" />
-            View Highlight Reel on Instagram
+          <a href={reel.originalUrl} target="_blank" rel="noreferrer" className="flex flex-col items-center justify-center py-12 px-4 text-center text-xs font-bold text-slate-600 hover:text-[#d6336c]">
+            <Video size={28} className="text-[#d6336c] mb-2" /> View Highlight Reel on Instagram
           </a>
         </blockquote>
       </div>
-      <a
-        href={reel.originalUrl}
-        target="_blank"
-        rel="noreferrer"
-        className="flex items-center justify-center gap-1.5 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:text-[#d6336c] bg-slate-50 border-t border-slate-200 transition-colors"
-      >
+      <a href={reel.originalUrl} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1.5 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:text-[#d6336c] bg-slate-50 border-t border-slate-200 transition-colors">
         Watch on Instagram <ExternalLink size={10} />
       </a>
     </div>
