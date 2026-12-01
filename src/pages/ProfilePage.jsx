@@ -13,7 +13,11 @@ import {
 import { AwardsSection } from '../components/AwardsSection';
 import { SeasonStatsSection } from '../components/SeasonStatsSection';
 import { useApp } from '../context/AppContext';
-import { getGradeFromGradYear, getTierLabel, isMiddleSchool } from '../utils/dnaScore';
+import { calculateDNAScore, getGradeFromGradYear, getTierLabel, isMiddleSchool } from '../utils/dnaScore';
+
+const EXCLUDED_LDRILL_DATES = new Set(['2026-10-17', '10/17/2026', '10/17/26']);
+const isExcludedLDrillDate = (dateVal) =>
+  Boolean(dateVal && EXCLUDED_LDRILL_DATES.has(String(dateVal).trim()));
 
 const ensureHttps = (url = '') => {
   const clean = url.trim();
@@ -216,6 +220,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
   const [savingProfile, setSavingProfile] = useState(false);
   const [deletingProfile, setDeletingProfile] = useState(false);
   const [editForm, setEditForm] = useState({});
+  const [newOffer, setNewOffer] = useState({ school: '', division: 'NAIA', type: 'Offer', date: '' });
 
   // Quick Auto-Fill State
   const [showImportBar, setShowImportBar] = useState(false);
@@ -332,6 +337,9 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
   const athleteGrade = player.grade ? Number(player.grade) : getGradeFromGradYear(player.gradYear);
   const isMS = athleteGrade <= 8;
   const tierLabel = player.dnaTier || getTierLabel(player.dnaScore, athleteGrade);
+  const committedOffer = Array.isArray(player.offers)
+    ? player.offers.find((o) => String(o?.type || '').toLowerCase() === 'committed')
+    : null;
 
   const buildEditFormState = (overrides = {}) => ({
     name: player.name || '',
@@ -354,6 +362,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
     maxPrepsUrl: player.maxPrepsUrl || '',
     ncsaUrl: player.ncsaUrl || '',
     instagramReelsUrl: player.instagramReelsUrl || '',
+    offers: Array.isArray(player.offers) ? player.offers : [],
     ...overrides,
   });
 
@@ -478,8 +487,23 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
         maxPrepsUrl: (editForm.maxPrepsUrl || '').trim(),
         ncsaUrl: (editForm.ncsaUrl || '').trim(),
         instagramReelsUrl: (editForm.instagramReelsUrl || '').trim(),
+        offers: Array.isArray(editForm.offers) ? editForm.offers : [],
         updatedAt: Date.now(),
       };
+
+      // Recalculate DNA Score v2.1 so position or gradYear edits stay 100% synced
+      const recalc = calculateDNAScore({
+        player: {
+          ...player,
+          ...updatedFields,
+        },
+      });
+      if (recalc.score > 0) {
+        updatedFields.dnaScore = recalc.score;
+        updatedFields.dnaTier = getTierLabel(recalc.score, recalc.grade);
+        updatedFields.divisionScale = recalc.isMS ? `MS Grade ${recalc.grade}` : 'HS';
+      }
+
       await updateDoc(docRef, updatedFields);
       setPlayer((prev) => ({ ...prev, ...updatedFields }));
       setIsEditModalOpen(false);
@@ -545,6 +569,21 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
   const clinicHistory = Array.isArray(player.combineHistory)
     ? [...player.combineHistory].reverse()
     : [];
+
+  // Pull best valid L-Drill excluding the 10/17/26 clinic
+  const displayLDrill = (() => {
+    const validTimes = clinicHistory
+      .filter((ev) => !isExcludedLDrillDate(ev.date))
+      .map((ev) => Number(String(ev.metrics?.lDrill ?? ev.metrics?.ldrill ?? '').replace(/[^0-9.]/g, '')))
+      .filter((n) => Number.isFinite(n) && n > 0);
+
+    if (validTimes.length > 0) return `${Math.min(...validTimes).toFixed(2)}s`;
+
+    const latestDate = player.combineEvent?.date || player.combineDate || m.date || '';
+    if (isExcludedLDrillDate(latestDate)) return 'N/A';
+
+    return val('lDrill', 'ldrill', 's');
+  })();
 
   const hasSocialLinks = Boolean(
     twitterHandle || player.instagram || player.youtube || player.tiktok ||
@@ -728,6 +767,11 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                   {isMS && (
                     <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1c7ed6] bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">
                       Middle School • Grade {athleteGrade}
+                    </span>
+                  )}
+                  {committedOffer?.school && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-white bg-emerald-600 border border-emerald-700 px-2.5 py-0.5 rounded-md shadow-2xs">
+                      <GraduationCap size={11} /> Committed to {committedOffer.school}
                     </span>
                   )}
                 </div>
@@ -981,7 +1025,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                     <MetricTile label="40-Yd Dash" value={isLocked ? '5.42s' : val('sprint', 'fortyYd', 's')} badge={verifyBadge('sprint')} highlight />
                     <MetricTile label="5-10-5 Shuttle" value={isLocked ? '4.81s' : val('shuttle', 'proShuttle', 's')} badge={verifyBadge('shuttle')} highlight />
-                    <MetricTile label="L-Drill" value={isLocked ? '7.72s' : val('lDrill', 'ldrill', 's')} badge={verifyBadge('lDrill')} />
+                    <MetricTile label="L-Drill" value={isLocked ? '7.72s' : displayLDrill} badge={displayLDrill === 'N/A' ? null : verifyBadge('lDrill')} />
                     <MetricTile label="Catching %" value={isLocked ? '91%' : val('catching', 'catchingPct', '%')} />
                     <MetricTile label="Flag Pull %" value={isLocked ? '85%' : val('flag', 'flagPull', '%')} />
                     <MetricTile label="Max Speed" value={isLocked ? '16.8 mph' : val('mph', 'maxSpeed', ' mph')} badge={verifyBadge('mph')} />
@@ -1050,8 +1094,9 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                     </div>
                   </div>
 
-                  {/* Right 4 Cols: Awards, Clinic Info & Recruiting Links */}
+                  {/* Right 4 Cols: Offers, Awards, Clinic Info & Recruiting Links */}
                   <div className="lg:col-span-4 space-y-6">
+                    <OffersSection offers={player.offers} />
                     <AwardsSection player={player} db={db} appId={appId} canEdit={false} />
 
                     <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
@@ -1103,7 +1148,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <MetricTile label="40-Yd Dash" value={val('sprint', 'fortyYd', 's')} badge={verifyBadge('sprint')} highlight />
                     <MetricTile label="5-10-5 Shuttle" value={val('shuttle', 'proShuttle', 's')} badge={verifyBadge('shuttle')} highlight />
-                    <MetricTile label="L-Drill" value={val('lDrill', 'ldrill', 's')} badge={verifyBadge('lDrill')} />
+                    <MetricTile label="L-Drill" value={displayLDrill} badge={displayLDrill === 'N/A' ? null : verifyBadge('lDrill')} />
                     <MetricTile label="Max Speed" value={val('mph', 'maxSpeed', ' mph')} badge={verifyBadge('mph')} />
                   </div>
                 </div>
@@ -1150,19 +1195,33 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
-                          {clinicHistory.map((ev, i) => (
+                          {clinicHistory.map((ev, i) => {
+                            const evScore = calculateDNAScore({
+                              player: {
+                                primaryPos: player.primaryPos || player.pos,
+                                gradYear: player.gradYear,
+                                speedVerifications: ev.speedVerifications || player.speedVerifications,
+                                combineDate: ev.date,
+                                metrics: ev.metrics || {},
+                              },
+                            }).score;
+
+                            return (
                             <tr key={i} className="hover:bg-slate-50/70">
                               <td className="px-5 py-3.5 font-metric font-semibold text-slate-700 whitespace-nowrap">{ev.date || '—'}</td>
                               <td className="px-5 py-3.5 font-bold text-slate-900">{ev.location || 'Verified DNA Clinic'}</td>
-                              <td className="px-4 py-3.5 text-center font-metric font-extrabold text-[#d6336c]">{ev.dnaScore || '—'}</td>
+                              <td className="px-4 py-3.5 text-center font-metric font-extrabold text-[#d6336c]">{evScore > 0 ? evScore : '—'}</td>
                               <td className="px-4 py-3.5 text-center font-metric font-semibold text-slate-800">{ev.metrics?.sprint || '—'}</td>
                               <td className="px-4 py-3.5 text-center font-metric font-semibold text-slate-800">{ev.metrics?.shuttle || '—'}</td>
-                              <td className="px-4 py-3.5 text-center font-metric font-semibold text-slate-800">{ev.metrics?.lDrill || '—'}</td>
+                              <td className="px-4 py-3.5 text-center font-metric font-semibold text-slate-800">
+                                {isExcludedLDrillDate(ev.date) ? 'N/A' : (ev.metrics?.lDrill || '—')}
+                              </td>
                               <td className="px-4 py-3.5 text-center font-metric font-semibold text-slate-600">
                                 {ev.metrics?.catching || '—'} / {ev.metrics?.flag || '—'}
                               </td>
                             </tr>
-                          ))}
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>
@@ -1299,6 +1358,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                       <p className="text-xs text-slate-500">No social or recruiting links added yet.</p>
                     )}
                   </div>
+                  <OffersSection offers={player.offers} />
                   <AwardsSection player={player} db={db} appId={appId} canEdit={false} />
                 </div>
               </div>
@@ -1475,6 +1535,92 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
               {/* 4. In-Season & Career Stats */}
               <SeasonStatsSection player={player} db={db} app={app} appId={appId} canEdit={true} embeddedInModal={true} />
 
+              {/* 5. College Offers */}
+              <div>
+                <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 mb-3 border-b border-slate-200 pb-2">
+                  5. College Offers (Hidden on Profile if Empty)
+                </h4>
+
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 mb-3">
+                  <input
+                    type="text"
+                    placeholder="School Name (e.g. Keiser University)"
+                    value={newOffer.school}
+                    onChange={(e) => setNewOffer({ ...newOffer, school: e.target.value })}
+                    className="sm:col-span-5 bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]"
+                  />
+                  <select
+                    value={newOffer.division}
+                    onChange={(e) => setNewOffer({ ...newOffer, division: e.target.value })}
+                    className="sm:col-span-2 bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-2.5 py-2 text-xs font-semibold focus:outline-none focus:bg-white focus:border-[#1c7ed6]"
+                  >
+                    {['NCAA DI', 'NCAA DII', 'NCAA DIII', 'NAIA', 'NJCAA', '3C2A', 'USCAA', 'Club'].map((d) => (
+                      <option key={d} value={d}>{d}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={newOffer.type}
+                    onChange={(e) => setNewOffer({ ...newOffer, type: e.target.value })}
+                    className="sm:col-span-3 bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-2.5 py-2 text-xs font-semibold focus:outline-none focus:bg-white focus:border-[#1c7ed6]"
+                  >
+                    <option value="Offer">Offer</option>
+                    <option value="Scholarship Offer">Scholarship Offer</option>
+                    <option value="Preferred Walk-On">Preferred Walk-On</option>
+                    <option value="Committed">Committed</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!newOffer.school.trim()) return;
+                      const entry = {
+                        id: Date.now().toString(),
+                        school: newOffer.school.trim(),
+                        division: newOffer.division,
+                        type: newOffer.type,
+                        date: newOffer.date.trim() || new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+                      };
+                      setEditForm((prev) => ({ ...prev, offers: [...(prev.offers || []), entry] }));
+                      setNewOffer({ school: '', division: 'NAIA', type: 'Offer', date: '' });
+                    }}
+                    className="sm:col-span-2 bg-slate-900 hover:bg-[#1c7ed6] text-white text-xs font-bold uppercase tracking-wider rounded-lg py-2 transition-colors"
+                  >
+                    + Add
+                  </button>
+                </div>
+
+                {Array.isArray(editForm.offers) && editForm.offers.length > 0 && (
+                  <div className="space-y-2">
+                    {editForm.offers.map((offer, idx) => (
+                      <div
+                        key={offer.id || idx}
+                        className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <span className="font-bold text-slate-900">{offer.school}</span>
+                          <span className="text-slate-400 mx-1.5">•</span>
+                          <span className="font-semibold text-[#1c7ed6]">{offer.division}</span>
+                          <span className="text-slate-400 mx-1.5">•</span>
+                          <span className="font-semibold text-emerald-700">{offer.type || 'Offer'}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditForm((prev) => ({
+                              ...prev,
+                              offers: (prev.offers || []).filter((_, i) => i !== idx),
+                            }))
+                          }
+                          className="text-slate-400 hover:text-rose-600 p-1"
+                          title="Remove Offer"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {/* Save & Delete Footer */}
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-200">
                 <button
@@ -1532,7 +1678,56 @@ function MetricTile({ label, value, badge = null, highlight = false }) {
     </div>
   );
 }
+function OffersSection({ offers }) {
+  if (!Array.isArray(offers) || offers.length === 0) return null;
 
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5">
+      <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-3.5">
+        <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+          <GraduationCap size={15} className="text-emerald-600" /> College Offers
+        </h3>
+        <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-metric">
+          {offers.length} {offers.length === 1 ? 'Offer' : 'Offers'}
+        </span>
+      </div>
+
+      <div className="space-y-2.5">
+        {offers.map((offer, idx) => {
+          const isCommitted = String(offer.type || '').toLowerCase() === 'committed';
+          return (
+            <div
+              key={offer.id || idx}
+              className={`p-3 rounded-xl border flex items-center justify-between gap-3 ${
+                isCommitted
+                  ? 'bg-emerald-50/70 border-emerald-200'
+                  : 'bg-slate-50 border-slate-200/80'
+              }`}
+            >
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold text-slate-900 truncate">{offer.school}</p>
+                <div className="flex items-center gap-1.5 mt-0.5 text-[10px] font-bold text-slate-500">
+                  {offer.division && <span className="text-[#1c7ed6]">{offer.division}</span>}
+                  {offer.division && offer.date && <span>•</span>}
+                  {offer.date && <span className="font-metric">{offer.date}</span>}
+                </div>
+              </div>
+              <span
+                className={`text-[9px] font-extrabold uppercase tracking-wider px-2 py-1 rounded-md shrink-0 ${
+                  isCommitted
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-white border border-slate-200 text-slate-700'
+                }`}
+              >
+                {offer.type || 'Offer'}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 function SocialLinksRow({ player, twitterHandle }) {
   return (
     <div className="flex flex-wrap gap-2">
