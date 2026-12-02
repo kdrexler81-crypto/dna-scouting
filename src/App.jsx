@@ -22,9 +22,10 @@ import { ReportIssueButton } from './components/ReportIssueButton';
 
 // --- GLOBAL STATE ---
 import { useApp } from './context/AppContext';
+import { useColleges } from './hooks/useColleges';
 
 // --- FIREBASE ACTIONS ---
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail } from 'firebase/auth';
 import { doc, updateDoc, increment, setDoc, getDoc } from 'firebase/firestore';
 
 // --- ANALYTICS ---
@@ -36,13 +37,15 @@ const bodyFont = { fontFamily: "'Plus Jakarta Sans', sans-serif" };
 
 // --- UPGRADED REGISTRATION MODAL ---
 const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
-  const { app, auth, db, appId, players } = useApp(); 
+  const { app, auth, db, appId, players, isFirebaseActive } = useApp();
+  const { colleges } = useColleges(db, appId, isFirebaseActive);
 
   const [mode, setMode] = useState(initialMode || 'admin');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showReset, setShowReset] = useState(false);
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -53,33 +56,77 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
   const [selectedAthleteId, setSelectedAthleteId] = useState('');
   const [accessCode, setAccessCode] = useState('');
   const [coachName, setCoachName] = useState('');
-  const [schoolName, setSchoolName] = useState('');
+  const [selectedCollegeId, setSelectedCollegeId] = useState('');
+  const [collegeSearch, setCollegeSearch] = useState('');
 
   const sortedPlayers = useMemo(() => {
     return [...players].sort((a, b) => a.name.split(' ').slice(-1)[0].localeCompare(b.name.split(' ').slice(-1)[0]));
   }, [players]);
 
+  const filteredColleges = useMemo(() => {
+    const q = collegeSearch.trim().toLowerCase();
+    return [...(colleges || [])]
+      .filter((c) => !q || (c.name || '').toLowerCase().includes(q) || (c.state || '').toLowerCase().includes(q))
+      .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  }, [colleges, collegeSearch]);
+
   useEffect(() => {
     if (isOpen) {
       setMode(initialMode || 'admin');
       setError(''); setUsername(''); setPassword('');
+      setShowReset(false); setSelectedCollegeId(''); setCollegeSearch('');
     }
   }, [isOpen, initialMode]);
 
   if (!isOpen) return null;
 
+  const handlePasswordReset = async (e) => {
+    e.preventDefault();
+    const cleanEmail = username.trim();
+    if (!cleanEmail) {
+      setError('Please enter your email address to receive a reset link.');
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      await sendPasswordResetEmail(auth, cleanEmail);
+      setError('Password reset link sent successfully. Check your inbox and spam folder.');
+    } catch (err) {
+      setError(err.message || 'Could not send password reset email.');
+    }
+    setLoading(false);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault(); setLoading(true); setError('');
     
-    if (mode === 'recruiter_signup' && !username.toLowerCase().endsWith('.edu')) {
+    const cleanEmail = username.trim().toLowerCase();
+
+    if (mode === 'recruiter_signup' && !cleanEmail.endsWith('.edu')) {
       setError("Access denied. Scout accounts require a valid .edu university email address.");
       setLoading(false); return;
     }
 
     try {
       if (mode === 'recruiter_signup') {
-        const userCred = await createUserWithEmailAndPassword(auth, username, password);
-        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'recruiters', userCred.user.uid), { name: coachName, school: schoolName, email: username, role: 'recruiter', approved: false, board: { priority: [], interested: [], pass: [] }, createdAt: Date.now() });
+        const selectedCollege = (colleges || []).find((c) => c.id === selectedCollegeId);
+        if (!selectedCollege) {
+          setError("Please select your exact university from the directory list.");
+          setLoading(false);
+          return;
+        }
+        const userCred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'recruiters', userCred.user.uid), {
+          name: coachName.trim(),
+          school: selectedCollege.name,
+          collegeId: selectedCollege.id,
+          email: cleanEmail,
+          role: 'recruiter',
+          approved: false,
+          board: { priority: [], interested: [], pass: [] },
+          createdAt: Date.now()
+        });
         await signOut(auth);
         setError("Account created successfully. It is currently pending Admin approval.");
         setMode('recruiter_login');
@@ -167,6 +214,25 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
           
           {error && <div className={`border text-xs font-semibold p-3.5 rounded-xl text-center mb-6 leading-relaxed ${error.includes('successfully') ? 'bg-emerald-50 border-emerald-100 text-emerald-700' : 'bg-rose-50 border-rose-100 text-rose-700'}`}>{error}</div>}
           
+          {showReset ? (
+            <form onSubmit={handlePasswordReset} className="space-y-4">
+              <div>
+                <InputLabel>Account Email Address</InputLabel>
+                <div className="relative">
+                  <User className="absolute left-3.5 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
+                  <input required type="email" placeholder="Enter your account email" className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl pl-11 pr-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 transition-all" style={{ borderColor: getActiveColor() }} value={username} onChange={e => setUsername(e.target.value)} />
+                </div>
+              </div>
+              <button type="submit" disabled={loading} className="w-full hover:-translate-y-0.5 transition-all text-white font-bold py-4 rounded-xl uppercase tracking-wider text-sm shadow-lg mt-4 flex justify-center items-center gap-2" style={{ background: getActiveColor() }}>
+                {loading ? <Loader2 size={18} className="animate-spin" /> : 'Send Reset Link'}
+              </button>
+              <div className="text-center pt-2">
+                <button type="button" onClick={() => { setShowReset(false); setError(''); }} className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 transition-colors">
+                  Back to Sign In
+                </button>
+              </div>
+            </form>
+          ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <InputLabel>{mode === 'recruiter_signup' ? 'University Email (.edu)' : 'Email Address'}</InputLabel>
@@ -176,7 +242,18 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
               </div>
             </div>
             <div>
-              <InputLabel>Password</InputLabel>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Password</label>
+                {!mode.includes('signup') && (
+                  <button
+                    type="button"
+                    onClick={() => { setShowReset(true); setError(''); }}
+                    className="text-[10px] font-bold text-[#1c7ed6] hover:underline uppercase tracking-wider"
+                  >
+                    Forgot Password?
+                  </button>
+                )}
+              </div>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
                 <input required type="password" placeholder="Enter password" className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl pl-11 pr-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 transition-all" style={{ borderColor: getActiveColor() }} value={password} onChange={e => setPassword(e.target.value)} />
@@ -184,9 +261,34 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
             </div>
 
             {mode === 'recruiter_signup' && (
-              <div className="grid grid-cols-2 gap-3 pt-2">
-                <div><InputLabel>Coach Name</InputLabel><input required type="text" placeholder="John Doe" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#1c7ed6] focus:ring-2 transition-all" value={coachName} onChange={e => setCoachName(e.target.value)} /></div>
-                <div><InputLabel>University</InputLabel><input required type="text" placeholder="State Univ." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#1c7ed6] focus:ring-2 transition-all" value={schoolName} onChange={e => setSchoolName(e.target.value)} /></div>
+              <div className="space-y-3 pt-2">
+                <div>
+                  <InputLabel>Coach Full Name</InputLabel>
+                  <input required type="text" placeholder="Coach Jane Doe" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#1c7ed6] focus:ring-2 transition-all" value={coachName} onChange={e => setCoachName(e.target.value)} />
+                </div>
+                <div>
+                  <InputLabel>Claim Your Exact Program</InputLabel>
+                  <input
+                    type="text"
+                    placeholder="Type to filter colleges (e.g. Keiser, NJ, Florida)..."
+                    value={collegeSearch}
+                    onChange={(e) => setCollegeSearch(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-xs font-semibold mb-2 focus:outline-none focus:border-[#1c7ed6]"
+                  />
+                  <select
+                    required
+                    value={selectedCollegeId}
+                    onChange={(e) => setSelectedCollegeId(e.target.value)}
+                    className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#1c7ed6] focus:ring-2 transition-all"
+                  >
+                    <option value="" disabled>-- Select Your University ({filteredColleges.length}) --</option>
+                    {filteredColleges.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} ({c.division || 'College'} • {c.state || 'USA'})
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             )}
 
@@ -232,6 +334,7 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
               {loading ? <Loader2 size={18} className="animate-spin" /> : (mode.includes('signup') ? 'Create Account' : 'Authenticate & Enter')}
             </button>
           </form>
+          )}
 
           {(mode.includes('recruiter') || mode.includes('parent') || mode.includes('athlete')) && (
              <div className="mt-5 text-center">
