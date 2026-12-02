@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Menu, X, Trophy, GraduationCap, Home, Shield, Users, Sparkles,
-  LogOut, LayoutDashboard, Building, Lock, ExternalLink, Calendar
+  LogOut, LayoutDashboard, Building, Lock, ExternalLink, Calendar, Settings
 } from 'lucide-react';
 
 export const Navbar = ({
@@ -78,16 +78,26 @@ export const Navbar = ({
             ))}
           </nav>
 
-          {/* Right: Dashboard (when signed in) + Brand Gradient Menu Button */}
-          <div className="flex items-center gap-3">
+          {/* Right: Dashboard + Account Settings (when signed in) + Brand Gradient Menu Button */}
+          <div className="flex items-center gap-2 sm:gap-3">
             {authRole && (
-              <button
-                type="button"
-                onClick={() => goTo(dashboardRoute)}
-                className="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold uppercase tracking-wider transition-colors border border-slate-800"
-              >
-                <LayoutDashboard size={15} /> Dashboard
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => goTo(dashboardRoute)}
+                  className="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold uppercase tracking-wider transition-colors border border-slate-800"
+                >
+                  <LayoutDashboard size={15} /> Dashboard
+                </button>
+                <button
+                  type="button"
+                  onClick={() => goTo('/account')}
+                  className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-200 hover:text-white text-xs font-bold uppercase tracking-wider transition-colors border border-slate-800"
+                  title="Account Settings"
+                >
+                  <Settings size={15} /> Account
+                </button>
+              </>
             )}
 
             <button
@@ -147,6 +157,13 @@ export const Navbar = ({
                 </button>
                 <button
                   type="button"
+                  onClick={() => goTo('/camps')}
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-100 text-sm font-semibold text-slate-800 transition-colors text-left"
+                >
+                  <Calendar size={16} className="text-[#d6336c]" /> Prospect Days &amp; Camps
+                </button>
+                <button
+                  type="button"
                   onClick={() => goTo('/roster')}
                   className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-100 text-sm font-semibold text-slate-800 transition-colors text-left"
                 >
@@ -187,6 +204,13 @@ export const Navbar = ({
                     style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
                   >
                     <LayoutDashboard size={15} /> Go to Dashboard
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => goTo('/account')}
+                    className="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <Settings size={15} /> Account Settings
                   </button>
                   <button
                     type="button"

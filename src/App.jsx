@@ -14,6 +14,7 @@ import { RosterPage } from './pages/RosterPage';
 import { AboutPage } from './pages/AboutPage';
 import { CollegeDirectory } from './pages/CollegeDirectory';
 import { CampCalendar } from './pages/CampCalendar';
+import { AccountManagement } from './pages/AccountManagement';
 
 // --- LAYOUT COMPONENTS ---
 import { Navbar } from './components/Navbar';
@@ -463,6 +464,7 @@ export default function App() {
           <Route path="/scout" element={(authRole === 'recruiter' || authRole === 'scout') ? <RecruiterPortal onSelect={handlePlayerSelect} onLogout={handleLogout} onBack={() => navigate('/')} /> : <Navigate to="/" replace />} />
           <Route path="/parent" element={authRole === 'parent' ? <FamilyDashboard viewMode="parent" onLogout={handleLogout} /> : <Navigate to="/" replace />} />
           <Route path="/athlete" element={authRole === 'athlete' ? <FamilyDashboard viewMode="athlete" onLogout={handleLogout} /> : <Navigate to="/" replace />} />
+          <Route path="/account" element={authRole ? <AccountManagement onLogout={handleLogout} /> : <Navigate to="/" replace />} />
           <Route path="/colleges" element={<CollegeDirectory />} />
           <Route path="/camps" element={<CampCalendar />} />
         </Routes>

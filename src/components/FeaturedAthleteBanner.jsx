@@ -3,7 +3,7 @@ import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Sparkles, Shield, ArrowRight, Trophy, GraduationCap, MapPin } from 'lucide-react';
 
-export const FeaturedAthleteBanner = ({ players = [] }) => {
+export const FeaturedAthleteBanner = ({ players = [], onSelect }) => {
   const navigate = useNavigate();
 
   // Pull ALL athletes tagged as featured (sorted by highest DNA Score)
@@ -34,7 +34,7 @@ export const FeaturedAthleteBanner = ({ players = [] }) => {
         {featuredPlayers.map((player) => (
           <div
             key={player.id}
-            onClick={() => navigate(`/profile/${player.id}`)}
+            onClick={() => (onSelect ? onSelect(player) : navigate(`/player/${player.id}`))}
             className="cursor-pointer group bg-white border border-slate-200 hover:border-[#1c7ed6]/60 hover:shadow-xl rounded-2xl overflow-hidden transition-all duration-300 flex flex-col shadow-xs"
           >
             {/* Large Prominent Portrait Photo */}

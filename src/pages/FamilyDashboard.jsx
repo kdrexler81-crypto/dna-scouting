@@ -1,13 +1,12 @@
 // src/pages/FamilyDashboard.jsx
 import React, { useState, useEffect, useMemo } from 'react';
-import { collection, query, where, onSnapshot, doc, updateDoc, deleteDoc } from 'firebase/firestore';
-import { getAuth, deleteUser } from 'firebase/auth';
+import { collection, query, where, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { 
   Shield, Clock, CheckCircle2, XCircle, Loader2, User, Mail, 
   Building, Trophy, Send, Check, CheckCheck, AlertCircle, Search, 
   ExternalLink, Copy, GraduationCap, MapPin, FileText, Eye, TrendingUp, 
-  BarChart3, Sparkles, Compass, ListChecks, Star, Square, CheckSquare, Trash2, Flag
+  BarChart3, Sparkles, Compass, ListChecks, Star, Square, CheckSquare, Settings, Flag
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useNavigate } from 'react-router-dom';
@@ -89,10 +88,6 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
   const [emailModalCollege, setEmailModalCollege] = useState(null);
   const [copiedField, setCopiedField] = useState(null);
 
-  // --- DELETE ACCOUNT / PROFILE MODAL STATE ---
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [deletingAction, setDeletingAction] = useState(null); // 'account' | 'both' | 'profile'
-
   // --- INTERACTIVE RECRUITING CHECKLIST STATE ---
   const [completedTasks, setCompletedTasks] = useState({});
 
@@ -118,72 +113,6 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
         console.error("Checklist sync fallback to local:", err);
       }
     }
-  };
-
-  // --- SELF-SERVICE ACCOUNT & PROFILE DELETION HANDLERS ---
-  const handleDeleteProfileOnly = async () => {
-    if (!myLinkedAthlete?.id || !db) return;
-    const confirmed = window.confirm(
-      `Are you sure you want to permanently delete ${myLinkedAthlete.name}'s athlete profile from the national leaderboard? This cannot be undone.`
-    );
-    if (!confirmed) return;
-
-    setDeletingAction('profile');
-    try {
-      await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'players', myLinkedAthlete.id));
-      localStorage.removeItem(`dna_checklist_${myLinkedAthlete.id}`);
-      alert(`${myLinkedAthlete.name}'s profile has been permanently removed.`);
-      setShowDeleteModal(false);
-    } catch (err) {
-      alert("Error deleting athlete profile: " + err.message);
-    }
-    setDeletingAction(null);
-  };
-
-  const handleDeleteAccount = async (alsoDeleteAthleteProfile = false) => {
-    const confirmMsg = alsoDeleteAthleteProfile && myLinkedAthlete
-      ? `PERMANENT ACTION: This will permanently delete ${myLinkedAthlete.name}'s public athlete profile AND your login account (${user?.email}). Continue?`
-      : `Are you sure you want to permanently delete your login account (${user?.email})?`;
-
-    if (!window.confirm(confirmMsg)) return;
-
-    setDeletingAction(alsoDeleteAthleteProfile ? 'both' : 'account');
-    try {
-      const auth = getAuth(app);
-      const currentUser = auth.currentUser;
-
-      // 1. Optionally delete the linked athlete profile from 'players'
-      if (alsoDeleteAthleteProfile && myLinkedAthlete?.id && db) {
-        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'players', myLinkedAthlete.id));
-        localStorage.removeItem(`dna_checklist_${myLinkedAthlete.id}`);
-      }
-
-      // 2. Delete the user's document in 'families'
-      if (db && (currentUser?.uid || user?.uid)) {
-        const targetUid = currentUser?.uid || user?.uid;
-        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'families', targetUid)).catch(() => {});
-      }
-
-      // 3. Delete the Firebase Authentication user
-      if (currentUser) {
-        try {
-          await deleteUser(currentUser);
-        } catch (authErr) {
-          if (authErr.code === 'auth/requires-recent-login') {
-            alert("Your profile data was removed. For security, Firebase requires a fresh login before deleting your email credential—please sign back in and click Delete Account once more to finish.");
-          } else {
-            throw authErr;
-          }
-        }
-      }
-
-      setShowDeleteModal(false);
-      if (onLogout) onLogout();
-      navigate('/');
-    } catch (err) {
-      alert("Error deleting account: " + err.message);
-    }
-    setDeletingAction(null);
   };
 
   // DATA FETCHING: PARENT MODERATION QUEUE
@@ -589,14 +518,15 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
             </>
           )}
           <button
-            onClick={() => setShowDeleteModal(true)}
+            type="button"
+            onClick={() => navigate('/account')}
             className={`text-xs font-bold border px-4 py-2.5 rounded-full uppercase tracking-wider transition-colors flex items-center gap-1.5 ${
               viewMode === 'parent'
-                ? 'text-slate-300 border-slate-700 bg-slate-800 hover:bg-rose-600 hover:text-white hover:border-rose-500'
-                : 'text-slate-500 border-slate-200 bg-slate-50 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200'
+                ? 'text-slate-200 border-slate-700 bg-slate-800 hover:bg-emerald-600 hover:text-white hover:border-emerald-500'
+                : 'text-slate-600 border-slate-200 bg-slate-50 hover:bg-violet-50 hover:text-violet-700 hover:border-violet-200'
             }`}
           >
-            <Trash2 size={13} /> Delete Account / Profile
+            <Settings size={13} /> Account Settings
           </button>
           <button onClick={onLogout} className={`text-xs font-bold border px-5 py-2.5 rounded-full uppercase tracking-wider transition-colors ${viewMode === 'parent' ? 'text-rose-400 border-rose-400/30 bg-rose-400/10 hover:bg-rose-400 hover:text-white' : 'text-rose-500 border-rose-200 bg-rose-50 hover:bg-rose-100'}`}>
             Sign Out
@@ -1260,79 +1190,6 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
               )}
             </>
           )}
-        </div>
-      )}
-
-      {/* DELETE ACCOUNT & PROFILE MODAL */}
-      {showDeleteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 animate-in fade-in">
-          <div className="bg-white border border-slate-100 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden">
-            <div className="bg-rose-600 text-white p-6 flex justify-between items-center">
-              <div className="flex items-center gap-3">
-                <Trash2 size={22} />
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-rose-200 block">Account & Data Privacy</span>
-                  <h3 className="text-xl font-extrabold uppercase tracking-tight" style={displayFont}>
-                    Delete Account or Athlete Profile
-                  </h3>
-                </div>
-              </div>
-              <button onClick={() => setShowDeleteModal(false)} className="text-rose-100 hover:text-white bg-white/10 p-2 rounded-full transition-colors">
-                <XCircle size={20} />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-4">
-              <p className="text-xs font-medium text-slate-600 leading-relaxed">
-                Select what you would like to permanently remove. These actions cannot be undone.
-              </p>
-
-              {/* Option 1: Delete Login Account Only */}
-              <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50">
-                <h4 className="text-sm font-extrabold uppercase text-slate-900" style={displayFont}>
-                  Option 1: Delete My Login Account Only ({user?.email})
-                </h4>
-                <p className="text-xs text-slate-500 mt-1 mb-3">
-                  Deletes your personal login credentials and inbox access, but leaves the athlete's public leaderboard profile intact.
-                </p>
-                <button
-                  onClick={() => handleDeleteAccount(false)}
-                  disabled={!!deletingAction}
-                  className="w-full bg-slate-900 hover:bg-rose-600 text-white font-bold py-3 rounded-xl uppercase tracking-wider text-xs flex justify-center items-center gap-2 transition-colors"
-                >
-                  {deletingAction === 'account' ? <Loader2 size={15} className="animate-spin" /> : <><Trash2 size={14} /> Delete My Login Account</>}
-                </button>
-              </div>
-
-              {/* Option 2: Delete Athlete Profile Only */}
-              {myLinkedAthlete && (
-                <div className="border border-rose-200 rounded-2xl p-4 bg-rose-50/50">
-                  <h4 className="text-sm font-extrabold uppercase text-rose-950" style={displayFont}>
-                    Option 2: Delete {myLinkedAthlete.name}'s Athlete Profile
-                  </h4>
-                  <p className="text-xs text-rose-800 mt-1 mb-3">
-                    Permanently removes {myLinkedAthlete.name}'s scouting profile, metrics, and stats from the DNA Flag Ratings leaderboard.
-                  </p>
-                  <div className="flex flex-col sm:flex-row gap-2.5">
-                    <button
-                      onClick={handleDeleteProfileOnly}
-                      disabled={!!deletingAction}
-                      className="flex-1 bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold py-3 rounded-xl uppercase tracking-wider text-[11px] flex justify-center items-center gap-1.5 transition-colors"
-                    >
-                      {deletingAction === 'profile' ? <Loader2 size={14} className="animate-spin" /> : 'Delete Profile Only'}
-                    </button>
-                    <button
-                      onClick={() => handleDeleteAccount(true)}
-                      disabled={!!deletingAction}
-                      className="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 rounded-xl uppercase tracking-wider text-[11px] flex justify-center items-center gap-1.5 transition-colors shadow-sm"
-                    >
-                      {deletingAction === 'both' ? <Loader2 size={14} className="animate-spin" /> : 'Delete Profile + My Account'}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
         </div>
       )}
 
