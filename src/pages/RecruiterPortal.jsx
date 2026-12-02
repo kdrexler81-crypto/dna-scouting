@@ -518,6 +518,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
+              data-tour="scout-needs"
               onClick={() => setShowNeedsModal(true)}
               className={`text-xs font-extrabold px-4 py-2.5 rounded-full border transition-colors uppercase tracking-wider flex items-center gap-2 ${
                 activelyRecruiting
@@ -537,6 +538,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
             </button>
             <button
               type="button"
+              data-tour="scout-settings"
               onClick={() => navigate('/account')}
               className="text-xs font-bold text-slate-200 border border-slate-700 bg-slate-800 px-4 py-2.5 rounded-full hover:bg-[#1c7ed6] hover:text-white hover:border-[#1c7ed6] transition-colors uppercase tracking-wider flex items-center gap-1.5"
             >
@@ -549,10 +551,10 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
         </div>
 
         <div className="flex flex-wrap gap-2 sm:gap-4 mb-8 bg-white p-2 rounded-2xl shadow-sm border border-slate-100">
-           <button onClick={() => setActiveTab('database')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'database' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'database' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><Search size={16} className="hidden sm:block"/> Database</button>
-           <button onClick={() => setActiveTab('inbox')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'inbox' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'inbox' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><MessageSquare size={16} className="hidden sm:block"/> Inbox</button>
-           <button onClick={() => setActiveTab('board')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'board' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'board' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><LayoutDashboard size={16} className="hidden sm:block"/> Board</button>
-           <button onClick={() => setActiveTab('interested')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'interested' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'interested' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}>
+           <button data-tour="scout-search" onClick={() => setActiveTab('database')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'database' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'database' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><Search size={16} className="hidden sm:block"/> Database</button>
+           <button data-tour="scout-messages" onClick={() => setActiveTab('inbox')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'inbox' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'inbox' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><MessageSquare size={16} className="hidden sm:block"/> Inbox</button>
+           <button data-tour="scout-board" onClick={() => setActiveTab('board')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'board' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'board' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><LayoutDashboard size={16} className="hidden sm:block"/> Board</button>
+           <button data-tour="scout-interested" onClick={() => setActiveTab('interested')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'interested' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'interested' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}>
              <Heart size={16} className="hidden sm:block"/> Interested
              {interestedAthletes.length > 0 && (
                <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${activeTab === 'interested' ? 'bg-white/20 text-white' : 'bg-[#d6336c] text-white'}`}>
@@ -560,7 +562,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
                </span>
              )}
            </button>
-           <button onClick={() => setActiveTab('compare')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'compare' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'compare' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><GitCompare size={16} className="hidden sm:block"/> Compare</button>
+           <button data-tour="scout-compare" onClick={() => setActiveTab('compare')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'compare' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'compare' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><GitCompare size={16} className="hidden sm:block"/> Compare</button>
         </div>
 
         {activeTab === 'database' && (
@@ -1340,6 +1342,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
           isOpen={isTutorialOpen}
           onClose={handleCloseTutorial}
           role="recruiter"
+          onActivateTab={setActiveTab}
         />
       </div>
     </DndContext>

@@ -514,7 +514,10 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
 
         <div className="flex flex-wrap items-center gap-3">
           {myLinkedAthlete && (
-            <>
+            <div
+              data-tour={viewMode === 'parent' ? 'family-profile' : undefined}
+              className="flex flex-wrap items-center gap-3"
+            >
               <button
                 type="button"
                 onClick={() =>
@@ -547,30 +550,36 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
               >
                 <User size={14} /> View Public Profile
               </button>
-            </>
+            </div>
           )}
-          <button
-            type="button"
-            onClick={() => setManualTutorialOpen(true)}
-            className={`text-xs font-bold border px-4 py-2.5 rounded-full uppercase tracking-wider transition-colors flex items-center gap-1.5 ${
-              viewMode === 'parent'
-                ? 'text-emerald-300 border-emerald-400/30 bg-emerald-500/15 hover:bg-emerald-600 hover:text-white hover:border-emerald-500'
-                : 'text-violet-700 border-violet-200 bg-violet-50 hover:bg-violet-600 hover:text-white hover:border-violet-600'
-            }`}
+          <div
+            data-tour={viewMode === 'parent' ? 'family-settings' : undefined}
+            className="flex flex-wrap items-center gap-3"
           >
-            <HelpCircle size={13} /> Tips
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/account')}
-            className={`text-xs font-bold border px-4 py-2.5 rounded-full uppercase tracking-wider transition-colors flex items-center gap-1.5 ${
-              viewMode === 'parent'
-                ? 'text-slate-200 border-slate-700 bg-slate-800 hover:bg-emerald-600 hover:text-white hover:border-emerald-500'
-                : 'text-slate-600 border-slate-200 bg-slate-50 hover:bg-violet-50 hover:text-violet-700 hover:border-violet-200'
-            }`}
-          >
-            <Settings size={13} /> Account Settings
-          </button>
+            <button
+              type="button"
+              onClick={() => setManualTutorialOpen(true)}
+              className={`text-xs font-bold border px-4 py-2.5 rounded-full uppercase tracking-wider transition-colors flex items-center gap-1.5 ${
+                viewMode === 'parent'
+                  ? 'text-emerald-300 border-emerald-400/30 bg-emerald-500/15 hover:bg-emerald-600 hover:text-white hover:border-emerald-500'
+                  : 'text-violet-700 border-violet-200 bg-violet-50 hover:bg-violet-600 hover:text-white hover:border-violet-600'
+              }`}
+            >
+              <HelpCircle size={13} /> Tips
+            </button>
+            <button
+              type="button"
+              data-tour={viewMode === 'athlete' ? 'athlete-settings' : undefined}
+              onClick={() => navigate('/account')}
+              className={`text-xs font-bold border px-4 py-2.5 rounded-full uppercase tracking-wider transition-colors flex items-center gap-1.5 ${
+                viewMode === 'parent'
+                  ? 'text-slate-200 border-slate-700 bg-slate-800 hover:bg-emerald-600 hover:text-white hover:border-emerald-500'
+                  : 'text-slate-600 border-slate-200 bg-slate-50 hover:bg-violet-50 hover:text-violet-700 hover:border-violet-200'
+              }`}
+            >
+              <Settings size={13} /> Account Settings
+            </button>
+          </div>
           <button onClick={onLogout} className={`text-xs font-bold border px-5 py-2.5 rounded-full uppercase tracking-wider transition-colors ${viewMode === 'parent' ? 'text-rose-400 border-rose-400/30 bg-rose-400/10 hover:bg-rose-400 hover:text-white' : 'text-rose-500 border-rose-200 bg-rose-50 hover:bg-rose-100'}`}>
             Sign Out
           </button>
@@ -582,7 +591,10 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
         <div className="space-y-8 animate-in fade-in slide-in-from-left-4 max-w-4xl mx-auto">
           
           {myLinkedAthlete && (
-            <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div
+              data-tour="family-colleges"
+              className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4"
+            >
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
                   <Eye size={22} />
@@ -602,7 +614,10 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
           )}
 
           {/* QUEUE 1: INBOUND FROM SCOUTS */}
-          <div className="bg-white rounded-3xl border border-amber-200 shadow-md overflow-hidden">
+          <div
+            data-tour="family-messages"
+            className="bg-white rounded-3xl border border-amber-200 shadow-md overflow-hidden"
+          >
             <div className="bg-amber-50 border-b border-amber-100 p-5 flex items-center gap-3">
               <Clock className="text-amber-500" size={20} />
               <h3 className="font-extrabold text-amber-900 uppercase tracking-widest text-sm">Action Required: Inbound Scout Messages</h3>
@@ -635,7 +650,10 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
           </div>
 
           {/* QUEUE 2: OUTBOUND FROM ATHLETE */}
-          <div className="bg-white rounded-3xl border border-[#1c7ed6]/30 shadow-md overflow-hidden">
+          <div
+            data-tour="family-drafts"
+            className="bg-white rounded-3xl border border-[#1c7ed6]/30 shadow-md overflow-hidden"
+          >
             <div className="bg-blue-50 border-b border-blue-100 p-5 flex items-center gap-3">
               <AlertCircle className="text-[#1c7ed6]" size={20} />
               <h3 className="font-extrabold text-blue-900 uppercase tracking-widest text-sm">Action Required: Athlete Draft Replies</h3>
@@ -682,18 +700,21 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
               {/* ATHLETE 4-TAB SUB-NAVIGATION */}
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3 mb-6 bg-white p-2 rounded-2xl shadow-sm border border-slate-100">
                 <button
+                  data-tour="athlete-profile"
                   onClick={() => setAthleteTab('profile')}
                   className={`py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${athleteTab === 'profile' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
                 >
                   <User size={16} /> My Profile
                 </button>
                 <button 
+                  data-tour="athlete-inbox"
                   onClick={() => setAthleteTab('inbox')}
                   className={`py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${athleteTab === 'inbox' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
                 >
                   <Mail size={16} /> My Inbox
                 </button>
                 <button 
+                  data-tour="athlete-radar"
                   onClick={() => setAthleteTab('analytics')} 
                   className={`py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${athleteTab === 'analytics' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
                 >
@@ -705,12 +726,14 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                   )}
                 </button>
                 <button 
+                  data-tour="athlete-colleges"
                   onClick={() => setAthleteTab('directory')} 
                   className={`py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${athleteTab === 'directory' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
                 >
                   <Compass size={16} /> Matches & Directory
                 </button>
                 <button 
+                  data-tour="athlete-roadmap"
                   onClick={() => setAthleteTab('checklist')} 
                   className={`py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${athleteTab === 'checklist' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
                 >
@@ -721,6 +744,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                 </button>
                 <button
                   type="button"
+                  data-tour="athlete-graphics"
                   onClick={() => setAthleteTab('graphics')}
                   className={`py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${athleteTab === 'graphics' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
                 >
@@ -1246,6 +1270,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
         isOpen={isTutorialOpen}
         onClose={handleCloseTutorial}
         role={tutorialRole}
+        onActivateTab={viewMode === 'athlete' ? setAthleteTab : undefined}
       />
     </div>
   );
