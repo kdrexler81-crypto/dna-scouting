@@ -68,6 +68,7 @@ export const CollegeDirectory = ({ onBack }) => {
   const [selectedState, setSelectedState] = useState('All');
   const [showTargetsOnly, setShowTargetsOnly] = useState(false);
   const [showQuestionnaireOnly, setShowQuestionnaireOnly] = useState(false);
+  const [showRecruitingOnly, setShowRecruitingOnly] = useState(false);
   const [forceBlurPreview, setForceBlurPreview] = useState(false);
 
   const questionnaireCount = useMemo(
@@ -75,6 +76,11 @@ export const CollegeDirectory = ({ onBack }) => {
       COLLEGES_DB.filter((c) =>
         Boolean(ensureHttps(c.questionnaireUrl || c.questionnaire || c.recruitUrl || ''))
       ).length,
+    [COLLEGES_DB]
+  );
+
+  const recruitingCount = useMemo(
+    () => COLLEGES_DB.filter((c) => Boolean(c.activelyRecruiting)).length,
     [COLLEGES_DB]
   );
 
@@ -128,11 +134,13 @@ export const CollegeDirectory = ({ onBack }) => {
   const filteredColleges = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
     return COLLEGES_DB.filter((c) => {
+      const needsText = Array.isArray(c.recruitingNeeds) ? c.recruitingNeeds.join(' ').toLowerCase() : '';
       const matchesSearch =
         !term ||
         (c.name || '').toLowerCase().includes(term) ||
         (c.state || '').toLowerCase().includes(term) ||
-        (c.division || '').toLowerCase().includes(term);
+        (c.division || '').toLowerCase().includes(term) ||
+        needsText.includes(term);
 
       const matchesDiv =
         selectedDivision === 'All' ||
@@ -146,10 +154,16 @@ export const CollegeDirectory = ({ onBack }) => {
       const matchesQuestionnaire =
         !showQuestionnaireOnly ||
         Boolean(ensureHttps(c.questionnaireUrl || c.questionnaire || c.recruitUrl || ''));
+      const matchesRecruiting = !showRecruitingOnly || Boolean(c.activelyRecruiting);
 
-      return matchesSearch && matchesDiv && matchesState && matchesTarget && matchesQuestionnaire;
-    }).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-  }, [COLLEGES_DB, searchTerm, selectedDivision, selectedState, showTargetsOnly, showQuestionnaireOnly, targetSchools]);
+      return matchesSearch && matchesDiv && matchesState && matchesTarget && matchesQuestionnaire && matchesRecruiting;
+    }).sort((a, b) => {
+      if (Boolean(b.activelyRecruiting) !== Boolean(a.activelyRecruiting)) {
+        return b.activelyRecruiting ? 1 : -1;
+      }
+      return (a.name || '').localeCompare(b.name || '');
+    });
+  }, [COLLEGES_DB, searchTerm, selectedDivision, selectedState, showTargetsOnly, showQuestionnaireOnly, showRecruitingOnly, targetSchools]);
 
   return (
     <div className="min-h-screen bg-slate-50/50 text-slate-900 pb-24 animate-in fade-in">
@@ -274,6 +288,19 @@ export const CollegeDirectory = ({ onBack }) => {
               >
                 <ClipboardList size={12} />
                 Has Questionnaire (<span className="font-metric">{questionnaireCount}</span>)
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowRecruitingOnly(!showRecruitingOnly)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-colors border ${
+                  showRecruitingOnly
+                    ? 'bg-emerald-600 text-white border-emerald-600'
+                    : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                }`}
+              >
+                <span className={`w-2 h-2 rounded-full ${showRecruitingOnly ? 'bg-white' : 'bg-emerald-500 animate-pulse'}`} />
+                Actively Recruiting (<span className="font-metric">{recruitingCount}</span>)
               </button>
             </div>
 

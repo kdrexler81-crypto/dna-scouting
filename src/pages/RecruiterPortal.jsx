@@ -1,6 +1,6 @@
 // src/pages/RecruiterPortal.jsx
 import React, { useState, useEffect, useMemo } from 'react';
-import { collection, query, where, onSnapshot, doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, doc, updateDoc, deleteDoc, getDocs } from 'firebase/firestore';
 import { getAuth, deleteUser } from 'firebase/auth';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { DndContext, useDraggable, useDroppable } from '@dnd-kit/core';
@@ -148,6 +148,16 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
   const [editingNotePlayer, setEditingNotePlayer] = useState(null);
   const [noteDraft, setNoteDraft] = useState('');
 
+  // Claim Program & Team Needs State
+  const [showNeedsModal, setShowNeedsModal] = useState(false);
+  const [matchedCollegeDocId, setMatchedCollegeDocId] = useState(null);
+  const [activelyRecruiting, setActivelyRecruiting] = useState(false);
+  const [recruitingNeeds, setRecruitingNeeds] = useState([]);
+  const [recruitingNote, setRecruitingNote] = useState('');
+  const [needYear, setNeedYear] = useState('2027');
+  const [needPos, setNeedPos] = useState('QB');
+  const [savingNeeds, setSavingNeeds] = useState(false);
+
   // Filters
   const [minDna, setMinDna] = useState(0); const [minGpa, setMinGpa] = useState(0); const [maxSprint, setMaxSprint] = useState(10); const [maxShuttle, setMaxShuttle] = useState(10); const [maxLDrill, setMaxLDrill] = useState(10); const [minBroad, setMinBroad] = useState(0); const [minVert, setMinVert] = useState(0); const [posFilter, setPosFilter] = useState('All'); const [yearFilter, setYearFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -185,6 +195,63 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
 
     return () => { unsubBoard(); unsubThreads(); };
   }, [recruiterData, db, appId]);
+
+  useEffect(() => {
+    if (!recruiterData?.school || !db) return;
+    const loadCollegeProgram = async () => {
+      try {
+        const snap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'colleges'));
+        const coachSchool = String(recruiterData.school || '').trim().toLowerCase();
+        const coachCollegeId = String(recruiterData.collegeId || recruiterData.schoolId || '').trim().toLowerCase();
+
+        let found = null;
+        snap.forEach((d) => {
+          const data = d.data();
+          const docName = String(data.name || data.school || '').trim().toLowerCase();
+          if (
+            (coachCollegeId && d.id.toLowerCase() === coachCollegeId) ||
+            (coachSchool && docName === coachSchool)
+          ) {
+            found = { id: d.id, ...data };
+          }
+        });
+
+        if (found) {
+          setMatchedCollegeDocId(found.id);
+          setActivelyRecruiting(Boolean(found.activelyRecruiting));
+          setRecruitingNeeds(Array.isArray(found.recruitingNeeds) ? found.recruitingNeeds : []);
+          setRecruitingNote(found.recruitingNote || '');
+        }
+      } catch (err) {
+        console.error('Error loading college program:', err);
+      }
+    };
+    loadCollegeProgram();
+  }, [recruiterData, db, appId]);
+
+  const handleSaveTeamNeeds = async () => {
+    if (!matchedCollegeDocId || !db) {
+      alert(`Could not find "${recruiterData?.school}" in the Colleges directory. Make sure the school name matches your directory listing.`);
+      return;
+    }
+    setSavingNeeds(true);
+    try {
+      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'colleges', matchedCollegeDocId), {
+        claimedBy: recruiterData.uid,
+        claimedByName: recruiterData.name || '',
+        claimedAt: Date.now(),
+        activelyRecruiting,
+        recruitingNeeds,
+        recruitingNote: recruitingNote.trim(),
+        updatedAt: Date.now(),
+      });
+      setShowNeedsModal(false);
+    } catch (err) {
+      alert('Failed to update Team Needs: ' + err.message);
+    } finally {
+      setSavingNeeds(false);
+    }
+  };
 
   useEffect(() => {
     if (!activeThreadId || !db) return;
@@ -462,6 +529,18 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setShowNeedsModal(true)}
+              className={`text-xs font-extrabold px-4 py-2.5 rounded-full border transition-colors uppercase tracking-wider flex items-center gap-2 ${
+                activelyRecruiting
+                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40 hover:bg-emerald-500 hover:text-white'
+                  : 'bg-[#1c7ed6]/20 text-blue-300 border-blue-400/30 hover:bg-[#1c7ed6] hover:text-white'
+              }`}
+            >
+              <span className={`w-2 h-2 rounded-full ${activelyRecruiting ? 'bg-emerald-400 animate-pulse' : 'bg-slate-400'}`} />
+              {activelyRecruiting ? `Actively Recruiting (${recruitingNeeds.length})` : 'Claim & Set Team Needs'}
+            </button>
             <button
               onClick={() => setShowDeleteModal(true)}
               className="text-xs font-bold text-slate-300 border border-slate-700 bg-slate-800 px-4 py-2.5 rounded-full hover:bg-rose-600 hover:text-white hover:border-rose-500 transition-colors uppercase tracking-wider flex items-center gap-1.5"
@@ -1127,6 +1206,141 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
           </div>
         )}
         
+        {/* CLAIM PROGRAM & TEAM NEEDS MODAL */}
+        {showNeedsModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 animate-in fade-in">
+            <div className="bg-white border border-slate-100 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden">
+              <div className="bg-slate-900 text-white p-6 flex justify-between items-center">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400 flex items-center gap-1.5">
+                    <Shield size={12} /> Verified Program Manager
+                  </span>
+                  <h3 className="text-xl font-extrabold uppercase tracking-tight mt-0.5" style={displayFont}>
+                    {recruiterData?.school} — Team Needs
+                  </h3>
+                </div>
+                <button onClick={() => setShowNeedsModal(false)} className="text-slate-400 hover:text-white bg-white/10 p-2 rounded-full transition-colors">
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="p-6 space-y-5">
+                {!matchedCollegeDocId && (
+                  <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs font-semibold text-amber-800">
+                    No exact match found for <strong>{recruiterData?.school}</strong> in the Colleges directory yet. Verify the school name matches your directory entry.
+                  </div>
+                )}
+
+                {/* Actively Recruiting Toggle */}
+                <div className="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                  <div>
+                    <p className="text-xs font-extrabold uppercase tracking-wider text-slate-900">Actively Recruiting Badge</p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Shows a live green badge on your school in the Colleges Directory.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActivelyRecruiting(!activelyRecruiting)}
+                    className={`w-12 h-7 rounded-full transition-colors p-1 shrink-0 ${activelyRecruiting ? 'bg-emerald-500' : 'bg-slate-300'}`}
+                  >
+                    <div className={`w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${activelyRecruiting ? 'translate-x-5' : 'translate-x-0'}`} />
+                  </button>
+                </div>
+
+                {/* Add Position + Grad Year Need */}
+                <div>
+                  <label className="text-[10px] font-extrabold uppercase tracking-widest text-slate-500 block mb-2">
+                    Add Position &amp; Class Needs
+                  </label>
+                  <div className="flex gap-2">
+                    <select
+                      value={needYear}
+                      onChange={(e) => setNeedYear(e.target.value)}
+                      className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+                    >
+                      {['2026', '2027', '2028', '2029', '2030', 'Transfer'].map((yr) => (
+                        <option key={yr} value={yr}>{yr}</option>
+                      ))}
+                    </select>
+                    <select
+                      value={needPos}
+                      onChange={(e) => setNeedPos(e.target.value)}
+                      className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+                    >
+                      {['QB', 'WR', 'RB', 'C', 'DB', 'LB', 'RUSHER', 'ATH'].map((pos) => (
+                        <option key={pos} value={pos}>{pos}</option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const tag = `${needYear} ${needPos}`;
+                        if (!recruitingNeeds.includes(tag)) {
+                          setRecruitingNeeds([...recruitingNeeds, tag]);
+                        }
+                      }}
+                      className="bg-slate-900 hover:bg-[#1c7ed6] text-white text-xs font-extrabold uppercase tracking-wider px-4 py-2.5 rounded-xl transition-colors"
+                    >
+                      + Add
+                    </button>
+                  </div>
+
+                  {recruitingNeeds.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mt-3">
+                      {recruitingNeeds.map((tag) => (
+                        <span
+                          key={tag}
+                          className="inline-flex items-center gap-1.5 bg-blue-50 text-[#1c7ed6] border border-blue-200 px-3 py-1 rounded-full text-xs font-extrabold"
+                        >
+                          {tag}
+                          <button
+                            type="button"
+                            onClick={() => setRecruitingNeeds(recruitingNeeds.filter((t) => t !== tag))}
+                            className="hover:text-rose-600"
+                          >
+                            <X size={12} />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Optional Recruiting Note */}
+                <div>
+                  <label className="text-[10px] font-extrabold uppercase tracking-widest text-slate-500 block mb-2">
+                    Public Recruiting Note (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Hosting Fall Prospect Camp Oct 18 — 3.5+ GPA preferred"
+                    value={recruitingNote}
+                    onChange={(e) => setRecruitingNote(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setShowNeedsModal(false)}
+                    className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveTeamNeeds}
+                    disabled={savingNeeds || !matchedCollegeDocId}
+                    className="px-5 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider bg-[#1c7ed6] hover:bg-blue-600 disabled:bg-slate-300 text-white flex items-center gap-2 transition-colors"
+                  >
+                    {savingNeeds ? <Loader2 size={14} className="animate-spin" /> : <><Check size={14} /> Save &amp; Publish</>}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* SCOUT ACCOUNT DELETION MODAL */}
         {showDeleteModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 animate-in fade-in">

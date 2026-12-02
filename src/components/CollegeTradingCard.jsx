@@ -41,6 +41,11 @@ export const CollegeTradingCard = ({
             <span className="px-2.5 py-0.5 rounded-md bg-slate-900 text-white text-[10px] font-extrabold uppercase tracking-wider">
               {school.division || 'College'}
             </span>
+            {school.activelyRecruiting && (
+              <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Recruiting
+              </span>
+            )}
             {matchPct && (
               <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1">
                 <Star size={10} className="fill-emerald-500 text-emerald-500" /> {matchPct}%
@@ -92,6 +97,33 @@ export const CollegeTradingCard = ({
 
       {/* CONTACT PANEL + ACTION BUTTONS */}
       <div className="px-4 pb-4 flex-1 flex flex-col justify-end">
+        {((Array.isArray(school.recruitingNeeds) && school.recruitingNeeds.length > 0) || school.recruitingNote) && (
+          <div className="rounded-xl bg-emerald-50/70 border border-emerald-200/80 p-3 mb-3 space-y-2">
+            {Array.isArray(school.recruitingNeeds) && school.recruitingNeeds.length > 0 && (
+              <div>
+                <span className="block text-[9px] font-extrabold uppercase tracking-widest text-emerald-700 mb-1.5">
+                  Team Needs
+                </span>
+                <div className="flex flex-wrap gap-1">
+                  {school.recruitingNeeds.map((need, idx) => (
+                    <span
+                      key={idx}
+                      className="px-2 py-0.5 rounded-md bg-white text-emerald-800 border border-emerald-200 text-[10px] font-extrabold"
+                    >
+                      {need}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+            {school.recruitingNote && (
+              <p className="text-[11px] font-semibold text-emerald-900 leading-snug">
+                {school.recruitingNote}
+              </p>
+            )}
+          </div>
+        )}
+
         <div className="relative rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 mb-3.5 overflow-hidden">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest">
