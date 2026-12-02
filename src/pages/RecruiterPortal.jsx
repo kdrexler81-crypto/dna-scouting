@@ -9,7 +9,7 @@ import { useApp } from '../context/AppContext';
 
 const displayFont = { fontFamily: "'Outfit', sans-serif" };
 
-const DatabaseRow = ({ player, onSelect, boardData, onMoveToBoard, isSelected, onToggleSelect, onMessageClick }) => {
+const DatabaseRow = ({ player, onSelect, boardData, onMoveToBoard, isSelected, onToggleSelect, onMessageClick, onViewRefs }) => {
   let currentStatus = '';
   if (boardData.priority.includes(player.id)) currentStatus = 'priority';
   else if (boardData.interested.includes(player.id)) currentStatus = 'interested';
@@ -36,6 +36,15 @@ const DatabaseRow = ({ player, onSelect, boardData, onMoveToBoard, isSelected, o
            <button onClick={() => onMessageClick(player)} className="bg-[#1c7ed6] hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 w-full shadow-sm shadow-blue-500/20 transition-colors">
              <MessageSquare size={12}/> Message
            </button>
+           {(player.coachReferences?.hsName || player.coachReferences?.clubName) && (
+             <button
+               type="button"
+               onClick={() => onViewRefs(player)}
+               className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider w-full transition-colors"
+             >
+               Coach Refs
+             </button>
+           )}
            {player.twitter && <a href={`https://twitter.com/${player.twitter.replace('@', '')}`} target="_blank" rel="noreferrer" className="text-[10px] text-slate-400 hover:text-[#1c7ed6] font-bold transition-colors uppercase tracking-widest flex items-center gap-1"><AtSign size={10}/> Twitter</a>}
          </div>
       </td>
@@ -131,7 +140,13 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
 
   // Self-Service Account Deletion State
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [viewingRefsPlayer, setViewingRefsPlayer] = useState(null);
   const [deletingAccount, setDeletingAccount] = useState(false);
+
+  // Private Scout Notes State
+  const [scoutNotes, setScoutNotes] = useState({});
+  const [editingNotePlayer, setEditingNotePlayer] = useState(null);
+  const [noteDraft, setNoteDraft] = useState('');
 
   // Filters
   const [minDna, setMinDna] = useState(0); const [minGpa, setMinGpa] = useState(0); const [maxSprint, setMaxSprint] = useState(10); const [maxShuttle, setMaxShuttle] = useState(10); const [maxLDrill, setMaxLDrill] = useState(10); const [minBroad, setMinBroad] = useState(0); const [minVert, setMinVert] = useState(0); const [posFilter, setPosFilter] = useState('All'); const [yearFilter, setYearFilter] = useState('All');
@@ -143,9 +158,12 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
   useEffect(() => {
     if (!recruiterData?.uid || !db) return;
     
-    // 1. Listen to Board Data
+    // 1. Listen to Board Data & Private Scout Notes
     const unsubBoard = onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'recruiters', recruiterData.uid), (docSnap) => {
-      if (docSnap.exists() && docSnap.data().board) setBoardData(docSnap.data().board);
+      if (docSnap.exists()) {
+        if (docSnap.data().board) setBoardData(docSnap.data().board);
+        if (docSnap.data().notes) setScoutNotes(docSnap.data().notes);
+      }
     });
 
     // 2. Listen to active Threads for this scout
@@ -332,24 +350,95 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
     );
   };
 
+  const handleSaveScoutNote = async () => {
+    if (!editingNotePlayer) return;
+    const trimmed = noteDraft.trim();
+    setScoutNotes(prev => ({ ...prev, [editingNotePlayer.id]: trimmed }));
+    try {
+      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'recruiters', recruiterData.uid), {
+        [`notes.${editingNotePlayer.id}`]: trimmed,
+      });
+    } catch (err) {
+      console.error('Error saving scout note', err);
+    }
+    setEditingNotePlayer(null);
+  };
+
+  const csvEscape = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+  const downloadCSV = (headers, rows, filename) => {
+    const csv = [headers.map(csvEscape).join(','), ...rows.map(r => r.map(csvEscape).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const buildPlayerRow = (p, extraCols = []) => {
+    const committedSchool = Array.isArray(p.offers)
+      ? p.offers.find(o => String(o?.type || '').toLowerCase() === 'committed')?.school || 'Uncommitted'
+      : 'Uncommitted';
+
+    return [
+      p.name || '',
+      p.primaryPos || '',
+      p.gradYear || '',
+      ...extraCols,
+      p.dnaScore || '',
+      committedSchool,
+      p.highSchool || '',
+      p.clubTeam || '',
+      p.city || '',
+      p.state || '',
+      p.gpa || '',
+      p.sat || '',
+      p.metrics?.sprint || '',
+      p.metrics?.shuttle || '',
+      p.metrics?.lDrill || '',
+      p.metrics?.mph || '',
+      p.metrics?.broad || '',
+      p.metrics?.catching || '',
+      p.metrics?.throwing || '',
+      p.metrics?.flag || p.metrics?.flagPullingPct || '',
+      p.hudlLink || p.youtubeLink || p.instagramReelsUrl || '',
+      p.guardianEmail || '',
+      p.twitter || '',
+      [p.coachReferences?.hsName, p.coachReferences?.hsEmail, p.coachReferences?.hsPhone].filter(Boolean).join(' | '),
+      [p.coachReferences?.clubName, p.coachReferences?.clubEmail, p.coachReferences?.clubPhone].filter(Boolean).join(' | '),
+      scoutNotes[p.id] || '',
+    ];
+  };
+
   const exportDatabaseCSV = () => {
-    const headers = ["Name", "Position", "Class", "DNA Score", "GPA", "SAT", "40-Yd", "State", "Guardian Email", "Twitter", "Hudl Link"];
-    const rows = filteredPlayers.map(p => [ `"${p.name}"`, p.primaryPos, p.gradYear, p.dnaScore, p.gpa || 'N/A', p.sat || 'N/A', p.metrics?.sprint || 'N/A', p.state, p.guardianEmail || 'N/A', p.twitter || 'N/A', p.hudlLink || 'N/A' ]);
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
-    const link = document.createElement("a"); link.setAttribute("href", encodeURI(csvContent)); link.setAttribute("download", `DNA_Prospects_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link); link.click(); link.remove();
+    const headers = [
+      'Name', 'Position', 'Class', 'DNA Score', 'Status', 'High School', 'Club Team',
+      'City', 'State', 'GPA', 'SAT', '40-Yd', '5-10-5 Shuttle', 'L-Drill', 'Max Speed',
+      'Broad Jump', 'Catching %', 'Throwing %', 'Flag Pull %', 'Film Link',
+      'Guardian Email', 'Twitter', 'HS Coach', 'Club Coach', 'Private Scout Notes'
+    ];
+    downloadCSV(headers, filteredPlayers.map(p => buildPlayerRow(p)), `DNA_Prospects_${new Date().toISOString().split('T')[0]}.csv`);
   };
 
   const exportBoardCSV = () => {
-    const headers = ["Name", "Position", "Class", "Board Status", "DNA Score", "GPA", "SAT", "40-Yd", "State", "Guardian Email", "Twitter", "Hudl Link"];
-    const getRows = (statusArr, statusLabel) => statusArr.map(id => {
-      const p = players.find(player => player.id === id); if (!p) return null;
-      return [ `"${p.name}"`, p.primaryPos, p.gradYear, statusLabel, p.dnaScore, p.gpa || 'N/A', p.sat || 'N/A', p.metrics?.sprint || 'N/A', p.state, p.guardianEmail || 'N/A', p.twitter || 'N/A', p.hudlLink || 'N/A' ];
-    }).filter(Boolean);
-    const rows = [...getRows(boardData.priority, "Priority"), ...getRows(boardData.interested, "Interested"), ...getRows(boardData.pass, "Pass")];
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
-    const link = document.createElement("a"); link.setAttribute("href", encodeURI(csvContent)); link.setAttribute("download", `DNA_Recruiting_Board_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link); link.click(); link.remove();
+    const headers = [
+      'Name', 'Position', 'Class', 'Board Status', 'DNA Score', 'Status', 'High School', 'Club Team',
+      'City', 'State', 'GPA', 'SAT', '40-Yd', '5-10-5 Shuttle', 'L-Drill', 'Max Speed',
+      'Broad Jump', 'Catching %', 'Throwing %', 'Flag Pull %', 'Film Link',
+      'Guardian Email', 'Twitter', 'HS Coach', 'Club Coach', 'Private Scout Notes'
+    ];
+    const getRows = (statusArr, label) =>
+      statusArr.map(id => players.find(pl => pl.id === id)).filter(Boolean).map(p => buildPlayerRow(p, [label]));
+    const rows = [
+      ...getRows(boardData.priority, 'Priority'),
+      ...getRows(boardData.interested, 'Interested'),
+      ...getRows(boardData.pass, 'Pass'),
+    ];
+    downloadCSV(headers, rows, `DNA_Recruiting_Board_${new Date().toISOString().split('T')[0]}.csv`);
   };
 
   return (
@@ -472,7 +561,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
                       </thead>
                       <tbody className="divide-y divide-slate-50">
                         {filteredPlayers.length === 0 ? <tr><td colSpan="9" className="p-16 text-center text-sm font-medium text-slate-400">No athletes match criteria.</td></tr> : 
-                          filteredPlayers.map(p => <DatabaseRow key={p.id} player={p} onSelect={onSelect} boardData={boardData} onMoveToBoard={handleMoveToBoard} isSelected={selectedPlayerIds.includes(p.id)} onToggleSelect={toggleSelectPlayer} onMessageClick={handleOpenChat} />)
+                          filteredPlayers.map(p => <DatabaseRow key={p.id} player={p} onSelect={onSelect} boardData={boardData} onMoveToBoard={handleMoveToBoard} isSelected={selectedPlayerIds.includes(p.id)} onToggleSelect={toggleSelectPlayer} onMessageClick={handleOpenChat} onViewRefs={setViewingRefsPlayer} />)
                         }
                       </tbody>
                    </table>

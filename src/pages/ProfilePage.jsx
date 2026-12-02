@@ -363,6 +363,14 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
     ncsaUrl: player.ncsaUrl || '',
     instagramReelsUrl: player.instagramReelsUrl || '',
     offers: Array.isArray(player.offers) ? player.offers : [],
+    coachReferences: {
+      hsName: player.coachReferences?.hsName || '',
+      hsEmail: player.coachReferences?.hsEmail || '',
+      hsPhone: player.coachReferences?.hsPhone || '',
+      clubName: player.coachReferences?.clubName || '',
+      clubEmail: player.coachReferences?.clubEmail || '',
+      clubPhone: player.coachReferences?.clubPhone || '',
+    },
     ...overrides,
   });
 
@@ -488,6 +496,14 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
         ncsaUrl: (editForm.ncsaUrl || '').trim(),
         instagramReelsUrl: (editForm.instagramReelsUrl || '').trim(),
         offers: Array.isArray(editForm.offers) ? editForm.offers : [],
+        coachReferences: {
+          hsName: (editForm.coachReferences?.hsName || '').trim(),
+          hsEmail: (editForm.coachReferences?.hsEmail || '').trim(),
+          hsPhone: (editForm.coachReferences?.hsPhone || '').trim(),
+          clubName: (editForm.coachReferences?.clubName || '').trim(),
+          clubEmail: (editForm.coachReferences?.clubEmail || '').trim(),
+          clubPhone: (editForm.coachReferences?.clubPhone || '').trim(),
+        },
         updatedAt: Date.now(),
       };
 
@@ -1345,6 +1361,54 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                       </div>
                     </div>
                   </div>
+
+                  {(['admin', 'recruiter', 'scout'].includes(authRole) || isOwner) &&
+                    (player.coachReferences?.hsName || player.coachReferences?.clubName) && (
+                      <div className="pt-4 border-t border-slate-100">
+                        <div className="flex items-center justify-between mb-3">
+                          <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">
+                            Coach References
+                          </span>
+                          <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            Verified Scouts Only
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                          {player.coachReferences?.hsName && (
+                            <div className="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200/70">
+                              <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-500">High School Coach</span>
+                              <p className="font-extrabold text-slate-900 mt-0.5">{player.coachReferences.hsName}</p>
+                              {player.coachReferences.hsEmail && (
+                                <a href={`mailto:${player.coachReferences.hsEmail}`} className="text-[#1c7ed6] font-bold hover:underline block truncate mt-0.5">
+                                  {player.coachReferences.hsEmail}
+                                </a>
+                              )}
+                              {player.coachReferences.hsPhone && (
+                                <a href={`tel:${player.coachReferences.hsPhone}`} className="text-slate-600 font-semibold block mt-0.5">
+                                  {player.coachReferences.hsPhone}
+                                </a>
+                              )}
+                            </div>
+                          )}
+                          {player.coachReferences?.clubName && (
+                            <div className="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200/70">
+                              <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-500">Club / Travel Coach</span>
+                              <p className="font-extrabold text-slate-900 mt-0.5">{player.coachReferences.clubName}</p>
+                              {player.coachReferences.clubEmail && (
+                                <a href={`mailto:${player.coachReferences.clubEmail}`} className="text-[#1c7ed6] font-bold hover:underline block truncate mt-0.5">
+                                  {player.coachReferences.clubEmail}
+                                </a>
+                              )}
+                              {player.coachReferences.clubPhone && (
+                                <a href={`tel:${player.coachReferences.clubPhone}`} className="text-slate-600 font-semibold block mt-0.5">
+                                  {player.coachReferences.clubPhone}
+                                </a>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
                 </div>
 
                 <div className="lg:col-span-6 space-y-6">
@@ -1619,6 +1683,107 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                     ))}
                   </div>
                 )}
+              </div>
+
+              {/* 6. Coach References (Verified Scouts Only) */}
+              <div>
+                <div className="flex items-center justify-between mb-2 border-b border-slate-200 pb-2">
+                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-900">
+                    6. Coach References
+                  </h4>
+                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                    Verified Scouts Only
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500 mb-3">
+                  Hidden from the public and other families. Only verified college scouts can view these contacts.
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2.5">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">
+                      High School Coach
+                    </span>
+                    <input
+                      type="text"
+                      placeholder="Coach Full Name"
+                      value={editForm.coachReferences?.hsName || ''}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          coachReferences: { ...prev.coachReferences, hsName: e.target.value },
+                        }))
+                      }
+                      className="w-full bg-white border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                    />
+                    <input
+                      type="email"
+                      placeholder="Coach Email"
+                      value={editForm.coachReferences?.hsEmail || ''}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          coachReferences: { ...prev.coachReferences, hsEmail: e.target.value },
+                        }))
+                      }
+                      className="w-full bg-white border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                    />
+                    <input
+                      type="tel"
+                      placeholder="Coach Phone (Optional)"
+                      value={editForm.coachReferences?.hsPhone || ''}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          coachReferences: { ...prev.coachReferences, hsPhone: e.target.value },
+                        }))
+                      }
+                      className="w-full bg-white border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                    />
+                  </div>
+
+                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2.5">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">
+                      Club / Travel Coach
+                    </span>
+                    <input
+                      type="text"
+                      placeholder="Coach Full Name"
+                      value={editForm.coachReferences?.clubName || ''}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          coachReferences: { ...prev.coachReferences, clubName: e.target.value },
+                        }))
+                      }
+                      className="w-full bg-white border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                    />
+                    <input
+                      type="email"
+                      placeholder="Coach Email"
+                      value={editForm.coachReferences?.clubEmail || ''}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          coachReferences: { ...prev.coachReferences, clubEmail: e.target.value },
+                        }))
+                      }
+                      className="w-full bg-white border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                    />
+                    <input
+                      type="tel"
+                      placeholder="Coach Phone (Optional)"
+                      value={editForm.coachReferences?.clubPhone || ''}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({
+                          ...prev,
+                          coachReferences: { ...prev.coachReferences, clubPhone: e.target.value },
+                        }))
+                      }
+                      className="w-full bg-white border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                    />
+                  </div>
+                </div>
               </div>
 
               {/* Save & Delete Footer */}
