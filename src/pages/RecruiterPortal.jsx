@@ -1050,79 +1050,14 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
               </div>
             ) : (
               <div className="bg-white rounded-3xl border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse min-w-[800px]">
-                    <thead>
-                      <tr>
-                        <th className="p-5 border-b border-r border-slate-100 bg-slate-50/80 w-48 align-bottom">
-                          <span className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">Measured Metric</span>
-                        </th>
-                        {compareIds.map(id => {
-                          const p = players.find(player => player.id === id); if (!p) return null;
-                          return (
-                            <th key={p.id} className="p-5 border-b border-r last:border-r-0 border-slate-100 text-center relative w-64 bg-white">
-                              <button onClick={() => setCompareIds(compareIds.filter(cid => cid !== p.id))} className="absolute top-4 right-4 text-rose-400 hover:bg-rose-50 hover:text-rose-600 p-1.5 rounded-full transition-colors"><X size={16}/></button>
-                              <img src={p.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${p.name}`} className="w-20 h-20 mx-auto rounded-full object-cover mb-3 border border-slate-200" alt={p.name} />
-                              <div className="font-extrabold text-slate-900 uppercase text-sm tracking-tight cursor-pointer hover:text-[#1c7ed6] transition-colors" style={displayFont} onClick={() => onSelect(p)}>{p.name}</div>
-                              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1 mb-3">{p.primaryPos} • Class of {p.gradYear}</div>
-                              <BoardStatusDropdown playerId={p.id} className="w-full" />
-                            </th>
-                          );
-                        })}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-50">
-                      {[
-                        { label: 'DNA Score', key: 'dnaScore' },
-                        { label: 'High School GPA', key: 'gpa' },
-                        { label: 'State / Location', key: 'state' },
-                        { label: '40-Yd Dash', key: 'metrics.sprint' },
-                        { label: '5-10-5 Shuttle', key: 'metrics.shuttle' },
-                        { label: 'L-Drill', key: 'metrics.lDrill' },
-                        { label: 'Max Speed', key: 'metrics.mph' },
-                        { label: 'Broad Jump', key: 'metrics.broad' },
-                        { label: 'Vertical Jump', key: 'metrics.vertical' },
-                        { label: 'Catching %', key: 'metrics.catching' },
-                        { label: 'Throwing %', key: 'metrics.throwing' },
-                        { label: 'Flag Pull %', key: 'metrics.flag' }
-                      ].map((metric, i) => (
-                        <tr key={i} className="hover:bg-slate-50/50 transition-colors group">
-                          <td className="p-4 border-r border-slate-100 bg-slate-50/30 text-xs font-bold uppercase tracking-widest text-slate-600">{metric.label}</td>
-                          {compareIds.map(id => {
-                            const p = players.find(player => player.id === id);
-                            if (!p) return <td key={id} className="p-4 border-r border-slate-100"></td>;
-                            const val = metric.key.includes('.') ? p.metrics?.[metric.key.split('.')[1]] : p[metric.key];
-                            return (
-                              <td key={id} className={`p-4 text-center border-r last:border-r-0 border-slate-100 ${metric.key === 'dnaScore' ? 'bg-slate-50/30' : ''}`}>
-                                {metric.key === 'dnaScore' ? <span className="font-black text-2xl text-[#d6336c]" style={displayFont}>{val || '0.0'}</span> : <span className="font-semibold text-sm text-slate-700">{val || '-'}</span>}
-                              </td>
-                            );
-                          })}
-                        </tr>
-                      ))}
-                      <tr className="bg-slate-50/30">
-                        <td className="p-4 border-r border-slate-100 text-xs font-bold uppercase tracking-widest text-slate-600 align-middle">Highlight Film</td>
-                        {compareIds.map(id => {
-                          const p = players.find(player => player.id === id);
-                          return (
-                            <td key={id} className="p-4 text-center border-r last:border-r-0 border-slate-100">
-                               {p?.hudlLink ? <a href={p.hudlLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-white bg-slate-900 px-4 py-2 rounded-lg hover:bg-[#1c7ed6] transition-colors uppercase tracking-wide shadow-sm"><Video size={14}/> Film</a> : <span className="text-sm font-medium text-slate-400">-</span>}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                      <tr className="bg-slate-100/60 border-t-2 border-slate-200">
-                        <td className="p-4 border-r border-slate-200 text-xs font-black uppercase tracking-widest text-slate-700 align-middle">Board Status</td>
-                        {compareIds.map(id => <td key={id} className="p-4 text-center border-r last:border-r-0 border-slate-200"><BoardStatusDropdown playerId={id} className="w-full" /></td>)}
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
+                ...
               </div>
             )}
+            </div>
           </div>
         )}
-{editingNotePlayer && (
+
+        {editingNotePlayer && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
             <div className="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl border border-slate-100">
               <div className="flex justify-between items-center mb-3">
