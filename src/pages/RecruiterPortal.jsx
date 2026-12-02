@@ -4,8 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import { collection, query, where, onSnapshot, doc, updateDoc, getDocs } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { DndContext, useDraggable, useDroppable } from '@dnd-kit/core';
-import { Search, LayoutDashboard, GitCompare, Building, Star, Heart, MessageSquare, AtSign, Video, GripVertical, X, Send, Loader2, Shield, Download, Check, CheckCheck, Clock, Settings } from 'lucide-react';
+import { Search, LayoutDashboard, GitCompare, Building, Star, Heart, MessageSquare, AtSign, Video, GripVertical, X, Send, Loader2, Shield, Download, Check, CheckCheck, Clock, Settings, HelpCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { TutorialModal } from '../components/TutorialModal';
 
 const displayFont = { fontFamily: "'Outfit', sans-serif" };
 
@@ -140,6 +141,34 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
   const [sendingMessage, setSendingMessage] = useState(false);
 
   const [viewingRefsPlayer, setViewingRefsPlayer] = useState(null);
+
+  // First-Login Tutorial State
+  const scoutUserId = recruiterData?.uid || recruiterData?.email || '';
+  const tutorialStorageKey = scoutUserId ? `dna_tutorial_seen_recruiter_${scoutUserId}` : null;
+  const [manualTutorialOpen, setManualTutorialOpen] = useState(false);
+  const [dismissedTutorialKeys, setDismissedTutorialKeys] = useState({});
+  const hasSeenTutorial = useMemo(() => {
+    if (!tutorialStorageKey) return true;
+    if (dismissedTutorialKeys[tutorialStorageKey]) return true;
+    try {
+      return Boolean(localStorage.getItem(tutorialStorageKey));
+    } catch {
+      return true;
+    }
+  }, [tutorialStorageKey, dismissedTutorialKeys]);
+  const isTutorialOpen = manualTutorialOpen || !hasSeenTutorial;
+
+  const handleCloseTutorial = () => {
+    if (tutorialStorageKey) {
+      try {
+        localStorage.setItem(tutorialStorageKey, 'true');
+      } catch {
+        // Ignore storage restrictions
+      }
+      setDismissedTutorialKeys((prev) => ({ ...prev, [tutorialStorageKey]: true }));
+    }
+    setManualTutorialOpen(false);
+  };
 
   // Private Scout Notes State
   const [scoutNotes, setScoutNotes] = useState({});
@@ -498,6 +527,13 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
             >
               <span className={`w-2 h-2 rounded-full ${activelyRecruiting ? 'bg-emerald-400 animate-pulse' : 'bg-slate-400'}`} />
               {activelyRecruiting ? `Actively Recruiting (${recruitingNeeds.length})` : 'Claim & Set Team Needs'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setManualTutorialOpen(true)}
+              className="text-xs font-bold text-blue-300 border border-blue-400/30 bg-[#1c7ed6]/15 px-4 py-2.5 rounded-full hover:bg-[#1c7ed6] hover:text-white hover:border-[#1c7ed6] transition-colors uppercase tracking-wider flex items-center gap-1.5"
+            >
+              <HelpCircle size={13} /> Tips
             </button>
             <button
               type="button"
@@ -1299,6 +1335,12 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
             </div>
           </div>
         )}
+
+        <TutorialModal
+          isOpen={isTutorialOpen}
+          onClose={handleCloseTutorial}
+          role="recruiter"
+        />
       </div>
     </DndContext>
   );

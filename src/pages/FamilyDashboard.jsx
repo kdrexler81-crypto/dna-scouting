@@ -6,7 +6,7 @@ import {
   Shield, Clock, CheckCircle2, XCircle, Loader2, User, Mail, 
   Building, Trophy, Send, Check, CheckCheck, AlertCircle, Search, 
   ExternalLink, Copy, GraduationCap, MapPin, FileText, Eye, TrendingUp, 
-  BarChart3, Sparkles, Compass, ListChecks, Star, Square, CheckSquare, Settings, Flag
+  BarChart3, Sparkles, Compass, ListChecks, Star, Square, CheckSquare, Settings, Flag, HelpCircle
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useNavigate } from 'react-router-dom';
@@ -18,6 +18,7 @@ import { ProfilePage } from './ProfilePage';
 import { ClipboardList } from 'lucide-react';
 import { CollegeTradingCard, getQuestionnaireUrl } from '../components/CollegeTradingCard';
 import { CoachEmailModal } from '../components/CoachEmailModal';
+import { TutorialModal } from '../components/TutorialModal';
 
 const displayFont = { fontFamily: "'Barlow Condensed', sans-serif" };
 
@@ -90,6 +91,37 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
 
   // --- INTERACTIVE RECRUITING CHECKLIST STATE ---
   const [completedTasks, setCompletedTasks] = useState({});
+
+  // --- FIRST-LOGIN TUTORIAL STATE ---
+  const familyUserId = user?.uid || user?.email || '';
+  const tutorialRole = viewMode === 'parent' ? 'parent' : 'athlete';
+  const tutorialStorageKey = familyUserId
+    ? `dna_tutorial_seen_${tutorialRole}_${familyUserId}`
+    : null;
+  const [manualTutorialOpen, setManualTutorialOpen] = useState(false);
+  const [dismissedTutorialKeys, setDismissedTutorialKeys] = useState({});
+  const hasSeenTutorial = useMemo(() => {
+    if (!tutorialStorageKey) return true;
+    if (dismissedTutorialKeys[tutorialStorageKey]) return true;
+    try {
+      return Boolean(localStorage.getItem(tutorialStorageKey));
+    } catch {
+      return true;
+    }
+  }, [tutorialStorageKey, dismissedTutorialKeys]);
+  const isTutorialOpen = manualTutorialOpen || !hasSeenTutorial;
+
+  const handleCloseTutorial = () => {
+    if (tutorialStorageKey) {
+      try {
+        localStorage.setItem(tutorialStorageKey, 'true');
+      } catch {
+        // Ignore storage restrictions
+      }
+      setDismissedTutorialKeys((prev) => ({ ...prev, [tutorialStorageKey]: true }));
+    }
+    setManualTutorialOpen(false);
+  };
 
   useEffect(() => {
     if (!activeAthlete?.id) return;
@@ -517,6 +549,17 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
               </button>
             </>
           )}
+          <button
+            type="button"
+            onClick={() => setManualTutorialOpen(true)}
+            className={`text-xs font-bold border px-4 py-2.5 rounded-full uppercase tracking-wider transition-colors flex items-center gap-1.5 ${
+              viewMode === 'parent'
+                ? 'text-emerald-300 border-emerald-400/30 bg-emerald-500/15 hover:bg-emerald-600 hover:text-white hover:border-emerald-500'
+                : 'text-violet-700 border-violet-200 bg-violet-50 hover:bg-violet-600 hover:text-white hover:border-violet-600'
+            }`}
+          >
+            <HelpCircle size={13} /> Tips
+          </button>
           <button
             type="button"
             onClick={() => navigate('/account')}
@@ -1197,6 +1240,12 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
         college={emailModalCollege}
         athlete={activeAthlete}
         onClose={() => setEmailModalCollege(null)}
+      />
+
+      <TutorialModal
+        isOpen={isTutorialOpen}
+        onClose={handleCloseTutorial}
+        role={tutorialRole}
       />
     </div>
   );
