@@ -324,12 +324,10 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
         collegeDivision === 'All' ||
         new RegExp(`\\b${collegeDivision}\\b`, 'i').test(c.division || '');
       const matchesTarget = !showTargetsOnly || isTargetSchool(c.name);
-      return matchesSearch && matchesDiv && matchesTarget;
+      const matchesQuestionnaire = !showQuestionnaireOnly || Boolean(getQuestionnaireUrl(c));
+      return matchesSearch && matchesDiv && matchesTarget && matchesQuestionnaire;
     });
-    const matchesTarget = !showTargetsOnly || isTargetSchool(c.name);
-    const matchesQuestionnaire = !showQuestionnaireOnly || Boolean(getQuestionnaireUrl(c));
-    return matchesSearch && matchesDiv && matchesTarget && matchesQuestionnaire;
-  }, [collegeSearch, collegeDivision, COLLEGES_DB, showTargetsOnly, targetSchools]);
+  }, [collegeSearch, collegeDivision, COLLEGES_DB, showTargetsOnly, showQuestionnaireOnly, targetSchools]);
 
   // --- SMART COLLEGE MATCH RECOMMENDATION ENGINE ---
   const collegeMatches = useMemo(() => {
