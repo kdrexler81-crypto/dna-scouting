@@ -1042,21 +1042,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
           </div>
         )}
 
-            {compareIds.length === 0 ? (
-              <div className="bg-white rounded-3xl border border-slate-100 p-16 text-center shadow-sm">
-                <GitCompare size={48} className="mx-auto text-slate-200 mb-4" />
-                <h4 className="text-lg font-bold text-slate-800 uppercase tracking-tight" style={displayFont}>No Athletes Selected</h4>
-                <p className="text-sm text-slate-400 mt-2 font-medium">Use the dropdown above to add prospects to your comparison matrix.</p>
-              </div>
-            ) : (
-              <div className="bg-white rounded-3xl border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
-                ...
-              </div>
-            )}
-            </div>
-          </div>
-        )}
-
+            
         {editingNotePlayer && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
             <div className="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl border border-slate-100">
@@ -1140,7 +1126,6 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
             </div>
           </div>
         )}
-
         
         {/* SCOUT ACCOUNT DELETION MODAL */}
         {showDeleteModal && (
