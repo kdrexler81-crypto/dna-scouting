@@ -161,8 +161,17 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
     // 1. Listen to Board Data & Private Scout Notes
     const unsubBoard = onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'recruiters', recruiterData.uid), (docSnap) => {
       if (docSnap.exists()) {
-        if (docSnap.data().board) setBoardData(docSnap.data().board);
-        if (docSnap.data().notes) setScoutNotes(docSnap.data().notes);
+        const data = docSnap.data();
+        if (data.board) {
+          setBoardData({
+            priority: Array.isArray(data.board.priority) ? data.board.priority : [],
+            interested: Array.isArray(data.board.interested) ? data.board.interested : [],
+            pass: Array.isArray(data.board.pass) ? data.board.pass : [],
+          });
+        }
+        if (data.notes && typeof data.notes === 'object') {
+          setScoutNotes(data.notes);
+        }
       }
     });
 
@@ -818,22 +827,220 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
           </div>
         )}
         {activeTab === 'compare' && (
-          <div className="animate-in fade-in slide-in-from-right-4">
-            <div className="mb-8 p-6 bg-white rounded-3xl border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col md:flex-row items-center justify-between gap-5">
-               <div className="flex items-center gap-4">
-                  <div className="p-3 bg-purple-50 rounded-2xl"><GitCompare className="text-purple-500 shrink-0" size={24} /></div>
-                  <div>
-                    <h3 className="text-lg font-extrabold uppercase tracking-tight text-slate-900" style={displayFont}>Head-to-Head Comparison</h3>
-                    <p className="text-[11px] font-semibold text-slate-400 uppercase mt-0.5">Select up to 4 athletes to compare metrics side-by-side.</p>
-                  </div>
-               </div>
-               <div className="w-full md:w-80">
-                  <select className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1c7ed6]/20 transition-all cursor-pointer" value="" onChange={(e) => { if (e.target.value && compareIds.length < 4 && !compareIds.includes(e.target.value)) setCompareIds([...compareIds, e.target.value]); }}>
-                    <option value="" disabled>+ Add Athlete to Compare</option>
-                    {players.filter(p => !compareIds.includes(p.id)).sort((a,b) => a.name.localeCompare(b.name)).map(p => <option key={p.id} value={p.id}>{p.name} ({p.primaryPos}) - {p.dnaScore}</option>)}
+          <div className="animate-in fade-in slide-in-from-right-4 flex flex-col lg:flex-row gap-6 items-start">
+            {/* LEFT SIDEBAR: SEARCH, FILTERS & CLICKABLE ATHLETE LIST */}
+            <div className="w-full lg:w-80 shrink-0 bg-white rounded-3xl border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden flex flex-col lg:max-h-[820px]">
+              <div className="p-5 border-b border-slate-100 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-extrabold uppercase tracking-tight text-slate-900" style={displayFont}>
+                    Select Athletes ({compareIds.length}/4)
+                  </h3>
+                  {compareIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setCompareIds([])}
+                      className="text-[10px] font-bold uppercase tracking-wider text-rose-500 hover:underline"
+                    >
+                      Clear All
+                    </button>
+                  )}
+                </div>
+
+                {/* Search Input */}
+                <div className="relative">
+                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    placeholder="Search name, school, club..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+                  />
+                </div>
+
+                {/* Pos / Class / State Filters */}
+                <div className="grid grid-cols-3 gap-2">
+                  <select
+                    value={posFilter}
+                    onChange={(e) => setPosFilter(e.target.value)}
+                    className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-[11px] font-bold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+                  >
+                    {uniquePositions.map(pos => <option key={pos} value={pos}>{pos === 'All' ? 'Pos' : pos}</option>)}
                   </select>
-               </div>
+                  <select
+                    value={yearFilter}
+                    onChange={(e) => setYearFilter(e.target.value)}
+                    className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-[11px] font-bold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+                  >
+                    {uniqueYears.map(yr => <option key={yr} value={yr}>{yr === 'All' ? 'Class' : yr}</option>)}
+                  </select>
+                  <select
+                    value={stateFilter}
+                    onChange={(e) => setStateFilter(e.target.value)}
+                    className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-[11px] font-bold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+                  >
+                    {uniqueStates.map(st => <option key={st} value={st}>{st === 'All' ? 'State' : st}</option>)}
+                  </select>
+                </div>
+
+                {/* Quick Toggles */}
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setHasFilmOnly(!hasFilmOnly)}
+                    className={`flex-1 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider border transition-colors ${hasFilmOnly ? 'bg-[#1c7ed6] text-white border-[#1c7ed6]' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}
+                  >
+                    🎥 Film
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setUncommittedOnly(!uncommittedOnly)}
+                    className={`flex-1 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider border transition-colors ${uncommittedOnly ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}
+                  >
+                    Uncommitted
+                  </button>
+                </div>
+              </div>
+
+              {/* Scrollable Filtered Roster */}
+              <div className="flex-1 overflow-y-auto p-3 space-y-2 max-h-[400px] lg:max-h-none">
+                {filteredPlayers.length === 0 ? (
+                  <p className="text-center text-xs text-slate-400 font-medium py-8">No athletes match filters.</p>
+                ) : (
+                  filteredPlayers.map((p) => {
+                    const isAdded = compareIds.includes(p.id);
+                    const isFull = !isAdded && compareIds.length >= 4;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        disabled={isFull}
+                        onClick={() => {
+                          if (isAdded) {
+                            setCompareIds(compareIds.filter(cid => cid !== p.id));
+                          } else if (compareIds.length < 4) {
+                            setCompareIds([...compareIds, p.id]);
+                          }
+                        }}
+                        className={`w-full text-left p-3 rounded-2xl border transition-all flex items-center gap-3 ${
+                          isAdded
+                            ? 'bg-blue-50/70 border-[#1c7ed6] shadow-xs'
+                            : isFull
+                            ? 'bg-slate-50 border-slate-100 opacity-50 cursor-not-allowed'
+                            : 'bg-white border-slate-100 hover:border-slate-300 hover:bg-slate-50'
+                        }`}
+                      >
+                        <img
+                          src={p.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${p.name}`}
+                          alt={p.name}
+                          className="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-extrabold text-slate-900 truncate" style={displayFont}>{p.name}</p>
+                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate">
+                            {p.primaryPos} • {p.gradYear} • {p.state || 'N/A'}
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <span className="block text-xs font-black text-[#d6336c]" style={displayFont}>{p.dnaScore || '-'}</span>
+                          {isAdded && (
+                            <span className="text-[9px] font-extrabold text-[#1c7ed6] uppercase">Added ✓</span>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
             </div>
+
+            {/* RIGHT MAIN PANE: HEAD-TO-HEAD COMPARISON MATRIX */}
+            <div className="flex-1 min-w-0 w-full">
+              {compareIds.length === 0 ? (
+                <div className="bg-white rounded-3xl border border-slate-100 p-16 text-center shadow-sm">
+                  <GitCompare size={48} className="mx-auto text-slate-200 mb-4" />
+                  <h4 className="text-lg font-bold text-slate-800 uppercase tracking-tight" style={displayFont}>
+                    No Athletes Selected
+                  </h4>
+                  <p className="text-sm text-slate-400 mt-2 font-medium max-w-md mx-auto">
+                    Use the filters and athlete list on the left to select up to 4 prospects for a side-by-side comparison.
+                  </p>
+                </div>
+              ) : (
+                <div className="bg-white rounded-3xl border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse min-w-[650px]">
+                      <thead>
+                        <tr>
+                          <th className="p-5 border-b border-r border-slate-100 bg-slate-50/80 w-44 align-bottom">
+                            <span className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">Measured Metric</span>
+                          </th>
+                          {compareIds.map(id => {
+                            const p = players.find(player => player.id === id); if (!p) return null;
+                            return (
+                              <th key={p.id} className="p-5 border-b border-r last:border-r-0 border-slate-100 text-center relative w-56 bg-white">
+                                <button onClick={() => setCompareIds(compareIds.filter(cid => cid !== p.id))} className="absolute top-4 right-4 text-rose-400 hover:bg-rose-50 hover:text-rose-600 p-1.5 rounded-full transition-colors"><X size={16}/></button>
+                                <img src={p.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${p.name}`} className="w-16 h-16 mx-auto rounded-full object-cover mb-3 border border-slate-200" alt={p.name} />
+                                <div className="font-extrabold text-slate-900 uppercase text-sm tracking-tight cursor-pointer hover:text-[#1c7ed6] transition-colors" style={displayFont} onClick={() => onSelect(p)}>{p.name}</div>
+                                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1 mb-3">{p.primaryPos} • Class of {p.gradYear}</div>
+                                <BoardStatusDropdown playerId={p.id} className="w-full" />
+                              </th>
+                            );
+                          })}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-50">
+                        {[
+                          { label: 'DNA Score', key: 'dnaScore' },
+                          { label: 'High School GPA', key: 'gpa' },
+                          { label: 'State / Location', key: 'state' },
+                          { label: '40-Yd Dash', key: 'metrics.sprint' },
+                          { label: '5-10-5 Shuttle', key: 'metrics.shuttle' },
+                          { label: 'L-Drill', key: 'metrics.lDrill' },
+                          { label: 'Max Speed', key: 'metrics.mph' },
+                          { label: 'Broad Jump', key: 'metrics.broad' },
+                          { label: 'Vertical Jump', key: 'metrics.vertical' },
+                          { label: 'Catching %', key: 'metrics.catching' },
+                          { label: 'Throwing %', key: 'metrics.throwing' },
+                          { label: 'Flag Pull %', key: 'metrics.flag' }
+                        ].map((metric, i) => (
+                          <tr key={i} className="hover:bg-slate-50/50 transition-colors group">
+                            <td className="p-4 border-r border-slate-100 bg-slate-50/30 text-xs font-bold uppercase tracking-widest text-slate-600">{metric.label}</td>
+                            {compareIds.map(id => {
+                              const p = players.find(player => player.id === id);
+                              if (!p) return <td key={id} className="p-4 border-r border-slate-100"></td>;
+                              const val = metric.key.includes('.') ? p.metrics?.[metric.key.split('.')[1]] : p[metric.key];
+                              return (
+                                <td key={id} className={`p-4 text-center border-r last:border-r-0 border-slate-100 ${metric.key === 'dnaScore' ? 'bg-slate-50/30' : ''}`}>
+                                  {metric.key === 'dnaScore' ? <span className="font-black text-2xl text-[#d6336c]" style={displayFont}>{val || '0.0'}</span> : <span className="font-semibold text-sm text-slate-700">{val || '-'}</span>}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                        <tr className="bg-slate-50/30">
+                          <td className="p-4 border-r border-slate-100 text-xs font-bold uppercase tracking-widest text-slate-600 align-middle">Highlight Film</td>
+                          {compareIds.map(id => {
+                            const p = players.find(player => player.id === id);
+                            return (
+                              <td key={id} className="p-4 text-center border-r last:border-r-0 border-slate-100">
+                                {p?.hudlLink ? <a href={p.hudlLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-white bg-slate-900 px-4 py-2 rounded-lg hover:bg-[#1c7ed6] transition-colors uppercase tracking-wide shadow-sm"><Video size={14}/> Film</a> : <span className="text-sm font-medium text-slate-400">-</span>}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                        <tr className="bg-slate-100/60 border-t-2 border-slate-200">
+                          <td className="p-4 border-r border-slate-200 text-xs font-black uppercase tracking-widest text-slate-700 align-middle">Board Status</td>
+                          {compareIds.map(id => <td key={id} className="p-4 text-center border-r last:border-r-0 border-slate-200"><BoardStatusDropdown playerId={id} className="w-full" /></td>)}
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
             {compareIds.length === 0 ? (
               <div className="bg-white rounded-3xl border border-slate-100 p-16 text-center shadow-sm">
@@ -915,7 +1122,91 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
             )}
           </div>
         )}
+{editingNotePlayer && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+            <div className="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl border border-slate-100">
+              <div className="flex justify-between items-center mb-3">
+                <h3 className="font-extrabold text-slate-900 uppercase text-sm" style={displayFont}>
+                  Private Note: {editingNotePlayer.name}
+                </h3>
+                <button onClick={() => setEditingNotePlayer(null)} className="text-slate-400 hover:text-slate-600"><X size={18} /></button>
+              </div>
+              <textarea
+                rows={4}
+                placeholder="Private staff notes (e.g., Invite to June camp, great hip turn, 3.8 GPA)..."
+                value={noteDraft}
+                onChange={(e) => setNoteDraft(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm text-slate-800 focus:outline-none focus:border-[#1c7ed6]"
+              />
+              <div className="flex justify-end gap-2 mt-4">
+                <button onClick={() => setEditingNotePlayer(null)} className="px-4 py-2 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100">Cancel</button>
+                <button onClick={handleSaveScoutNote} className="px-5 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider bg-[#1c7ed6] hover:bg-blue-600 text-white">Save Note</button>
+              </div>
+            </div>
+          </div>
+        )}
 
+        {viewingRefsPlayer && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+            <div className="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl border border-slate-100">
+              <div className="flex justify-between items-center mb-4">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-600 block">
+                    Verified Scout Reference Check
+                  </span>
+                  <h3 className="font-extrabold text-slate-900 uppercase text-base" style={displayFont}>
+                    {viewingRefsPlayer.name} — Coach Contacts
+                  </h3>
+                </div>
+                <button onClick={() => setViewingRefsPlayer(null)} className="text-slate-400 hover:text-slate-600">
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                {viewingRefsPlayer.coachReferences?.hsName && (
+                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-1">
+                      High School Coach ({viewingRefsPlayer.highSchool || 'HS'})
+                    </span>
+                    <p className="text-sm font-extrabold text-slate-900">{viewingRefsPlayer.coachReferences.hsName}</p>
+                    {viewingRefsPlayer.coachReferences.hsEmail && (
+                      <a href={`mailto:${viewingRefsPlayer.coachReferences.hsEmail}`} className="text-xs font-bold text-[#1c7ed6] hover:underline block mt-1">
+                        {viewingRefsPlayer.coachReferences.hsEmail}
+                      </a>
+                    )}
+                    {viewingRefsPlayer.coachReferences.hsPhone && (
+                      <a href={`tel:${viewingRefsPlayer.coachReferences.hsPhone}`} className="text-xs font-semibold text-slate-600 hover:underline block mt-0.5">
+                        {viewingRefsPlayer.coachReferences.hsPhone}
+                      </a>
+                    )}
+                  </div>
+                )}
+
+                {viewingRefsPlayer.coachReferences?.clubName && (
+                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-1">
+                      Club Coach ({viewingRefsPlayer.clubTeam || 'Club'})
+                    </span>
+                    <p className="text-sm font-extrabold text-slate-900">{viewingRefsPlayer.coachReferences.clubName}</p>
+                    {viewingRefsPlayer.coachReferences.clubEmail && (
+                      <a href={`mailto:${viewingRefsPlayer.coachReferences.clubEmail}`} className="text-xs font-bold text-[#1c7ed6] hover:underline block mt-1">
+                        {viewingRefsPlayer.coachReferences.clubEmail}
+                      </a>
+                    )}
+                    {viewingRefsPlayer.coachReferences.clubPhone && (
+                      <a href={`tel:${viewingRefsPlayer.coachReferences.clubPhone}`} className="text-xs font-semibold text-slate-600 hover:underline block mt-0.5">
+                        {viewingRefsPlayer.coachReferences.clubPhone}
+                      </a>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        
         {/* SCOUT ACCOUNT DELETION MODAL */}
         {showDeleteModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 animate-in fade-in">
