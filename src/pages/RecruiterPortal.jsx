@@ -1,30 +1,63 @@
 // src/pages/RecruiterPortal.jsx
-import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { collection, query, where, onSnapshot, doc, updateDoc, getDocs } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
-import { DndContext, useDraggable, useDroppable } from '@dnd-kit/core';
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+  useDraggable,
+  useDroppable,
+  pointerWithin,
+  closestCorners,
+} from '@dnd-kit/core';
 import { Search, LayoutDashboard, GitCompare, Building, Star, Heart, MessageSquare, AtSign, Video, GripVertical, X, Send, Loader2, Shield, Download, Check, CheckCheck, Clock, Settings, HelpCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { TutorialModal } from '../components/TutorialModal';
 
 const displayFont = { fontFamily: "'Outfit', sans-serif" };
+const VALID_TABS = ['database', 'inbox', 'board', 'interested', 'compare'];
+const BOARD_COLUMNS = ['priority', 'interested', 'pass'];
 
 const DatabaseRow = ({ player, onSelect, boardData, onMoveToBoard, isSelected, onToggleSelect, onMessageClick, onViewRefs }) => {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: `db-${player.id}`,
+    data: { playerId: player.id, player, source: 'database' },
+  });
+
   let currentStatus = '';
   if (boardData.priority.includes(player.id)) currentStatus = 'priority';
   else if (boardData.interested.includes(player.id)) currentStatus = 'interested';
   else if (boardData.pass.includes(player.id)) currentStatus = 'pass';
 
   return (
-    <tr className={`hover:bg-slate-50/80 border-b border-slate-50 transition-colors group ${isSelected ? 'bg-blue-50/40' : ''}`}>
+    <tr
+      ref={setNodeRef}
+      className={`hover:bg-slate-50/80 border-b border-slate-50 transition-colors group ${
+        isDragging ? 'opacity-40 bg-blue-50/70' : isSelected ? 'bg-blue-50/40' : ''
+      }`}
+    >
       <td className="p-4 md:p-5 text-center"><input type="checkbox" checked={isSelected} onChange={() => onToggleSelect(player.id)} className="w-4 h-4 rounded border-slate-300 text-[#1c7ed6] focus:ring-[#1c7ed6] cursor-pointer" /></td>
       <td className="p-4 md:p-5">
-         <div className="flex items-center gap-4">
-           <img src={player.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${player.name}`} alt={player.name} className="w-10 h-10 rounded-full border border-slate-200 object-cover cursor-pointer hover:border-[#1c7ed6] transition-colors" onClick={() => onSelect(player)} />
-           <div onClick={() => onSelect(player)} className="cursor-pointer">
-             <p className="font-extrabold text-slate-900 text-sm group-hover:text-[#1c7ed6] transition-colors" style={displayFont}>{player.name}</p>
-             <p className="text-slate-400 text-[10px] font-bold tracking-widest uppercase mt-0.5">{player.city}, {player.state}</p>
+         <div className="flex items-center gap-3">
+           <button
+             type="button"
+             {...listeners}
+             {...attributes}
+             title="Drag to move"
+             aria-label={`Drag ${player.name} to board or compare`}
+             className="inline-flex items-center justify-center w-8 h-9 rounded-xl bg-slate-100 hover:bg-[#1c7ed6] text-slate-600 hover:text-white border border-slate-200 hover:border-[#1c7ed6] cursor-grab active:cursor-grabbing touch-none shrink-0 transition-colors shadow-xs"
+           >
+             <GripVertical size={18} strokeWidth={2.25} />
+           </button>
+           <img src={player.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${player.name}`} alt={player.name} className="w-10 h-10 rounded-full border border-slate-200 object-cover cursor-pointer hover:border-[#1c7ed6] transition-colors shrink-0" onClick={() => onSelect(player)} />
+           <div onClick={() => onSelect(player)} className="cursor-pointer min-w-0">
+             <p className="font-extrabold text-slate-900 text-sm group-hover:text-[#1c7ed6] transition-colors truncate" style={displayFont}>{player.name}</p>
+             <p className="text-slate-400 text-[10px] font-bold tracking-widest uppercase mt-0.5 truncate">{player.city}, {player.state}</p>
            </div>
          </div>
       </td>
@@ -59,16 +92,52 @@ const DatabaseRow = ({ player, onSelect, boardData, onMoveToBoard, isSelected, o
   );
 };
 
-const DraggableCard = ({ player, onClick, note, onEditNote }) => {
-  const { attributes, listeners, setNodeRef, transform } = useDraggable({ id: player.id });
-  const style = transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, zIndex: 999, position: 'relative' } : undefined;
-  
+const DraggableCard = ({ player, columnId, onClick, note, onEditNote }) => {
+  const { attributes, listeners, setNodeRef: setDragRef, isDragging } = useDraggable({
+    id: player.id,
+    data: { playerId: player.id, player, source: 'board', columnId },
+  });
+  const { setNodeRef: setDropRef } = useDroppable({
+    id: player.id,
+    data: { type: 'card', columnId, playerId: player.id },
+    disabled: isDragging,
+  });
+
+  const setCombinedRef = useCallback(
+    (node) => {
+      setDragRef(node);
+      setDropRef(node);
+    },
+    [setDragRef, setDropRef]
+  );
+
   return (
-    <div ref={setNodeRef} style={style} {...listeners} {...attributes} className="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-[0_4px_12px_rgb(0,0,0,0.03)] cursor-grab active:cursor-grabbing hover:border-[#1c7ed6]/50 hover:shadow-md transition-all relative group touch-none">
+    <div
+      ref={setCombinedRef}
+      className={`bg-white p-3.5 rounded-2xl border shadow-[0_4px_12px_rgb(0,0,0,0.03)] transition-all relative group ${
+        isDragging
+          ? 'opacity-35 scale-[0.98] border-dashed border-[#1c7ed6] bg-blue-50/40'
+          : 'border-slate-100 hover:border-[#1c7ed6]/50 hover:shadow-md'
+      }`}
+    >
        <div className="flex items-center gap-3">
-         <GripVertical size={16} className="text-slate-300 absolute left-1.5 top-7 opacity-0 group-hover:opacity-100 transition-opacity" />
-         <img src={player.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${player.name}`} className="w-12 h-12 rounded-full border border-slate-100 ml-3 object-cover" alt={player.name} />
-         <div className="flex-1 min-w-0" onPointerDown={(e) => { e.stopPropagation(); onClick(player); }}>
+         <button
+           type="button"
+           {...listeners}
+           {...attributes}
+           title="Drag to move"
+           aria-label={`Drag ${player.name} to move`}
+           className="flex items-center justify-center w-9 h-11 rounded-xl bg-slate-100 hover:bg-[#1c7ed6] text-slate-600 hover:text-white border border-slate-200 hover:border-[#1c7ed6] cursor-grab active:cursor-grabbing touch-none shrink-0 transition-colors shadow-xs"
+         >
+           <GripVertical size={20} strokeWidth={2.25} />
+         </button>
+         <img
+           src={player.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${player.name}`}
+           className="w-11 h-11 rounded-full border border-slate-100 object-cover shrink-0 cursor-pointer hover:border-[#1c7ed6] transition-colors"
+           alt={player.name}
+           onClick={() => onClick(player)}
+         />
+         <div className="flex-1 min-w-0 cursor-pointer" onClick={() => onClick(player)}>
            <p className="text-sm font-bold text-slate-800 truncate group-hover:text-[#1c7ed6] transition-colors" style={displayFont}>{player.name}</p>
            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate mt-0.5">{player.primaryPos} • {player.gradYear}</p>
          </div>
@@ -78,10 +147,7 @@ const DraggableCard = ({ player, onClick, note, onEditNote }) => {
          </div>
        </div>
 
-       <div
-         className="mt-2.5 pt-2.5 border-t border-slate-100 flex items-start justify-between gap-2 ml-3"
-         onPointerDown={(e) => e.stopPropagation()}
-       >
+       <div className="mt-2.5 pt-2.5 border-t border-slate-100 flex items-start justify-between gap-2">
          {note ? (
            <p className="text-[11px] text-slate-600 line-clamp-2 flex-1 leading-snug">{note}</p>
          ) : (
@@ -99,25 +165,161 @@ const DraggableCard = ({ player, onClick, note, onEditNote }) => {
   );
 };
 
-const DroppableColumn = ({ id, title, players, onPlayerClick, scoutNotes, onEditNote }) => {
-  const { isOver, setNodeRef } = useDroppable({ id });
+const DragPreviewCard = ({ player }) => {
+  if (!player) return null;
   return (
-    <div className="flex flex-col bg-slate-50/50 rounded-3xl border border-slate-100 w-full md:flex-1 md:min-w-[300px] md:h-[650px]">
-       <div className="shrink-0 p-5 border-b border-slate-100 bg-white flex justify-between items-center rounded-t-3xl">
+    <div className="bg-white p-3.5 rounded-2xl border-2 border-[#1c7ed6] shadow-2xl w-[290px] rotate-1 pointer-events-none">
+      <div className="flex items-center gap-3">
+        <div className="flex items-center justify-center w-9 h-11 rounded-xl bg-[#1c7ed6] text-white shrink-0">
+          <GripVertical size={20} strokeWidth={2.25} />
+        </div>
+        <img
+          src={player.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${player.name}`}
+          className="w-11 h-11 rounded-full border border-slate-200 object-cover shrink-0"
+          alt={player.name}
+        />
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-extrabold text-slate-900 truncate" style={displayFont}>{player.name}</p>
+          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest truncate mt-0.5">
+            {player.primaryPos} • {player.gradYear}
+          </p>
+        </div>
+        <div className="text-center shrink-0 pr-1">
+          <span className="block text-[9px] font-bold text-slate-400 uppercase mb-0.5">DNA</span>
+          <span className="text-sm font-black text-[#d6336c]" style={displayFont}>{player.dnaScore}</span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const DroppableColumn = ({ id, title, players, onPlayerClick, scoutNotes, onEditNote, isDraggingAny }) => {
+  const { isOver, setNodeRef } = useDroppable({
+    id,
+    data: { type: 'column', columnId: id },
+  });
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={`flex flex-col rounded-3xl border w-full md:flex-1 md:min-w-[300px] md:h-[650px] transition-all ${
+        isOver
+          ? 'bg-blue-50/70 border-[#1c7ed6] ring-2 ring-[#1c7ed6]/40 shadow-lg'
+          : isDraggingAny
+          ? 'bg-slate-50/70 border-slate-200 border-dashed'
+          : 'bg-slate-50/50 border-slate-100'
+      }`}
+    >
+       <div className={`shrink-0 p-5 border-b flex justify-between items-center rounded-t-3xl transition-colors ${isOver ? 'bg-blue-50 border-blue-200' : 'bg-white border-slate-100'}`}>
          <h3 className="font-extrabold text-slate-800 uppercase tracking-tight text-sm" style={displayFont}>{title}</h3>
-         <span className="text-[11px] font-bold bg-slate-100 text-slate-500 px-2.5 py-1 rounded-full">{players.length}</span>
+         <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${isOver ? 'bg-[#1c7ed6] text-white' : 'bg-slate-100 text-slate-500'}`}>{players.length}</span>
        </div>
-       <div ref={setNodeRef} className={`flex-1 p-4 min-h-[120px] md:overflow-y-auto space-y-3 transition-colors rounded-b-3xl ${isOver ? 'bg-blue-50/50 ring-2 ring-inset ring-[#1c7ed6]/20' : ''}`}>
-         {players.map(p => (
-           <DraggableCard
-             key={p.id}
-             player={p}
-             onClick={onPlayerClick}
-             note={scoutNotes?.[p.id] || ''}
-             onEditNote={onEditNote}
-           />
-         ))}
+       <div className="flex-1 p-4 min-h-[160px] md:overflow-y-auto space-y-3 rounded-b-3xl">
+         {players.length === 0 ? (
+           <div
+             className={`h-full min-h-[120px] rounded-2xl border-2 border-dashed flex flex-col items-center justify-center p-6 text-center transition-colors ${
+               isOver
+                 ? 'border-[#1c7ed6] bg-blue-100/50 text-[#1c7ed6]'
+                 : 'border-slate-200 text-slate-400'
+             }`}
+           >
+             <p className="text-xs font-extrabold uppercase tracking-wider">
+               {isOver ? `Drop into ${title}` : 'Drag a prospect here'}
+             </p>
+           </div>
+         ) : (
+           players.map(p => (
+             <DraggableCard
+               key={p.id}
+               player={p}
+               columnId={id}
+               onClick={onPlayerClick}
+               note={scoutNotes?.[p.id] || ''}
+               onEditNote={onEditNote}
+             />
+           ))
+         )}
        </div>
+    </div>
+  );
+};
+
+const DroppableTabButton = ({
+  dropId,
+  isActive,
+  isDraggingAny,
+  dragAccent = 'blue',
+  onClick,
+  dataTour,
+  children,
+}) => {
+  const { isOver, setNodeRef } = useDroppable({
+    id: dropId,
+    data: { type: 'tab', dropId },
+  });
+
+  const overClass =
+    dragAccent === 'pink'
+      ? 'ring-4 ring-[#d6336c] bg-pink-50 text-[#d6336c] scale-[1.03] shadow-lg'
+      : 'ring-4 ring-[#1c7ed6] bg-blue-50 text-[#1c7ed6] scale-[1.03] shadow-lg';
+  const inviteClass =
+    dragAccent === 'pink'
+      ? 'ring-2 ring-dashed ring-[#d6336c]/50 bg-pink-50/40 text-[#d6336c]'
+      : 'ring-2 ring-dashed ring-[#1c7ed6]/50 bg-blue-50/40 text-[#1c7ed6]';
+
+  return (
+    <button
+      ref={setNodeRef}
+      type="button"
+      data-tour={dataTour}
+      onClick={onClick}
+      className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${
+        isOver
+          ? overClass
+          : isDraggingAny && !isActive
+          ? inviteClass
+          : isActive
+          ? 'text-white shadow-md'
+          : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+      }`}
+      style={
+        isActive && !isOver
+          ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }
+          : undefined
+      }
+    >
+      {children}
+    </button>
+  );
+};
+
+const QuickDropZone = ({ id, label, tone = 'blue' }) => {
+  const { isOver, setNodeRef } = useDroppable({
+    id,
+    data: { type: 'quick-bar', targetId: id },
+  });
+
+  const toneClasses = {
+    emerald: isOver
+      ? 'bg-emerald-500 text-white border-emerald-400 scale-[1.03] shadow-lg'
+      : 'bg-emerald-500/15 text-emerald-200 border-emerald-400/40',
+    blue: isOver
+      ? 'bg-[#1c7ed6] text-white border-blue-400 scale-[1.03] shadow-lg'
+      : 'bg-[#1c7ed6]/20 text-blue-200 border-blue-400/40',
+    slate: isOver
+      ? 'bg-slate-600 text-white border-slate-400 scale-[1.03] shadow-lg'
+      : 'bg-slate-700/60 text-slate-200 border-slate-500/50',
+    pink: isOver
+      ? 'bg-[#d6336c] text-white border-pink-400 scale-[1.03] shadow-lg'
+      : 'bg-[#d6336c]/20 text-pink-200 border-pink-400/40',
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={`flex-1 min-w-[140px] px-4 py-3 rounded-2xl border-2 border-dashed text-center text-[11px] font-extrabold uppercase tracking-wider transition-all ${toneClasses[tone]}`}
+    >
+      {label}
     </div>
   );
 };
@@ -126,11 +328,64 @@ const DroppableColumn = ({ id, title, players, onPlayerClick, scoutNotes, onEdit
 export const RecruiterPortal = ({ onSelect, onLogout }) => {
   const { app, appId, db, players, recruiterData } = useApp();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [activeTab, setActiveTab] = useState('database');
+  const tabParam = searchParams.get('tab');
+  const activeTab = VALID_TABS.includes(tabParam) ? tabParam : 'database';
+
+  const setActiveTab = useCallback(
+    (nextTab) => {
+      const safeTab = VALID_TABS.includes(nextTab) ? nextTab : 'database';
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set('tab', safeTab);
+          return next;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
+
   const [boardData, setBoardData] = useState({ priority: [], interested: [], pass: [] });
   const [compareIds, setCompareIds] = useState([]);
   const [selectedPlayerIds, setSelectedPlayerIds] = useState([]);
+  const [activeDrag, setActiveDrag] = useState(null);
+  const [dropToast, setDropToast] = useState(null);
+  const toastTimerRef = useRef(null);
+
+  const showDropToast = useCallback((message) => {
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    setDropToast(message);
+    toastTimerRef.current = window.setTimeout(() => {
+      setDropToast(null);
+      toastTimerRef.current = null;
+    }, 2600);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: { distance: 6 },
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 150, tolerance: 6 },
+    })
+  );
+
+  const collisionDetectionStrategy = useCallback((args) => {
+    const pointerCollisions = pointerWithin(args);
+    if (pointerCollisions.length > 0) {
+      return pointerCollisions;
+    }
+    return closestCorners(args);
+  }, []);
   
   // Threaded Messaging State
   const [threads, setThreads] = useState([]);
@@ -369,7 +624,103 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
 
   
   const getBoardStatus = (playerId) => { if (boardData.priority.includes(playerId)) return 'priority'; if (boardData.interested.includes(playerId)) return 'interested'; if (boardData.pass.includes(playerId)) return 'pass'; return ''; };
-  const handleMoveToBoard = async (playerId, destCol) => { const newBoard = { priority: boardData.priority.filter(id => id !== playerId), interested: boardData.interested.filter(id => id !== playerId), pass: boardData.pass.filter(id => id !== playerId) }; if (destCol) newBoard[destCol].push(playerId); setBoardData(newBoard); try { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'recruiters', recruiterData.uid), { board: newBoard }); } catch (err) { console.error("Error saving board", err); } };
+  const handleMoveToBoard = async (playerId, destCol) => {
+    if (!playerId) return;
+    const cleanId = String(playerId);
+    const newBoard = {
+      priority: boardData.priority.filter((id) => id !== cleanId),
+      interested: boardData.interested.filter((id) => id !== cleanId),
+      pass: boardData.pass.filter((id) => id !== cleanId),
+    };
+    if (destCol && BOARD_COLUMNS.includes(destCol) && !newBoard[destCol].includes(cleanId)) {
+      newBoard[destCol].push(cleanId);
+    }
+    setBoardData(newBoard);
+    if (db && recruiterData?.uid) {
+      try {
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'recruiters', recruiterData.uid), { board: newBoard });
+      } catch (err) {
+        console.error("Error saving board", err);
+      }
+    }
+  };
+
+  const resolveTargetColumn = useCallback(
+    (overId) => {
+      if (!overId) return null;
+      const id = String(overId);
+      if (BOARD_COLUMNS.includes(id)) return id;
+      if (id === 'drop-board') return 'interested';
+      if (boardData.priority.includes(id)) return 'priority';
+      if (boardData.interested.includes(id)) return 'interested';
+      if (boardData.pass.includes(id)) return 'pass';
+      return null;
+    },
+    [boardData]
+  );
+
+  const handleAddToCompare = (playerId, playerName) => {
+    const label = playerName || players.find((p) => p.id === playerId)?.name || 'Athlete';
+    if (compareIds.includes(playerId)) {
+      showDropToast(`${label} is already in Compare (${compareIds.length}/4)`);
+      return;
+    }
+    if (compareIds.length >= 4) {
+      showDropToast('Compare list is full (max 4 athletes). Remove one first.');
+      return;
+    }
+    const next = [...compareIds, playerId];
+    setCompareIds(next);
+    showDropToast(`Added ${label} to Compare (${next.length}/4)`);
+  };
+
+  const handleDragStart = (event) => {
+    const dragData = event.active?.data?.current;
+    const rawId = String(event.active?.id || '');
+    const playerId = dragData?.playerId || rawId.replace(/^db-/, '');
+    const player = dragData?.player || players.find((p) => p.id === playerId) || null;
+    setActiveDrag({
+      playerId,
+      player,
+      source: dragData?.source || (rawId.startsWith('db-') ? 'database' : 'board'),
+    });
+  };
+
+  const handleDragCancel = () => {
+    setActiveDrag(null);
+  };
+
+  const handleDragEnd = async (event) => {
+    const { active, over } = event;
+    const dragData = active?.data?.current;
+    const rawId = String(active?.id || '');
+    const playerId = dragData?.playerId || rawId.replace(/^db-/, '');
+    const draggedPlayer = dragData?.player || players.find((p) => p.id === playerId);
+    setActiveDrag(null);
+
+    if (!over || !playerId) return;
+
+    const overId = String(over.id);
+
+    if (overId === 'drop-compare' || overId === 'drop-compare-bar') {
+      handleAddToCompare(playerId, draggedPlayer?.name);
+      return;
+    }
+
+    const targetCol = resolveTargetColumn(overId);
+    if (!targetCol) return;
+
+    const currentCol = getBoardStatus(playerId);
+    if (currentCol === targetCol && overId !== 'drop-board') return;
+
+    await handleMoveToBoard(playerId, targetCol);
+    const colLabels = {
+      priority: 'High Priority',
+      interested: 'Interested / Watch',
+      pass: 'Pass / Archive',
+    };
+    showDropToast(`${draggedPlayer?.name || 'Athlete'} moved to ${colLabels[targetCol]}`);
+  };
   const handleBatchMoveToBoard = async (destCol) => { if (selectedPlayerIds.length === 0) return; const newBoard = { priority: boardData.priority.filter(id => !selectedPlayerIds.includes(id)), interested: boardData.interested.filter(id => !selectedPlayerIds.includes(id)), pass: boardData.pass.filter(id => !selectedPlayerIds.includes(id)) }; if (destCol) newBoard[destCol].push(...selectedPlayerIds); setBoardData(newBoard); setSelectedPlayerIds([]); try { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'recruiters', recruiterData.uid), { board: newBoard }); } catch (err) { console.error("Error saving batch update", err); } };
   const toggleSelectPlayer = (id) => setSelectedPlayerIds(prev => prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]);
   const toggleSelectAll = () => { const allFilteredIds = filteredPlayers.map(p => p.id); const areAllSelected = allFilteredIds.every(id => selectedPlayerIds.includes(id)); if (areAllSelected) setSelectedPlayerIds(prev => prev.filter(id => !allFilteredIds.includes(id))); else setSelectedPlayerIds(prev => [...new Set([...prev, ...allFilteredIds])]); };
@@ -504,8 +855,16 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
     downloadCSV(headers, rows, `DNA_Recruiting_Board_${new Date().toISOString().split('T')[0]}.csv`);
   };
 
+  const totalBoardCount = boardData.priority.length + boardData.interested.length + boardData.pass.length;
+
   return (
-    <DndContext onDragEnd={async (e) => { if (e.over) handleMoveToBoard(String(e.active.id), e.over.id); }}>
+    <DndContext
+      sensors={sensors}
+      collisionDetection={collisionDetectionStrategy}
+      onDragStart={handleDragStart}
+      onDragCancel={handleDragCancel}
+      onDragEnd={handleDragEnd}
+    >
       <div className="max-w-[1600px] mx-auto p-4 py-8 animate-in fade-in relative">
         <div className="bg-slate-900 rounded-3xl p-8 shadow-xl flex flex-col md:flex-row justify-between items-center gap-6 mb-10 border border-slate-800" style={{ borderTop: '4px solid #1c7ed6' }}>
           <div className="flex items-center gap-5">
@@ -553,7 +912,21 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
         <div className="flex flex-wrap gap-2 sm:gap-4 mb-8 bg-white p-2 rounded-2xl shadow-sm border border-slate-100">
            <button data-tour="scout-search" onClick={() => setActiveTab('database')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'database' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'database' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><Search size={16} className="hidden sm:block"/> Database</button>
            <button data-tour="scout-messages" onClick={() => setActiveTab('inbox')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'inbox' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'inbox' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><MessageSquare size={16} className="hidden sm:block"/> Inbox</button>
-           <button data-tour="scout-board" onClick={() => setActiveTab('board')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'board' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'board' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><LayoutDashboard size={16} className="hidden sm:block"/> Board</button>
+           <DroppableTabButton
+             dropId="drop-board"
+             dataTour="scout-board"
+             isActive={activeTab === 'board'}
+             isDraggingAny={Boolean(activeDrag && activeDrag.source === 'database')}
+             dragAccent="blue"
+             onClick={() => setActiveTab('board')}
+           >
+             <LayoutDashboard size={16} className="hidden sm:block"/> Board
+             {totalBoardCount > 0 && (
+               <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${activeTab === 'board' ? 'bg-white/20 text-white' : 'bg-blue-100 text-[#1c7ed6]'}`}>
+                 {totalBoardCount}
+               </span>
+             )}
+           </DroppableTabButton>
            <button data-tour="scout-interested" onClick={() => setActiveTab('interested')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'interested' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'interested' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}>
              <Heart size={16} className="hidden sm:block"/> Interested
              {interestedAthletes.length > 0 && (
@@ -562,8 +935,41 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
                </span>
              )}
            </button>
-           <button data-tour="scout-compare" onClick={() => setActiveTab('compare')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'compare' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'compare' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><GitCompare size={16} className="hidden sm:block"/> Compare</button>
+           <DroppableTabButton
+             dropId="drop-compare"
+             dataTour="scout-compare"
+             isActive={activeTab === 'compare'}
+             isDraggingAny={Boolean(activeDrag)}
+             dragAccent="pink"
+             onClick={() => setActiveTab('compare')}
+           >
+             <GitCompare size={16} className="hidden sm:block"/> Compare
+             {compareIds.length > 0 && (
+               <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${activeTab === 'compare' ? 'bg-white/20 text-white' : 'bg-[#d6336c] text-white'}`}>
+                 {compareIds.length}/4
+               </span>
+             )}
+           </DroppableTabButton>
         </div>
+
+        {activeDrag && activeTab === 'database' && (
+          <div className="sticky top-3 z-40 mb-6 bg-slate-900/95 text-white p-4 rounded-3xl shadow-2xl border border-slate-700 animate-in fade-in">
+            <div className="flex items-center justify-between gap-3 mb-3 px-1">
+              <span className="text-[10px] font-black uppercase tracking-widest text-blue-300">
+                Drop {activeDrag.player?.name || 'Prospect'} onto a Board Column or Compare:
+              </span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Or drop onto the Board / Compare tabs above
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <QuickDropZone id="priority" label="⭐ High Priority" tone="emerald" />
+              <QuickDropZone id="interested" label="👀 Interested / Watch" tone="blue" />
+              <QuickDropZone id="pass" label="🚫 Pass / Archive" tone="slate" />
+              <QuickDropZone id="drop-compare-bar" label={`⚖️ Add to Compare (${compareIds.length}/4)`} tone="pink" />
+            </div>
+          </div>
+        )}
 
         {activeTab === 'database' && (
           <div className="animate-in fade-in slide-in-from-left-4">
@@ -753,7 +1159,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
                    <div className="p-3 bg-amber-50 rounded-2xl"><Star className="text-amber-500 shrink-0" size={24} /></div>
                    <div>
                      <h3 className="text-lg font-extrabold uppercase tracking-tight text-slate-900" style={displayFont}>Recruiting Board</h3>
-                     <p className="text-[11px] font-semibold text-slate-400 uppercase mt-0.5">Use the database tab to save prospects here.</p>
+                     <p className="text-[11px] font-semibold text-slate-400 uppercase mt-0.5">Drag cards by the grip handle across columns or drop onto Compare.</p>
                    </div>
                 </div>
                 <button onClick={exportBoardCSV} className="text-[10px] font-bold text-white bg-slate-900 px-5 py-2.5 rounded-full flex items-center gap-2 uppercase tracking-wider hover:bg-[#1c7ed6] transition-colors shadow-sm whitespace-nowrap"><Download size={14}/> Export Board to CSV</button>
@@ -766,6 +1172,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
                   onPlayerClick={onSelect}
                   scoutNotes={scoutNotes}
                   onEditNote={(p) => { setEditingNotePlayer(p); setNoteDraft(scoutNotes[p.id] || ''); }}
+                  isDraggingAny={Boolean(activeDrag)}
                 />
                 <DroppableColumn
                   id="interested"
@@ -774,6 +1181,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
                   onPlayerClick={onSelect}
                   scoutNotes={scoutNotes}
                   onEditNote={(p) => { setEditingNotePlayer(p); setNoteDraft(scoutNotes[p.id] || ''); }}
+                  isDraggingAny={Boolean(activeDrag)}
                 />
                 <DroppableColumn
                   id="pass"
@@ -782,6 +1190,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
                   onPlayerClick={onSelect}
                   scoutNotes={scoutNotes}
                   onEditNote={(p) => { setEditingNotePlayer(p); setNoteDraft(scoutNotes[p.id] || ''); }}
+                  isDraggingAny={Boolean(activeDrag)}
                 />
              </div>
           </div>
@@ -1344,7 +1753,18 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
           role="recruiter"
           onActivateTab={setActiveTab}
         />
+
+        {dropToast && (
+          <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-2.5 text-xs font-extrabold uppercase tracking-wider animate-in fade-in">
+            <Check size={15} className="text-emerald-400 shrink-0" />
+            <span>{dropToast}</span>
+          </div>
+        )}
       </div>
+
+      <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.18, 0.67, 0.6, 1.22)' }}>
+        <DragPreviewCard player={activeDrag?.player} />
+      </DragOverlay>
     </DndContext>
   );
 };

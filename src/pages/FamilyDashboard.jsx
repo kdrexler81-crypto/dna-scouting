@@ -1015,12 +1015,6 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                   </div>
                 </div>
               )}
-              {myLinkedAthlete && (
-                <SocialBioToolkit
-                  player={myLinkedAthlete}
-                  profileUrl={`https://www.dnaflagratings.com/player/${myLinkedAthlete.id}`}
-                />
-              )}
 
               {/* TAB 3: SMART COLLEGE MATCH + FULL DIRECTORY */}
               {athleteTab === 'directory' && (
