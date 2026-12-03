@@ -18,6 +18,7 @@ import {
 import { Search, LayoutDashboard, GitCompare, Building, Star, Heart, MessageSquare, AtSign, Video, GripVertical, X, Send, Loader2, Shield, Download, Check, CheckCheck, Clock, HelpCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { TutorialModal } from '../components/TutorialModal';
+import { getBestEverMetrics } from '../utils/bestMetrics';
 
 const displayFont = { fontFamily: "'Outfit', sans-serif" };
 const VALID_TABS = ['database', 'inbox', 'board', 'interested', 'compare'];
@@ -33,6 +34,8 @@ const DatabaseRow = ({ player, onSelect, boardData, onMoveToBoard, isSelected, o
   if (boardData.priority.includes(player.id)) currentStatus = 'priority';
   else if (boardData.interested.includes(player.id)) currentStatus = 'interested';
   else if (boardData.pass.includes(player.id)) currentStatus = 'pass';
+
+  const best = getBestEverMetrics(player);
 
   return (
     <tr
@@ -61,9 +64,9 @@ const DatabaseRow = ({ player, onSelect, boardData, onMoveToBoard, isSelected, o
            </div>
          </div>
       </td>
-      <td className="p-4 md:p-5 text-center"><span className="font-black text-lg text-[#d6336c] bg-white px-3 py-1 rounded-lg border border-slate-100 shadow-sm" style={displayFont}>{player.dnaScore}</span></td>
+      <td className="p-4 md:p-5 text-center"><span className="font-black text-lg text-[#d6336c] bg-white px-3 py-1 rounded-lg border border-slate-100 shadow-sm" style={displayFont}>{best.dnaScore || player.dnaScore}</span></td>
       <td className="p-4 md:p-5 text-center text-xs font-bold text-slate-600">{player.primaryPos} / {player.gradYear}</td>
-      <td className="p-4 md:p-5 text-center text-xs font-semibold text-slate-600">{player.metrics?.sprint || '-'}</td>
+      <td className="p-4 md:p-5 text-center text-xs font-semibold text-slate-600">{best.sprint || '-'}</td>
       <td className="p-4 md:p-5 text-center text-xs font-semibold text-slate-600">{player.gpa || '-'}</td>
       <td className="p-4 md:p-5 text-center">
          <div className="flex flex-col items-center gap-2 w-full max-w-[100px] mx-auto">
@@ -613,6 +616,8 @@ export const RecruiterPortal = ({ onSelect }) => {
         (p.clubTeam || '').toLowerCase().includes(q) ||
         (p.city || '').toLowerCase().includes(q);
 
+      const bestNumeric = getBestEverMetrics(p).numeric;
+
       return (
         matchesSearch &&
         (posFilter === 'All' || p.primaryPos === posFilter) &&
@@ -620,13 +625,13 @@ export const RecruiterPortal = ({ onSelect }) => {
         (stateFilter === 'All' || p.state === stateFilter) &&
         (!hasFilmOnly || hasFilm(p)) &&
         (!uncommittedOnly || !isCommitted(p)) &&
-        ((Number(p.dnaScore) || 0) >= Number(minDna)) &&
+        ((bestNumeric.dnaScore ?? Number(p.dnaScore) ?? 0) >= Number(minDna)) &&
         ((Number(p.gpa) || 0) >= Number(minGpa)) &&
-        (maxSprint >= 10 || (parseFloat(p.metrics?.sprint) || 99) <= Number(maxSprint)) &&
-        (maxShuttle >= 10 || (parseFloat(p.metrics?.shuttle) || 99) <= Number(maxShuttle)) &&
-        (maxLDrill >= 10 || (parseFloat(p.metrics?.lDrill) || 99) <= Number(maxLDrill)) &&
-        (minBroad <= 0 || parseBroad(p.metrics?.broad) >= Number(minBroad)) &&
-        (minVert <= 0 || (parseFloat(p.metrics?.vertical) || 0) >= Number(minVert))
+        (maxSprint >= 10 || (bestNumeric.sprint ?? 99) <= Number(maxSprint)) &&
+        (maxShuttle >= 10 || (bestNumeric.shuttle ?? 99) <= Number(maxShuttle)) &&
+        (maxLDrill >= 10 || (bestNumeric.lDrill ?? 99) <= Number(maxLDrill)) &&
+        (minBroad <= 0 || (bestNumeric.broadInches ?? 0) >= Number(minBroad)) &&
+        (minVert <= 0 || (bestNumeric.vertical ?? 0) >= Number(minVert))
       );
     }).sort((a, b) => Number(b.dnaScore) - Number(a.dnaScore));
   }, [players, searchQuery, stateFilter, hasFilmOnly, uncommittedOnly, minDna, maxSprint, maxShuttle, maxLDrill, minBroad, minVert, minGpa, posFilter, yearFilter]);
@@ -1276,7 +1281,9 @@ export const RecruiterPortal = ({ onSelect }) => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-50">
-                      {interestedAthletes.map((p) => (
+                      {interestedAthletes.map((p) => {
+                        const best = getBestEverMetrics(p);
+                        return (
                         <tr key={p.id} className="hover:bg-slate-50/80 transition-colors group">
                           <td className="p-4 md:p-5">
                             <div className="flex items-center gap-4">
@@ -1298,14 +1305,14 @@ export const RecruiterPortal = ({ onSelect }) => {
                           </td>
                           <td className="p-4 md:p-5 text-center">
                             <span className="font-black text-lg text-[#d6336c] bg-white px-3 py-1 rounded-lg border border-slate-100 shadow-sm" style={displayFont}>
-                              {p.dnaScore}
+                              {best.dnaScore || p.dnaScore}
                             </span>
                           </td>
                           <td className="p-4 md:p-5 text-center text-xs font-bold text-slate-600">
                             {p.primaryPos} / {p.gradYear}
                           </td>
                           <td className="p-4 md:p-5 text-center text-xs font-semibold text-slate-600">
-                            {p.metrics?.sprint || '-'}
+                            {best.sprint || '-'}
                           </td>
                           <td className="p-4 md:p-5 text-center text-xs font-semibold text-slate-600">
                             {p.gpa || '-'}
@@ -1337,7 +1344,8 @@ export const RecruiterPortal = ({ onSelect }) => {
                             )}
                           </td>
                         </tr>
-                      ))}
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -1519,28 +1527,31 @@ export const RecruiterPortal = ({ onSelect }) => {
                       </thead>
                       <tbody className="divide-y divide-slate-50">
                         {[
-                          { label: 'DNA Score', key: 'dnaScore' },
+                          { label: 'DNA Score', key: 'best.dnaScore', isScore: true },
                           { label: 'High School GPA', key: 'gpa' },
                           { label: 'State / Location', key: 'state' },
-                          { label: '40-Yd Dash', key: 'metrics.sprint' },
-                          { label: '5-10-5 Shuttle', key: 'metrics.shuttle' },
-                          { label: 'L-Drill', key: 'metrics.lDrill' },
-                          { label: 'Max Speed', key: 'metrics.mph' },
-                          { label: 'Broad Jump', key: 'metrics.broad' },
-                          { label: 'Vertical Jump', key: 'metrics.vertical' },
-                          { label: 'Catching %', key: 'metrics.catching' },
-                          { label: 'Throwing %', key: 'metrics.throwing' },
-                          { label: 'Flag Pull %', key: 'metrics.flag' }
+                          { label: '40-Yd Dash', key: 'best.sprint' },
+                          { label: '5-10-5 Shuttle', key: 'best.shuttle' },
+                          { label: 'L-Drill', key: 'best.lDrill' },
+                          { label: 'Max Speed', key: 'best.mph' },
+                          { label: 'Broad Jump', key: 'best.broad' },
+                          { label: 'Vertical Jump', key: 'best.vertical' },
+                          { label: 'Catching %', key: 'best.catching' },
+                          { label: 'Throwing %', key: 'best.throwing' },
+                          { label: 'Flag Pull %', key: 'best.flag' }
                         ].map((metric, i) => (
                           <tr key={i} className="hover:bg-slate-50/50 transition-colors group">
                             <td className="p-4 border-r border-slate-100 bg-slate-50/30 text-xs font-bold uppercase tracking-widest text-slate-600">{metric.label}</td>
                             {compareIds.map(id => {
                               const p = players.find(player => player.id === id);
                               if (!p) return <td key={id} className="p-4 border-r border-slate-100"></td>;
-                              const val = metric.key.includes('.') ? p.metrics?.[metric.key.split('.')[1]] : p[metric.key];
+                              const best = getBestEverMetrics(p);
+                              const val = metric.key.startsWith('best.')
+                                ? best[metric.key.slice(5)]
+                                : p[metric.key];
                               return (
-                                <td key={id} className={`p-4 text-center border-r last:border-r-0 border-slate-100 ${metric.key === 'dnaScore' ? 'bg-slate-50/30' : ''}`}>
-                                  {metric.key === 'dnaScore' ? <span className="font-black text-2xl text-[#d6336c]" style={displayFont}>{val || '0.0'}</span> : <span className="font-semibold text-sm text-slate-700">{val || '-'}</span>}
+                                <td key={id} className={`p-4 text-center border-r last:border-r-0 border-slate-100 ${metric.isScore ? 'bg-slate-50/30' : ''}`}>
+                                  {metric.isScore ? <span className="font-black text-2xl text-[#d6336c]" style={displayFont}>{val || p.dnaScore || '0.0'}</span> : <span className="font-semibold text-sm text-slate-700">{val || '-'}</span>}
                                 </td>
                               );
                             })}

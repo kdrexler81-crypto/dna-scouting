@@ -14,6 +14,7 @@ import { AwardsSection } from '../components/AwardsSection';
 import { SeasonStatsSection } from '../components/SeasonStatsSection';
 import { useApp } from '../context/AppContext';
 import { calculateDNAScore, getGradeFromGradYear, getTierLabel, isMiddleSchool } from '../utils/dnaScore';
+import { getBestEverMetrics } from '../utils/bestMetrics';
 
 const EXCLUDED_LDRILL_DATES = new Set(['2026-10-17', '10/17/2026', '10/17/26']);
 const isExcludedLDrillDate = (dateVal) =>
@@ -586,20 +587,9 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
     ? [...player.combineHistory].reverse()
     : [];
 
-  // Pull best valid L-Drill excluding the 10/17/26 clinic
-  const displayLDrill = (() => {
-    const validTimes = clinicHistory
-      .filter((ev) => !isExcludedLDrillDate(ev.date))
-      .map((ev) => Number(String(ev.metrics?.lDrill ?? ev.metrics?.ldrill ?? '').replace(/[^0-9.]/g, '')))
-      .filter((n) => Number.isFinite(n) && n > 0);
-
-    if (validTimes.length > 0) return `${Math.min(...validTimes).toFixed(2)}s`;
-
-    const latestDate = player.combineEvent?.date || player.combineDate || m.date || '';
-    if (isExcludedLDrillDate(latestDate)) return 'N/A';
-
-    return val('lDrill', 'ldrill', 's');
-  })();
+  // All-time best (PR) verified metrics across all recorded events + top-level fallback
+  const bestMetrics = getBestEverMetrics(player);
+  const displayLDrill = bestMetrics.lDrill || 'N/A';
 
   const isScoutUser = (authRole === 'recruiter' || authRole === 'scout') && !isEmbedded;
 
@@ -856,7 +846,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                   {isMS ? `MS Grade ${athleteGrade}` : 'DNA Score'}
                 </span>
                 <span className="block text-3xl font-extrabold text-[#d6336c] font-metric leading-tight mt-0.5">
-                  {player.dnaScore || '0.0'}
+                  {bestMetrics.dnaScore || player.dnaScore || '0.0'}
                 </span>
                 <span className="block text-[9px] font-bold text-slate-500 truncate max-w-[120px] mx-auto mt-0.5" title={tierLabel}>
                   {tierLabel}
@@ -1051,12 +1041,12 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                     </button>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                    <MetricTile label="40-Yd Dash" value={isLocked ? '5.42s' : val('sprint', 'fortyYd', 's')} badge={verifyBadge('sprint')} highlight />
-                    <MetricTile label="5-10-5 Shuttle" value={isLocked ? '4.81s' : val('shuttle', 'proShuttle', 's')} badge={verifyBadge('shuttle')} highlight />
+                    <MetricTile label="40-Yd Dash" value={isLocked ? '5.42s' : (bestMetrics.sprint || 'N/A')} badge={bestMetrics.sprint ? verifyBadge('sprint') : null} highlight />
+                    <MetricTile label="5-10-5 Shuttle" value={isLocked ? '4.81s' : (bestMetrics.shuttle || 'N/A')} badge={bestMetrics.shuttle ? verifyBadge('shuttle') : null} highlight />
                     <MetricTile label="L-Drill" value={isLocked ? '7.72s' : displayLDrill} badge={displayLDrill === 'N/A' ? null : verifyBadge('lDrill')} />
-                    <MetricTile label="Catching %" value={isLocked ? '91%' : val('catching', 'catchingPct', '%')} />
-                    <MetricTile label="Flag Pull %" value={isLocked ? '85%' : val('flag', 'flagPull', '%')} />
-                    <MetricTile label="Max Speed" value={isLocked ? '16.8 mph' : val('mph', 'maxSpeed', ' mph')} badge={verifyBadge('mph')} />
+                    <MetricTile label="Catching %" value={isLocked ? '91%' : (bestMetrics.catching || 'N/A')} />
+                    <MetricTile label="Flag Pull %" value={isLocked ? '85%' : (bestMetrics.flag || 'N/A')} />
+                    <MetricTile label="Max Speed" value={isLocked ? '16.8 mph' : (bestMetrics.mph || 'N/A')} badge={bestMetrics.mph ? verifyBadge('mph') : null} />
                   </div>
                 </div>
 
@@ -1174,10 +1164,12 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                     <Zap size={15} className="text-[#1c7ed6]" /> Speed &amp; Agility Verifications
                   </h3>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <MetricTile label="40-Yd Dash" value={val('sprint', 'fortyYd', 's')} badge={verifyBadge('sprint')} highlight />
-                    <MetricTile label="5-10-5 Shuttle" value={val('shuttle', 'proShuttle', 's')} badge={verifyBadge('shuttle')} highlight />
+                    <MetricTile label="40-Yd Dash" value={bestMetrics.sprint || 'N/A'} badge={bestMetrics.sprint ? verifyBadge('sprint') : null} highlight />
+                    <MetricTile label="5-10-5 Shuttle" value={bestMetrics.shuttle || 'N/A'} badge={bestMetrics.shuttle ? verifyBadge('shuttle') : null} highlight />
                     <MetricTile label="L-Drill" value={displayLDrill} badge={displayLDrill === 'N/A' ? null : verifyBadge('lDrill')} />
-                    <MetricTile label="Max Speed" value={val('mph', 'maxSpeed', ' mph')} badge={verifyBadge('mph')} />
+                    <MetricTile label="Max Speed" value={bestMetrics.mph || 'N/A'} badge={bestMetrics.mph ? verifyBadge('mph') : null} />
+                    {bestMetrics.tenYd && <MetricTile label="10-Yd Split" value={bestMetrics.tenYd} />}
+                    {bestMetrics.twentyYd && <MetricTile label="20-Yd Split" value={bestMetrics.twentyYd} />}
                   </div>
                 </div>
 
@@ -1186,13 +1178,13 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                     <Target size={15} className="text-[#1c7ed6]" /> Skills, Measurables &amp; Explosiveness
                   </h3>
                   <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-                    <MetricTile label="Catching %" value={val('catching', 'catchingPct', '%')} />
-                    <MetricTile label="Throwing %" value={val('throwing', 'throwingPct', '%')} />
-                    <MetricTile label="Flag Pull %" value={val('flag', 'flagPull', '%')} />
+                    <MetricTile label="Catching %" value={bestMetrics.catching || 'N/A'} />
+                    <MetricTile label="Throwing %" value={bestMetrics.throwing || 'N/A'} />
+                    <MetricTile label="Flag Pull %" value={bestMetrics.flag || 'N/A'} />
                     <MetricTile label="Height" value={player.height || val('height', 'ht', '')} />
                     <MetricTile label="Weight" value={player.weight && Number(player.weight) > 0 ? `${player.weight} lbs` : 'N/A'} />
-                    <MetricTile label="Broad Jump" value={val('broad', 'broadJump', '"')} />
-                    <MetricTile label="Vertical" value={val('vertical', 'vert', '"')} />
+                    <MetricTile label="Broad Jump" value={bestMetrics.broad || 'N/A'} />
+                    <MetricTile label="Vertical" value={bestMetrics.vertical || 'N/A'} />
                   </div>
                 </div>
 

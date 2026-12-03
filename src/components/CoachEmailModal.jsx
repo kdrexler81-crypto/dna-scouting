@@ -1,6 +1,7 @@
 // src/components/CoachEmailModal.jsx
 import React, { useState } from 'react';
 import { Mail, ExternalLink, XCircle, Check } from 'lucide-react';
+import { getBestEverMetrics } from '../utils/bestMetrics';
 
 const displayFont = { fontFamily: "'Outfit', sans-serif" };
 
@@ -12,7 +13,8 @@ export const buildCoachEmailPayload = (college, athlete) => {
   const gradYear = athlete?.gradYear || '[Grad Year]';
   const pos = athlete?.primaryPos || '[Position]';
   const state = athlete?.state || '[State]';
-  const score = athlete?.dnaScore || 'N/A';
+  const best = getBestEverMetrics(athlete);
+  const score = best.dnaScore || athlete?.dnaScore || 'N/A';
   const profileUrl = athlete?.id
     ? `https://www.dnaflagratings.com/player/${athlete.id}`
     : 'https://www.dnaflagratings.com';
@@ -23,8 +25,8 @@ export const buildCoachEmailPayload = (college, athlete) => {
     `My name is ${name} and I am a ${gradYear} ${pos} from ${state}. I am very interested in ${college.name}'s women's flag football program and would love to learn more about your recruiting process.\n\n` +
     `Here are my verified DNA Athletics metrics:\n` +
     `- DNA Score: ${score}/10.0\n` +
-    `- 40-Yd Dash: ${athlete?.metrics?.sprint || 'N/A'}\n` +
-    `- Shuttle: ${athlete?.metrics?.shuttle || 'N/A'}\n` +
+    `- 40-Yd Dash: ${best.sprint || 'N/A'}\n` +
+    `- Shuttle: ${best.shuttle || 'N/A'}\n` +
     `- GPA: ${athlete?.gpa || 'N/A'}\n\n` +
     `Highlight Film: ${athlete?.hudlLink || '[Insert Hudl Link Here]'}\n` +
     `Verified Profile: ${profileUrl}\n\n` +
