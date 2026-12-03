@@ -18,13 +18,13 @@ export const FeaturedAthleteBanner = ({ players = [], onSelect }) => {
   const isMultiple = featuredPlayers.length > 1;
 
   return (
-    <section className="max-w-[1600px] mx-auto px-4 sm:px-6 pt-10 pb-4">
+    <section className="max-w-[1600px] mx-auto px-3.5 sm:px-6 pt-8 sm:pt-10 pb-4">
       {/* Section Header */}
-      <div className="mb-6">
+      <div className="mb-5 sm:mb-6">
         <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#1c7ed6] flex items-center gap-1.5">
           <Sparkles size={13} /> {isMultiple ? 'Players of the Week' : 'Player of the Week'}
         </span>
-        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1">
+        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight text-slate-900 mt-1">
           {isMultiple ? 'Featured Athletes' : 'Featured Athlete'}
         </h2>
       </div>

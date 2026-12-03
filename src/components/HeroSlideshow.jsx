@@ -24,7 +24,7 @@ export const HeroSlideshow = ({ onScrollToLeaderboard }) => {
   }, []);
 
   return (
-    <section className="relative w-full h-[520px] sm:h-[600px] lg:h-[680px] overflow-hidden bg-slate-950">
+    <section className="relative w-full min-h-[460px] h-[480px] sm:h-[600px] lg:h-[680px] overflow-hidden bg-slate-950">
       {/* Background Autoscrolling Slideshow with Slow Zoom-In */}
       {HERO_IMAGES.map((src, idx) => {
         const isActive = idx === activeIndex;
@@ -56,21 +56,21 @@ export const HeroSlideshow = ({ onScrollToLeaderboard }) => {
           Verified Girls&apos; Flag Football Recruiting
         </span>
 
-        <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tight text-white leading-[1.05] max-w-4xl font-display drop-shadow-sm">
+        <h1 className="text-3xl sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tight text-white leading-tight sm:leading-[1.05] max-w-4xl font-display drop-shadow-sm">
           Verified Metrics.{' '}
           <span className="text-[#d6336c]">National Exposure.</span>
         </h1>
 
-        <p className="text-sm sm:text-lg text-slate-200 max-w-2xl mt-4 leading-relaxed font-medium">
+        <p className="text-sm sm:text-lg text-slate-200 max-w-2xl mt-3 sm:mt-4 leading-relaxed font-medium">
           Laser-timed clinic testing, verified DNA Scores, and a live national directory of collegiate women&apos;s flag football programs.
         </p>
 
         {/* Action Buttons */}
-        <div className="flex flex-wrap items-center justify-center gap-3.5 mt-8">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-3.5 mt-6 sm:mt-8 w-full max-w-xs sm:max-w-none sm:w-auto">
           <button
             type="button"
             onClick={onScrollToLeaderboard}
-            className="px-6 py-3.5 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white flex items-center gap-2 hover:opacity-95 transition-opacity shadow-lg"
+            className="min-h-[44px] w-full sm:w-auto justify-center px-6 py-3 sm:py-3.5 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white flex items-center gap-2 hover:opacity-95 transition-opacity shadow-lg"
             style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
           >
             <Trophy size={15} /> View Leaderboard <ArrowDown size={14} />
@@ -79,7 +79,7 @@ export const HeroSlideshow = ({ onScrollToLeaderboard }) => {
           <button
             type="button"
             onClick={() => navigate('/colleges')}
-            className="px-6 py-3.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white text-xs font-extrabold uppercase tracking-wider flex items-center gap-2 transition-colors"
+            className="min-h-[44px] w-full sm:w-auto justify-center px-6 py-3 sm:py-3.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white text-xs font-extrabold uppercase tracking-wider flex items-center gap-2 transition-colors"
           >
             <GraduationCap size={16} /> College Directory
           </button>

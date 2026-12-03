@@ -97,7 +97,7 @@ export const PublicHub = ({ onSelect }) => {
   };
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-white text-slate-900 animate-in fade-in">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-white text-slate-900 pb-24 sm:pb-12 animate-in fade-in">
       {/* 1. FULL-WIDTH ACTION SLIDESHOW HERO */}
       <HeroSlideshow onScrollToLeaderboard={scrollToLeaderboard} />
 
@@ -105,18 +105,18 @@ export const PublicHub = ({ onSelect }) => {
       <FeaturedAthleteBanner players={players} onSelect={onSelect} />
 
       {/* 3. MAIN CONTENT: LEADERBOARD (LEFT) & LIVE NEWS WIRE (RIGHT) */}
-      <div ref={leaderboardRef} className="max-w-[1600px] mx-auto px-4 sm:px-6 py-12 sm:py-16 scroll-mt-28">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div ref={leaderboardRef} className="max-w-[1600px] mx-auto px-3.5 sm:px-6 py-8 sm:py-16 scroll-mt-28">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
 
           {/* LEFT COLUMN: FULL NATIONAL LEADERBOARD */}
           <div className="lg:col-span-7 min-w-0">
             <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-              <div className="p-6 border-b border-slate-200 bg-slate-50/70">
+              <div className="p-4 sm:p-6 border-b border-slate-200 bg-slate-50/70">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div>
-                    <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 flex items-center gap-2.5">
-                      <Trophy className="text-[#1c7ed6]" size={26} />
-                      {divisionTab === 'MS' ? 'Middle School Leaderboard' : 'National Leaderboard'}
+                  <div className="min-w-0">
+                    <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-slate-900 flex items-center gap-2 sm:gap-2.5">
+                      <Trophy className="text-[#1c7ed6] shrink-0" size={24} />
+                      <span>{divisionTab === 'MS' ? 'Middle School Leaderboard' : 'National Leaderboard'}</span>
                     </h2>
                     <p className="text-xs font-medium text-slate-500 mt-1">
                       <span className="font-metric font-bold text-slate-800">{divisionRoster.length}</span>{' '}
@@ -139,11 +139,11 @@ export const PublicHub = ({ onSelect }) => {
 
                 {/* HIGH SCHOOL vs. MIDDLE SCHOOL TABS */}
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                  <div className="inline-flex bg-slate-200/70 p-1 rounded-xl">
+                  <div className="flex sm:inline-flex w-full sm:w-auto bg-slate-200/70 p-1 rounded-xl">
                     <button
                       type="button"
                       onClick={() => setDivisionTab('HS')}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wider transition-all ${
+                      className={`flex-1 sm:flex-none min-h-[40px] px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wider transition-all whitespace-nowrap ${
                         divisionTab === 'HS'
                           ? 'bg-slate-900 text-white shadow-2xs'
                           : 'text-slate-600 hover:text-slate-900'
@@ -154,7 +154,7 @@ export const PublicHub = ({ onSelect }) => {
                     <button
                       type="button"
                       onClick={() => setDivisionTab('MS')}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wider transition-all ${
+                      className={`flex-1 sm:flex-none min-h-[40px] px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wider transition-all whitespace-nowrap ${
                         divisionTab === 'MS'
                           ? 'bg-[#1c7ed6] text-white shadow-2xs'
                           : 'text-slate-600 hover:text-slate-900'
@@ -188,7 +188,7 @@ export const PublicHub = ({ onSelect }) => {
                       <div
                         key={player.id}
                         onClick={() => onSelect(player)}
-                        className="p-4 sm:px-6 flex items-center gap-4 hover:bg-slate-50 cursor-pointer transition-colors group"
+                        className="p-3.5 sm:px-6 sm:py-4 flex items-center gap-3 sm:gap-4 hover:bg-slate-50 cursor-pointer transition-colors group"
                       >
                         {/* RANK NUMBER */}
                         <div className="shrink-0 w-9 text-center">
@@ -246,9 +246,9 @@ export const PublicHub = ({ onSelect }) => {
           {/* RIGHT COLUMN: LIVE NEWS WIRE */}
           <div className="lg:col-span-5 min-w-0">
             <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-              <div className="p-6 border-b border-slate-200 bg-slate-50/70">
-                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 flex items-center gap-2.5">
-                  <Megaphone className="text-[#1c7ed6]" size={26} /> Live News Wire
+              <div className="p-4 sm:p-6 border-b border-slate-200 bg-slate-50/70">
+                <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-slate-900 flex items-center gap-2 sm:gap-2.5">
+                  <Megaphone className="text-[#1c7ed6] shrink-0" size={24} /> Live News Wire
                 </h2>
                 <p className="text-xs font-medium text-slate-500 mt-1">
                   Latest DNA &amp; National Flag Football Headlines
@@ -270,7 +270,7 @@ export const PublicHub = ({ onSelect }) => {
                   combinedFeed.map((news) => (
                     <div
                       key={news.id}
-                      className="bg-slate-50/70 p-4 rounded-xl border border-slate-200/80 hover:bg-white hover:border-slate-300 hover:shadow-xs transition-all flex gap-3.5"
+                      className="bg-slate-50/70 p-3.5 sm:p-4 rounded-xl border border-slate-200/80 hover:bg-white hover:border-slate-300 hover:shadow-xs transition-all flex gap-3 sm:gap-3.5"
                     >
                       {/* FEED ICON */}
                       <div className="shrink-0">
@@ -288,7 +288,7 @@ export const PublicHub = ({ onSelect }) => {
                             <Calendar size={11} /> {new Date(news.timestamp).toLocaleDateString()}
                           </span>
                         </div>
-                        <h3 className="text-sm font-bold text-slate-900 leading-snug">
+                        <h3 className="text-sm font-bold text-slate-900 leading-snug break-words">
                           {news.title}
                         </h3>
 

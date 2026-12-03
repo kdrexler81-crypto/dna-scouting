@@ -75,15 +75,15 @@ export const LandingInfoSections = ({ colleges = [] }) => {
   }, [colleges]);
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 space-y-16 pb-16 pt-4 overflow-x-clip box-border">
+    <div className="w-full max-w-[1600px] mx-auto px-3.5 sm:px-6 space-y-12 sm:space-y-16 pb-10 sm:pb-16 pt-2 sm:pt-4 overflow-x-clip box-border">
       {/* 1. RECENTLY ADDED COLLEGE PROGRAMS */}
-      <section className="space-y-6">
+      <section className="space-y-5 sm:space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
+          <div className="min-w-0">
             <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#1c7ed6] flex items-center gap-1.5">
               <GraduationCap size={14} /> National Program Directory
             </span>
-            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 mt-1.5">
+            <h2 className="text-2xl sm:text-5xl font-extrabold tracking-tight leading-tight text-slate-900 mt-1.5">
               Recently Added College Programs
             </h2>
           </div>
@@ -91,7 +91,7 @@ export const LandingInfoSections = ({ colleges = [] }) => {
           <button
             type="button"
             onClick={() => navigate('/colleges')}
-            className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white bg-[#1c7ed6] hover:bg-[#1971c2] px-5 py-3 rounded-xl transition-colors shadow-xs self-start sm:self-auto"
+            className="min-h-[44px] w-full sm:w-auto justify-center inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white bg-[#1c7ed6] hover:bg-[#1971c2] px-5 py-3 rounded-xl transition-colors shadow-xs self-stretch sm:self-auto"
           >
             Browse All <span className="font-metric">{colleges.length || '300+'}</span> Schools <ArrowRight size={14} />
           </button>
@@ -115,23 +115,23 @@ export const LandingInfoSections = ({ colleges = [] }) => {
       </section>
 
       {/* 2. LIVE FROM THE TURF (INSTAGRAM) */}
-      <section className="bg-slate-50 border border-slate-200 rounded-2xl p-6 sm:p-10 space-y-6">
+      <section className="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-10 space-y-5 sm:space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
+          <div className="min-w-0">
             <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#d6336c] flex items-center gap-1.5">
               <Camera size={14} /> Live From The Turf
             </span>
-            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 mt-1.5">
+            <h2 className="text-2xl sm:text-5xl font-extrabold tracking-tight leading-tight text-slate-900 mt-1.5">
               Follow DNA Flag Football
             </h2>
-            <p className="text-xs font-semibold text-slate-500 mt-1 font-metric">{INSTAGRAM_HANDLE}</p>
+            <p className="text-xs font-semibold text-slate-500 mt-1 font-metric break-words">{INSTAGRAM_HANDLE}</p>
           </div>
 
           <a
             href={INSTAGRAM_PROFILE_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-bold uppercase tracking-wider text-white bg-slate-900 hover:bg-[#1c7ed6] transition-colors self-start sm:self-auto"
+            className="min-h-[44px] w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-bold uppercase tracking-wider text-white bg-slate-900 hover:bg-[#1c7ed6] transition-colors self-stretch sm:self-auto"
           >
             <Camera size={15} /> Follow {INSTAGRAM_HANDLE} <ExternalLink size={13} />
           </a>

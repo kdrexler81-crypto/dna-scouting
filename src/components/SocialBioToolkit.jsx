@@ -106,17 +106,17 @@ export const SocialBioToolkit = ({ player, profileUrl }) => {
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
       {/* Header */}
-      <div className="bg-slate-900 text-white p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800">
-        <div className="flex items-center gap-3.5">
-          <div className="p-3 bg-white/10 rounded-2xl">
-            <Sparkles size={22} className="text-[#1c7ed6]" />
+      <div className="bg-slate-900 text-white p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-slate-800">
+        <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+          <div className="p-2.5 sm:p-3 bg-white/10 rounded-2xl shrink-0">
+            <Sparkles size={20} className="text-[#1c7ed6] sm:w-[22px] sm:h-[22px]" />
           </div>
-          <div>
+          <div className="min-w-0">
             <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400 block">
               10-Second Coach Eye Test
             </span>
             <h3
-              className="text-lg font-extrabold uppercase tracking-tight"
+              className="text-base sm:text-lg font-extrabold uppercase tracking-tight leading-snug"
               style={displayFont}
             >
               Recruiting Bio & Social Readiness
@@ -136,7 +136,7 @@ export const SocialBioToolkit = ({ player, profileUrl }) => {
         </div>
       </div>
 
-      <div className="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
         {/* LEFT: 10-SECOND READINESS CHECKLIST */}
         <div className="space-y-3">
           <h4
@@ -188,7 +188,7 @@ export const SocialBioToolkit = ({ player, profileUrl }) => {
               <button
                 type="button"
                 onClick={() => copyText(formattedBio, setCopiedBio)}
-                className="bg-[#1c7ed6] hover:bg-blue-600 text-white text-[10px] font-extrabold uppercase tracking-wider px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-colors shadow-sm"
+                className="min-h-[40px] bg-[#1c7ed6] hover:bg-blue-600 text-white text-[10px] font-extrabold uppercase tracking-wider px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-colors shadow-sm shrink-0"
               >
                 {copiedBio ? (
                   <>
@@ -202,7 +202,7 @@ export const SocialBioToolkit = ({ player, profileUrl }) => {
               </button>
             </div>
 
-            <pre className="bg-white border border-slate-200 rounded-xl p-4 text-xs font-semibold text-slate-800 whitespace-pre-wrap leading-relaxed font-sans select-all flex-1">
+            <pre className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 text-xs font-semibold text-slate-800 whitespace-pre-wrap break-words overflow-x-auto leading-relaxed font-sans select-all flex-1">
               {formattedBio}
             </pre>
           </div>
