@@ -850,7 +850,7 @@ const [newsItems, setNewsItems] = useState([]);
         <button onClick={onLogout} className="text-xs font-bold text-rose-600 border border-rose-200 bg-rose-50 px-5 py-2.5 rounded-full hover:bg-rose-100 transition-colors uppercase tracking-wider">Sign Out Admin</button>
       </div>
 
-      <div className="flex flex-wrap gap-2 sm:gap-4 mb-8 bg-white p-2 rounded-2xl shadow-sm border border-slate-100">
+      <div className="flex flex-wrap gap-2 sm:gap-4 mb-8 bg-white p-2 rounded-2xl shadow-xs border border-slate-200">
          <button onClick={() => setActiveTab('athlete')} className={`flex-1 py-3 px-3 rounded-xl text-xs font-bold uppercase tracking-widest flex justify-center items-center gap-2 transition-all ${activeTab === 'athlete' ? 'text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'}`} style={activeTab === 'athlete' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><Activity size={16} className="hidden sm:block"/> Athlete Entry</button>
          <button onClick={() => setActiveTab('news')} className={`flex-1 py-3 px-3 rounded-xl text-xs font-bold uppercase tracking-widest flex justify-center items-center gap-2 transition-all ${activeTab === 'news' ? 'text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'}`} style={activeTab === 'news' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><Megaphone size={16} className="hidden sm:block"/> Post News</button>
          <button onClick={() => setActiveTab('scouts')} className={`flex-1 py-3 px-3 rounded-xl text-xs font-bold uppercase tracking-widest flex justify-center items-center gap-2 transition-all ${activeTab === 'scouts' ? 'text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'}`} style={activeTab === 'scouts' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}>
@@ -864,12 +864,12 @@ const [newsItems, setNewsItems] = useState([]);
          </button>
       </div>
 
-      <div className="bg-white border border-slate-100 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-6 sm:p-10">
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-xs p-6 sm:p-10">
         {activeTab === 'athlete' && (
            <div className="animate-in fade-in slide-in-from-left-4">
               
               {/* ATHLETE SELECTOR + BATCH EXPORT CSV BUTTON */}
-              <div className="bg-slate-50/80 p-6 rounded-2xl mb-6 border border-slate-100">
+              <div className="bg-slate-50/70 p-6 rounded-2xl mb-6 border border-slate-200">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                   <label className="text-xs font-extrabold uppercase tracking-widest text-slate-800">
                     Select Existing Athlete (Or Create New)
@@ -907,12 +907,12 @@ const [newsItems, setNewsItems] = useState([]);
               </div>
 
               {/* QUICK AUTO-FILL FROM HUDL / MAXPREPS / PASTE TEXT */}
-              <div className="bg-blue-50/80 border border-blue-200 rounded-2xl p-5 mb-8 space-y-3">
+              <div className="bg-slate-50/70 border border-slate-200 rounded-2xl p-5 mb-8 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] font-black uppercase tracking-widest text-[#1c7ed6] flex items-center gap-1.5">
                     <Sparkles size={14} /> Quick Auto-Fill Prospect
                   </span>
-                  <div className="inline-flex bg-white p-0.5 rounded-lg border border-blue-200">
+                  <div className="inline-flex bg-white p-0.5 rounded-lg border border-slate-200">
                     <button
                       type="button"
                       onClick={() => { setImportMode('url'); setImportStatus(null); }}
@@ -941,7 +941,7 @@ const [newsItems, setNewsItems] = useState([]);
                       placeholder="Paste public Hudl profile, highlight video, MaxPreps, or social URL..."
                       value={importUrl}
                       onChange={(e) => setImportUrl(e.target.value)}
-                      className="flex-1 bg-white border border-blue-200 rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#1c7ed6]"
+                      className="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#1c7ed6]"
                     />
                     <button
                       type="button"
@@ -959,7 +959,7 @@ const [newsItems, setNewsItems] = useState([]);
                       placeholder="Open a Hudl or MaxPreps profile page, press Ctrl+A then Ctrl+C, and paste here (Ctrl+V) to auto-fill Name, Grad Year, State, Position, Height, Weight, GPA, SAT/ACT, and Stats..."
                       value={pastedText}
                       onChange={(e) => setPastedText(e.target.value)}
-                      className="w-full bg-white border border-blue-200 rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#1c7ed6]"
+                      className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#1c7ed6]"
                     />
                     <div className="flex justify-end">
                       <button
@@ -983,7 +983,7 @@ const [newsItems, setNewsItems] = useState([]);
 
               <form onSubmit={submitCombineData} className="space-y-8">
                 {/* FEATURED ATHLETE SPOTLIGHT TOGGLE */}
-              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 space-y-3">
+              <div className="bg-slate-50/70 border border-slate-200 rounded-2xl p-5 space-y-3">
                 <label className="flex items-center gap-3 cursor-pointer">
                   <input
                     type="checkbox"
@@ -991,13 +991,13 @@ const [newsItems, setNewsItems] = useState([]);
                     onChange={(e) =>
                       setMetrics({ ...metrics, featured: e.target.checked })
                     }
-                    className="w-5 h-5 rounded border-amber-300 text-amber-500 focus:ring-amber-400"
+                    className="w-5 h-5 rounded border-slate-300 text-amber-500 focus:ring-amber-400"
                   />
                   <div>
-                    <span className="block text-xs font-extrabold uppercase tracking-wider text-amber-950">
+                    <span className="block text-xs font-extrabold uppercase tracking-wider text-slate-900">
                       Pin as Featured Athlete on Landing Page
                     </span>
-                    <span className="block text-[10px] font-semibold text-amber-700">
+                    <span className="block text-[10px] font-semibold text-slate-500">
                       Spotlights this athlete in the banner above the National Leaderboard.
                     </span>
                   </div>
@@ -1005,7 +1005,7 @@ const [newsItems, setNewsItems] = useState([]);
 
                 {metrics.featured && (
                   <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-widest text-amber-800 mb-1">
+                    <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-600 mb-1">
                       Optional Spotlight Blurb (1–2 sentences)
                     </label>
                     <input
@@ -1015,23 +1015,23 @@ const [newsItems, setNewsItems] = useState([]);
                       onChange={(e) =>
                         setMetrics({ ...metrics, featuredBlurb: e.target.value })
                       }
-                      className="w-full bg-white border border-amber-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:border-amber-500"
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#1c7ed6]"
                     />
                   </div>
                 )}
               </div>
                 {/* SECURE ACCESS CODE */}
-                <div className="bg-emerald-50 border border-emerald-200 p-6 rounded-2xl flex flex-col md:flex-row justify-between items-center gap-4">
+                <div className="bg-slate-50/70 border border-slate-200 p-6 rounded-2xl flex flex-col md:flex-row justify-between items-center gap-4">
                   <div>
-                    <h3 className="text-sm font-extrabold text-emerald-900 flex items-center gap-2 uppercase tracking-tight">
-                      <Key size={16}/> Permanent Family Access Code
+                    <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2 uppercase tracking-tight">
+                      <Key size={16} className="text-emerald-600" /> Permanent Family Access Code
                     </h3>
-                    <p className="text-[10px] font-bold text-emerald-700 uppercase tracking-widest mt-1">
+                    <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">
                       This code is permanently locked to this athlete. Share it with the family to claim their account.
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <div className="bg-white border-2 border-emerald-300 rounded-xl px-6 py-3 text-2xl font-black text-emerald-600 tracking-widest select-all">
+                    <div className="bg-white border border-slate-200 rounded-xl px-6 py-3 text-2xl font-black text-emerald-600 tracking-widest select-all font-metric">
                       {metrics.accessCode}
                     </div>
                     <button
@@ -1045,7 +1045,7 @@ const [newsItems, setNewsItems] = useState([]);
                 </div>
 
                 {/* BASIC IDENTITY */}
-                <div className="flex flex-col sm:flex-row items-center gap-8 bg-slate-50/80 p-6 rounded-2xl border border-slate-100">
+                <div className="flex flex-col sm:flex-row items-center gap-8 bg-slate-50/70 p-6 rounded-2xl border border-slate-200">
                   <div className="relative w-36 h-36 bg-white rounded-2xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center overflow-hidden shrink-0 group hover:border-[#1c7ed6] transition-colors cursor-pointer">
                      {photoPreview ? <img src={photoPreview} alt="Preview" className="w-full h-full object-cover" /> : <div className="text-center p-2"><Camera className="w-8 h-8 mx-auto text-slate-300 mb-2 group-hover:text-[#1c7ed6] transition-colors" /></div>}
                      <input type="file" accept="image/*" onChange={handlePhotoCapture} className="absolute inset-0 opacity-0 cursor-pointer" />
@@ -1060,7 +1060,7 @@ const [newsItems, setNewsItems] = useState([]);
                 </div>
 
                 {/* CLUB TEAM ASSIGNMENT */}
-                <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm border-t-4 border-t-[#d6336c]">
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
                   <h3 className="text-xs font-extrabold uppercase tracking-widest mb-6 flex items-center gap-2 text-[#d6336c]"><Users size={16} /> Club Team Assignment</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div>
@@ -1074,7 +1074,7 @@ const [newsItems, setNewsItems] = useState([]);
                 </div>
 
                 {/* ACADEMIC, SOCIAL MEDIA & RECRUITING */}
-                <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm border-t-4 border-t-[#1c7ed6]">
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
                   <h3 className="text-xs font-extrabold uppercase tracking-widest mb-6 flex items-center gap-2 text-[#1c7ed6]"><GraduationCap size={16} /> Academic, Social & Recruiting</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-5">
                     <div><InputLabel>GPA</InputLabel><FormInput type="number" step="0.01" value={metrics.gpa} onChange={e => setMetrics({...metrics, gpa: e.target.value})} /></div>
@@ -1090,7 +1090,7 @@ const [newsItems, setNewsItems] = useState([]);
                 </div>
 
                 {/* MEDIA (LIVE EMBED PREVIEW) & MULTI-YEAR IN-SEASON STATS */}
-                <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm border-t-4 border-t-amber-500">
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
                   <h3 className="text-xs font-extrabold uppercase tracking-widest mb-6 flex items-center gap-2 text-amber-500"><Trophy size={16} /> Game Film & Multi-Year In-Season Stats</h3>
                   
                   {/* Highlight Video Input + Live Embedded Preview */}
@@ -1230,13 +1230,13 @@ const [newsItems, setNewsItems] = useState([]);
                 </div>
 
                 {/* COMBINE DETAILS */}
-                <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm border-t-4 border-t-slate-800">
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
                   <h3 className="text-xs font-extrabold uppercase tracking-widest mb-6 flex items-center gap-2 text-slate-800"><MapPin size={16} /> Combine Details</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5"><div><InputLabel>Location</InputLabel><FormInput type="text" placeholder="e.g. Horseshoe Lake Turf, NJ" value={metrics.combineLocation} onChange={e => setMetrics({...metrics, combineLocation: e.target.value})} /></div><div><InputLabel>Date</InputLabel><FormInput type="date" value={metrics.combineDate} onChange={e => setMetrics({...metrics, combineDate: e.target.value})} /></div></div>
                 </div>
 
                 {/* SPEED VERIFICATIONS */}
-                <div className="bg-slate-50/80 p-6 rounded-2xl border border-slate-100">
+                <div className="bg-slate-50/70 p-6 rounded-2xl border border-slate-200">
                   <h3 className="text-xs font-extrabold uppercase tracking-widest mb-6 flex items-center gap-2 text-[#1c7ed6]"><Zap size={16} /> Speed Verifications</h3>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
                     <div>
@@ -1259,7 +1259,7 @@ const [newsItems, setNewsItems] = useState([]);
                 </div>
 
                 {/* SKILLS & EXPLOSIVENESS */}
-                <div className="bg-slate-50/80 p-6 rounded-2xl border border-slate-100">
+                <div className="bg-slate-50/70 p-6 rounded-2xl border border-slate-200">
                   <h3 className="text-xs font-extrabold uppercase tracking-widest mb-6 flex items-center gap-2 text-[#1c7ed6]"><Ruler size={16} /> Skills & Explosiveness</h3>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
                     <div><InputLabel>Catching %</InputLabel><FormInput type="number" value={metrics.catchingPct} onChange={e => setMetrics({...metrics, catchingPct: e.target.value})} /></div>

@@ -106,7 +106,7 @@ export const SocialBioToolkit = ({ player, profileUrl }) => {
   };
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
       {/* Header */}
       <div className="bg-slate-900 text-white p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800">
         <div className="flex items-center gap-3.5">
@@ -150,11 +150,7 @@ export const SocialBioToolkit = ({ player, profileUrl }) => {
           {checklist.map((item, idx) => (
             <div
               key={idx}
-              className={`p-3.5 rounded-2xl border flex items-start gap-3 ${
-                item.done
-                  ? 'bg-emerald-50/60 border-emerald-200/80'
-                  : 'bg-rose-50/60 border-rose-200/80'
-              }`}
+              className="p-3.5 rounded-xl border bg-slate-50/70 border-slate-200/80 flex items-start gap-3"
             >
               {item.done ? (
                 <CheckCircle2 size={18} className="text-emerald-600 shrink-0 mt-0.5" />

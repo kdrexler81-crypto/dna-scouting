@@ -1,4 +1,9 @@
 @import "tailwindcss";
+
+@theme {
+  --font-display: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
 @layer base {
   html,
   body,
@@ -12,6 +17,12 @@
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     -webkit-font-smoothing: antialiased;
     overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   }
 }
 

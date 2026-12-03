@@ -21,7 +21,7 @@ export const RosterPage = ({ onSelect, onBack }) => {
        </div>
        {teams.map((team, index) => (
           <div key={team} className={`mb-16 print:m-0 ${index !== teams.length - 1 ? 'print:page-break-after-always' : ''}`}>
-             <div className="mb-8 pb-3 border-b-2 border-slate-900 flex justify-between items-end">
+             <div className="mb-8 pb-3 border-b border-slate-200 flex justify-between items-end">
                <div>
                   <h2 className="text-4xl font-extrabold uppercase tracking-tight text-slate-900" style={displayFont}>{team}</h2>
                   <p className="text-sm font-bold text-[#d6336c] uppercase tracking-widest mt-1.5">Official Tournament Roster & Scouting QR</p>
@@ -29,12 +29,12 @@ export const RosterPage = ({ onSelect, onBack }) => {
              </div>
              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 print:grid-cols-4 print:gap-4">
                 {rosteredPlayers.filter(p => p.dnaTeam === team).sort((a,b) => a.name.localeCompare(b.name)).map(p => (
-                   <div key={p.id} className="bg-white border border-slate-100 rounded-3xl p-5 flex flex-col items-center text-center cursor-pointer shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-lg hover:border-[#1c7ed6]/30 transition-all group" onClick={() => onSelect(p)}>
-                      <img src={p.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${p.name}`} className="w-20 h-20 rounded-full object-cover mb-4 border border-slate-100" alt={p.name} />
+                   <div key={p.id} className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col items-center text-center cursor-pointer shadow-xs hover:shadow-md hover:border-[#1c7ed6]/50 transition-all group" onClick={() => onSelect(p)}>
+                      <img src={p.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${p.name}`} className="w-20 h-20 rounded-full object-cover mb-4 border border-slate-200" alt={p.name} />
                       <h4 className="font-extrabold text-sm uppercase truncate w-full group-hover:text-[#1c7ed6] transition-colors" style={displayFont}>{p.name}</h4>
                       <p className="text-[10px] font-bold text-slate-400 uppercase mt-1 tracking-widest">{p.primaryPos} • {p.gradYear}</p>
-                      <div className="my-5 p-2 bg-white rounded-xl border border-slate-100 shadow-sm"><QRCodeSVG value={`https://www.dnaflagratings.com/player/${p.id}`} size={96} /></div>
-                      <div className="w-full bg-slate-50/80 p-2.5 rounded-xl flex justify-between items-center mt-auto border border-slate-100/50">
+                      <div className="my-5 p-2 bg-white rounded-xl border border-slate-200 shadow-2xs"><QRCodeSVG value={`https://www.dnaflagratings.com/player/${p.id}`} size={96} /></div>
+                      <div className="w-full bg-slate-50/70 p-2.5 rounded-xl flex justify-between items-center mt-auto border border-slate-200/80">
                          <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">DNA Score</span>
                          <span className="font-black text-sm text-[#d6336c]" style={displayFont}>{p.dnaScore || "N/A"}</span>
                       </div>

@@ -33,8 +33,8 @@ import { doc, updateDoc, increment, setDoc, getDoc } from 'firebase/firestore';
 import { Analytics } from '@vercel/analytics/react';
 
 // --- TYPOGRAPHY HELPERS ---
-const displayFont = { fontFamily: "'Barlow Condensed', sans-serif" };
-const bodyFont = { fontFamily: "'Plus Jakarta Sans', sans-serif" };
+const displayFont = { fontFamily: "'Outfit', sans-serif" };
+const bodyFont = { fontFamily: "'Inter', sans-serif" };
 
 // --- UPGRADED REGISTRATION MODAL ---
 const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
@@ -365,16 +365,7 @@ export default function App() {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [loginModalMode, setLoginModalMode] = useState('admin');
 
-  // Load Barlow Condensed + Plus Jakarta Sans fonts
-  useEffect(() => {
-    if (!document.getElementById('dna-fonts-v2')) {
-      const link = document.createElement('link');
-      link.id = 'dna-fonts-v2';
-      link.href = 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap';
-      link.rel = 'stylesheet';
-      document.head.appendChild(link);
-    }
-  }, []);
+  // Fonts (Outfit, Inter, IBM Plex Mono) are loaded globally via index.html
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);

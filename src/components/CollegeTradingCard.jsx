@@ -29,7 +29,7 @@ export const CollegeTradingCard = ({
   const questionnaireLink = getQuestionnaireUrl(school);
 
   return (
-    <div className="bg-white rounded-2xl border-2 border-slate-200/90 hover:border-[#1c7ed6]/60 hover:shadow-lg flex flex-col justify-between overflow-hidden transition-all shadow-xs group">
+    <div className="bg-white rounded-2xl border border-slate-200 hover:border-[#1c7ed6]/60 hover:shadow-lg flex flex-col justify-between overflow-hidden transition-all shadow-xs group">
       {/* TOP BAR */}
       <div>
         <div
@@ -98,7 +98,7 @@ export const CollegeTradingCard = ({
       {/* CONTACT PANEL + ACTION BUTTONS */}
       <div className="px-4 pb-4 flex-1 flex flex-col justify-end">
         {((Array.isArray(school.recruitingNeeds) && school.recruitingNeeds.length > 0) || school.recruitingNote) && (
-          <div className="rounded-xl bg-emerald-50/70 border border-emerald-200/80 p-3 mb-3 space-y-2">
+          <div className="rounded-xl bg-slate-50/70 border border-slate-200/80 p-3 mb-3 space-y-2">
             {Array.isArray(school.recruitingNeeds) && school.recruitingNeeds.length > 0 && (
               <div>
                 <span className="block text-[9px] font-extrabold uppercase tracking-widest text-emerald-700 mb-1.5">

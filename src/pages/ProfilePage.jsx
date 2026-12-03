@@ -678,7 +678,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
 
           {/* Optional Quick Auto-Fill Drawer */}
           {canCustomize && showImportBar && (
-            <div className="mb-6 bg-blue-50/60 border border-blue-200 rounded-xl p-4">
+            <div className="mb-6 bg-slate-50 border border-slate-200 rounded-xl p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-[#1c7ed6] flex items-center gap-1.5">
@@ -1375,7 +1375,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                           {player.coachReferences?.hsName && (
-                            <div className="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200/70">
+                            <div className="p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/80">
                               <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-500">High School Coach</span>
                               <p className="font-extrabold text-slate-900 mt-0.5">{player.coachReferences.hsName}</p>
                               {player.coachReferences.hsEmail && (
@@ -1391,7 +1391,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                             </div>
                           )}
                           {player.coachReferences?.clubName && (
-                            <div className="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200/70">
+                            <div className="p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/80">
                               <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-500">Club / Travel Coach</span>
                               <p className="font-extrabold text-slate-900 mt-0.5">{player.coachReferences.clubName}</p>
                               {player.coachReferences.clubEmail && (
@@ -1824,11 +1824,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
 
 function MetricTile({ label, value, badge = null, highlight = false }) {
   return (
-    <div
-      className={`rounded-xl p-3.5 border text-center ${
-        highlight ? 'bg-blue-50/50 border-blue-200/80' : 'bg-slate-50 border-slate-200/80'
-      }`}
-    >
+    <div className="rounded-xl p-3.5 border text-center bg-slate-50/70 border-slate-200/80">
       <div className="flex items-center justify-center gap-1 mb-1">
         <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</span>
         {badge && (
@@ -1863,11 +1859,7 @@ function OffersSection({ offers }) {
           return (
             <div
               key={offer.id || idx}
-              className={`p-3 rounded-xl border flex items-center justify-between gap-3 ${
-                isCommitted
-                  ? 'bg-emerald-50/70 border-emerald-200'
-                  : 'bg-slate-50 border-slate-200/80'
-              }`}
+              className="p-3 rounded-xl border bg-slate-50/70 border-slate-200/80 flex items-center justify-between gap-3"
             >
               <div className="min-w-0">
                 <p className="text-xs font-extrabold text-slate-900 truncate">{offer.school}</p>

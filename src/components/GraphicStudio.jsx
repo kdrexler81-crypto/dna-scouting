@@ -355,7 +355,7 @@ useEffect(() => {
     if (useCutout && loadedImg && headlineText) {
       ctx.save();
       ctx.fillStyle = isLight ? 'rgba(15,23,42,0.06)' : 'rgba(255,255,255,0.05)';
-      ctx.font = '900 220px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+      ctx.font = '900 220px "Outfit", "Inter", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(headlineText.toUpperCase(), W / 2, H * 0.36, W * 0.96);
       ctx.restore();
@@ -418,7 +418,7 @@ useEffect(() => {
     // 5. TOP-LEFT: VERIFIED BADGE + OPTIONAL SCHOOL LOGO
     ctx.save();
     const badgeLabel = 'DNA FLAG RATINGS • VERIFIED';
-    ctx.font = '800 20px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.font = '800 20px "Inter", system-ui, sans-serif';
     const badgeTextWidth = ctx.measureText(badgeLabel).width;
     const badgePillWidth = Math.ceil(badgeTextWidth + 92);
 
@@ -464,12 +464,12 @@ useEffect(() => {
       ctx.fill();
 
       ctx.fillStyle = isLight ? '#94a3b8' : '#64748b';
-      ctx.font = '800 18px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.font = '800 18px "Inter", system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('DNA SCORE', W - 141, 80);
 
       ctx.fillStyle = secondaryColor;
-      ctx.font = '800 54px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+      ctx.font = '800 54px "Outfit", "Inter", sans-serif';
       ctx.fillText(String(player.dnaScore), W - 141, 134);
       ctx.restore();
     }
@@ -493,7 +493,7 @@ useEffect(() => {
       ctx.drawImage(loadedQr, qrX + 14, qrY + 14, qrBoxSize - 28, qrBoxSize - 28);
 
       ctx.fillStyle = '#0f172a';
-      ctx.font = '800 16px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.font = '800 16px "Inter", system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('SCAN DNA PROFILE', qrX + qrBoxSize / 2, qrY + qrBoxSize + 15);
       ctx.restore();
@@ -515,7 +515,7 @@ useEffect(() => {
       .join('  •  ');
 
     ctx.fillStyle = textMuted;
-    ctx.font = '700 26px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.font = '700 26px "Inter", system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.fillText(metaLine, padX, cursorY, textMaxWidth);
@@ -523,7 +523,7 @@ useEffect(() => {
     // Athlete Name
     cursorY -= 50;
     ctx.fillStyle = textMain;
-    ctx.font = '800 80px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+    ctx.font = '800 80px "Outfit", "Inter", sans-serif';
     ctx.fillText((athleteName || 'ATHLETE NAME').toUpperCase(), padX, cursorY, textMaxWidth);
 
     // Accent Divider
@@ -537,7 +537,7 @@ useEffect(() => {
     if (displaySchool) {
       cursorY -= 30;
       ctx.fillStyle = textMain;
-      ctx.font = '800 58px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+      ctx.font = '800 58px "Outfit", "Inter", sans-serif';
       ctx.fillText(displaySchool.toUpperCase(), padX, cursorY, textMaxWidth);
     }
 
@@ -545,7 +545,7 @@ useEffect(() => {
     if (headlineText) {
       cursorY -= 72;
       ctx.fillStyle = primaryColor;
-      ctx.font = '800 116px "Barlow Condensed", "Plus Jakarta Sans", sans-serif';
+      ctx.font = '800 116px "Outfit", "Inter", sans-serif';
       ctx.fillText(headlineText.toUpperCase(), padX, cursorY, textMaxWidth);
     }
 
@@ -553,13 +553,13 @@ useEffect(() => {
     if (kickerText) {
       cursorY -= 104;
       ctx.fillStyle = textMuted;
-      ctx.font = '800 25px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.font = '800 25px "Inter", system-ui, sans-serif';
       ctx.fillText(kickerText.toUpperCase(), padX, cursorY, textMaxWidth);
     }
 
     // Footer URL
     ctx.fillStyle = isLight ? 'rgba(15,23,42,0.45)' : 'rgba(255,255,255,0.48)';
-    ctx.font = '700 19px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.font = '700 19px "Inter", system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText('dnaflagratings.com', padX, H - 34);
   }, [

@@ -26,7 +26,7 @@ export default function InstagramFeed() {
   }, []);
 
   return (
-    <div className="bg-slate-900 border-t-4 border-[#d6336c] rounded-xl shadow-xl p-6 mb-8 text-center">
+    <div className="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl p-6 mb-8 text-center">
       <h2 className="text-xl font-bold text-white uppercase mb-4 tracking-widest flex items-center justify-center gap-2">
         Live Feed
       </h2>

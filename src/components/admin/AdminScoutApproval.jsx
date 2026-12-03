@@ -58,7 +58,7 @@ export const AdminScoutApproval = ({ db, appId }) => {
 
   return (
     <div className="animate-in fade-in slide-in-from-right-4">
-      <h3 className="text-2xl font-extrabold text-slate-900 uppercase tracking-tight mb-6 flex items-center gap-3 font-['Outfit']">
+      <h3 className="text-2xl font-extrabold text-slate-900 uppercase tracking-tight mb-6 flex items-center gap-3 font-display">
         <Building size={24} className="text-[#1c7ed6]"/> Scout Database Approvals
       </h3>
       

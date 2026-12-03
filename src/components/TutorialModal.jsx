@@ -41,8 +41,8 @@ const ROLE_CONFIG = {
     title: 'Welcome to the Scout Portal',
     accent: '#1c7ed6',
     ringClass: 'ring-[#1c7ed6]',
-    softBg: 'bg-blue-50',
-    softBorder: 'border-blue-200',
+    softBg: 'bg-slate-50',
+    softBorder: 'border-slate-200',
     softText: 'text-[#1c7ed6]',
     badgeBg: 'bg-[#1c7ed6]/15 text-blue-300 border-blue-400/30',
     HeaderIcon: Building,
@@ -123,8 +123,8 @@ const ROLE_CONFIG = {
     title: 'Welcome to Your Family Dashboard',
     accent: '#059669',
     ringClass: 'ring-[#059669]',
-    softBg: 'bg-emerald-50',
-    softBorder: 'border-emerald-200',
+    softBg: 'bg-slate-50',
+    softBorder: 'border-slate-200',
     softText: 'text-emerald-700',
     badgeBg: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30',
     HeaderIcon: Shield,
@@ -182,8 +182,8 @@ const ROLE_CONFIG = {
     title: 'Welcome to Your Locker Room',
     accent: '#8b5cf6',
     ringClass: 'ring-[#8b5cf6]',
-    softBg: 'bg-violet-50',
-    softBorder: 'border-violet-200',
+    softBg: 'bg-slate-50',
+    softBorder: 'border-slate-200',
     softText: 'text-violet-700',
     badgeBg: 'bg-violet-500/15 text-violet-300 border-violet-400/30',
     HeaderIcon: Trophy,
@@ -501,12 +501,9 @@ const TutorialModalContent = ({ role, onClose, onActivateTab }) => {
       )}
 
       {/* Card Surface */}
-      <div className="bg-white border border-slate-200/90 rounded-3xl shadow-2xl overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden">
         {/* Compact Dark Role Header */}
-        <div
-          className="bg-slate-900 text-white px-5 py-4 relative"
-          style={{ borderTop: `4px solid ${config.accent}` }}
-        >
+        <div className="bg-slate-900 text-white px-5 py-4 relative border-b border-slate-800">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
               <div

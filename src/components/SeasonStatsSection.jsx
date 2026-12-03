@@ -151,7 +151,7 @@ export const SeasonStatsSection = ({
         </div>
 
         {/* Direct Import Bar (Light Theme) */}
-        <div className="bg-blue-50/70 border border-blue-200 rounded-xl p-4 space-y-2.5">
+        <div className="bg-slate-50/70 border border-slate-200 rounded-xl p-4 space-y-2.5">
           <span className="text-[10px] font-bold uppercase tracking-wider text-[#1c7ed6] block">
             Direct Import from MaxPreps, Hudl, or NJ.com
           </span>

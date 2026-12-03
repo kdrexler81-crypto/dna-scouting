@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { Mail, ExternalLink, XCircle, Check } from 'lucide-react';
 
-const displayFont = { fontFamily: "'Barlow Condensed', sans-serif" };
+const displayFont = { fontFamily: "'Outfit', sans-serif" };
 
 export const buildCoachEmailPayload = (college, athlete) => {
   if (!college) return { to: '', subject: '', body: '' };
@@ -69,8 +69,8 @@ export const CoachEmailModal = ({ college, athlete, onClose }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in">
-      <div className="bg-white border border-slate-100 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden">
-        <div className="bg-slate-900 text-white p-6 flex justify-between items-center border-b-4 border-violet-500">
+      <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+        <div className="bg-slate-900 text-white p-6 flex justify-between items-center border-b border-slate-800">
           <div>
             <span className="text-[10px] font-bold uppercase tracking-widest text-violet-400">
               Outbound Recruiting Engine
@@ -98,7 +98,7 @@ export const CoachEmailModal = ({ college, athlete, onClose }) => {
             <button
               type="button"
               onClick={() => launchEmailClient('gmail')}
-              className="bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 font-bold py-3.5 px-4 rounded-2xl uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-all shadow-sm"
+              className="bg-slate-50 hover:bg-slate-900 text-slate-800 hover:text-white border border-slate-200 hover:border-slate-900 font-bold py-3.5 px-4 rounded-xl uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-all shadow-2xs"
             >
               <Mail size={16} /> Open in Gmail (Web)
             </button>
@@ -106,7 +106,7 @@ export const CoachEmailModal = ({ college, athlete, onClose }) => {
             <button
               type="button"
               onClick={() => launchEmailClient('outlook')}
-              className="bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200 font-bold py-3.5 px-4 rounded-2xl uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-all shadow-sm"
+              className="bg-slate-50 hover:bg-slate-900 text-slate-800 hover:text-white border border-slate-200 hover:border-slate-900 font-bold py-3.5 px-4 rounded-xl uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-all shadow-2xs"
             >
               <Mail size={16} /> Open in Outlook (Web)
             </button>
@@ -114,7 +114,7 @@ export const CoachEmailModal = ({ college, athlete, onClose }) => {
             <button
               type="button"
               onClick={() => launchEmailClient('yahoo')}
-              className="bg-purple-50 hover:bg-purple-600 text-purple-700 hover:text-white border border-purple-200 font-bold py-3.5 px-4 rounded-2xl uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-all shadow-sm"
+              className="bg-slate-50 hover:bg-slate-900 text-slate-800 hover:text-white border border-slate-200 hover:border-slate-900 font-bold py-3.5 px-4 rounded-xl uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-all shadow-2xs"
             >
               <Mail size={16} /> Open in Yahoo (Web)
             </button>
@@ -122,7 +122,7 @@ export const CoachEmailModal = ({ college, athlete, onClose }) => {
             <button
               type="button"
               onClick={() => launchEmailClient('default')}
-              className="bg-slate-100 hover:bg-slate-800 text-slate-700 hover:text-white border border-slate-200 font-bold py-3.5 px-4 rounded-2xl uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-all shadow-sm"
+              className="bg-slate-50 hover:bg-slate-900 text-slate-800 hover:text-white border border-slate-200 hover:border-slate-900 font-bold py-3.5 px-4 rounded-xl uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-all shadow-2xs"
             >
               <ExternalLink size={16} /> Apple / Phone Mail App
             </button>

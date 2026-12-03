@@ -117,7 +117,7 @@ const DraggableCard = ({ player, columnId, onClick, note, onEditNote }) => {
       className={`bg-white p-3.5 rounded-2xl border shadow-[0_4px_12px_rgb(0,0,0,0.03)] transition-all relative group ${
         isDragging
           ? 'opacity-35 scale-[0.98] border-dashed border-[#1c7ed6] bg-blue-50/40'
-          : 'border-slate-100 hover:border-[#1c7ed6]/50 hover:shadow-md'
+          : 'border-slate-200 hover:border-[#1c7ed6]/50 hover:shadow-md'
       }`}
     >
        <div className="flex items-center gap-3">
@@ -202,15 +202,15 @@ const DroppableColumn = ({ id, title, players, onPlayerClick, scoutNotes, onEdit
   return (
     <div
       ref={setNodeRef}
-      className={`flex flex-col rounded-3xl border w-full md:flex-1 md:min-w-[300px] md:h-[650px] transition-all ${
+      className={`flex flex-col rounded-2xl border w-full md:flex-1 md:min-w-[300px] md:h-[650px] transition-all ${
         isOver
           ? 'bg-blue-50/70 border-[#1c7ed6] ring-2 ring-[#1c7ed6]/40 shadow-lg'
           : isDraggingAny
           ? 'bg-slate-50/70 border-slate-200 border-dashed'
-          : 'bg-slate-50/50 border-slate-100'
+          : 'bg-slate-50/70 border-slate-200'
       }`}
     >
-       <div className={`shrink-0 p-5 border-b flex justify-between items-center rounded-t-3xl transition-colors ${isOver ? 'bg-blue-50 border-blue-200' : 'bg-white border-slate-100'}`}>
+       <div className={`shrink-0 p-5 border-b flex justify-between items-center rounded-t-2xl transition-colors ${isOver ? 'bg-blue-50 border-blue-200' : 'bg-white border-slate-200'}`}>
          <h3 className="font-extrabold text-slate-800 uppercase tracking-tight text-sm" style={displayFont}>{title}</h3>
          <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${isOver ? 'bg-[#1c7ed6] text-white' : 'bg-slate-100 text-slate-500'}`}>{players.length}</span>
        </div>
@@ -866,7 +866,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
       onDragEnd={handleDragEnd}
     >
       <div className="max-w-[1600px] mx-auto p-4 py-8 animate-in fade-in relative">
-        <div className="bg-slate-900 rounded-3xl p-8 shadow-xl flex flex-col md:flex-row justify-between items-center gap-6 mb-10 border border-slate-800" style={{ borderTop: '4px solid #1c7ed6' }}>
+        <div className="bg-slate-900 rounded-2xl p-8 shadow-xl flex flex-col md:flex-row justify-between items-center gap-6 mb-10 border border-slate-800">
           <div className="flex items-center gap-5">
             <div className="p-4 bg-white/10 rounded-2xl"><Building size={28} className="text-white" /></div>
             <div>
@@ -909,7 +909,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 sm:gap-4 mb-8 bg-white p-2 rounded-2xl shadow-sm border border-slate-100">
+        <div className="flex flex-wrap gap-2 sm:gap-4 mb-8 bg-white p-2 rounded-2xl shadow-xs border border-slate-200">
            <button data-tour="scout-search" onClick={() => setActiveTab('database')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'database' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'database' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><Search size={16} className="hidden sm:block"/> Database</button>
            <button data-tour="scout-messages" onClick={() => setActiveTab('inbox')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'inbox' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'inbox' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><MessageSquare size={16} className="hidden sm:block"/> Inbox</button>
            <DroppableTabButton
@@ -973,7 +973,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
 
         {activeTab === 'database' && (
           <div className="animate-in fade-in slide-in-from-left-4">
-             <div className="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 p-6 md:p-8 mb-8">
+             <div className="bg-white rounded-2xl shadow-xs border border-slate-200 p-6 md:p-8 mb-8">
                 <div className="flex justify-between items-center mb-6 border-b border-slate-100 pb-4">
                    <h3 className="text-sm font-extrabold uppercase tracking-widest text-slate-800" style={displayFont}>Advanced Filters</h3>
                    <button onClick={exportDatabaseCSV} className="text-[10px] font-bold text-white bg-slate-900 px-4 py-2 rounded-full flex items-center gap-2 uppercase tracking-wider hover:bg-[#1c7ed6] transition-colors shadow-sm"><Download size={14}/> Export CSV</button>
@@ -1034,7 +1034,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
                   </div>
                </div>
              )}
-             <div className="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 overflow-hidden">
+             <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
                 <div className="overflow-x-auto">
                    <table className="w-full text-left border-collapse min-w-[900px]">
                       <thead>
@@ -1062,7 +1062,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
         )}
 
         {activeTab === 'inbox' && (
-          <div className="animate-in fade-in slide-in-from-right-4 bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 flex flex-col md:flex-row overflow-hidden h-[700px]">
+          <div className="animate-in fade-in slide-in-from-right-4 bg-white rounded-2xl shadow-xs border border-slate-200 flex flex-col md:flex-row overflow-hidden h-[700px]">
             {/* THREAD LIST (LEFT SIDEBAR) */}
             <div className="w-full md:w-1/3 border-b md:border-b-0 md:border-r border-slate-100 bg-slate-50/50 flex flex-col h-1/3 md:h-full">
               <div className="p-5 border-b border-slate-100 bg-white">
@@ -1154,7 +1154,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
 
         {activeTab === 'board' && (
           <div className="animate-in fade-in slide-in-from-right-4">
-             <div className="mb-8 p-6 bg-white rounded-3xl border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+             <div className="mb-8 p-6 bg-white rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
                 <div className="flex items-center gap-4">
                    <div className="p-3 bg-amber-50 rounded-2xl"><Star className="text-amber-500 shrink-0" size={24} /></div>
                    <div>
@@ -1197,7 +1197,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
         )}
 {activeTab === 'interested' && (
           <div className="animate-in fade-in slide-in-from-right-4">
-            <div className="mb-8 p-6 bg-white rounded-3xl border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+            <div className="mb-8 p-6 bg-white rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
               <div className="flex items-center gap-4">
                 <div className="p-3 bg-rose-50 rounded-2xl">
                   <Heart className="text-[#d6336c] shrink-0" size={24} />
@@ -1217,7 +1217,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
             </div>
 
             {interestedAthletes.length === 0 ? (
-              <div className="bg-white rounded-3xl border border-slate-100 p-16 text-center shadow-sm">
+              <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center shadow-xs">
                 <Heart size={48} className="mx-auto text-slate-200 mb-4" />
                 <h4 className="text-lg font-bold text-slate-800 uppercase tracking-tight" style={displayFont}>
                   No Saved Interest Yet
@@ -1227,7 +1227,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
                 </p>
               </div>
             ) : (
-              <div className="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 overflow-hidden">
+              <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse min-w-[850px]">
                     <thead>
@@ -1314,7 +1314,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
         {activeTab === 'compare' && (
           <div className="animate-in fade-in slide-in-from-right-4 flex flex-col lg:flex-row gap-6 items-start">
             {/* LEFT SIDEBAR: SEARCH, FILTERS & CLICKABLE ATHLETE LIST */}
-            <div className="w-full lg:w-80 shrink-0 bg-white rounded-3xl border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden flex flex-col lg:max-h-[820px]">
+            <div className="w-full lg:w-80 shrink-0 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col lg:max-h-[820px]">
               <div className="p-5 border-b border-slate-100 space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-extrabold uppercase tracking-tight text-slate-900" style={displayFont}>
@@ -1442,7 +1442,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
             {/* RIGHT MAIN PANE: HEAD-TO-HEAD COMPARISON MATRIX */}
             <div className="flex-1 min-w-0 w-full">
               {compareIds.length === 0 ? (
-                <div className="bg-white rounded-3xl border border-slate-100 p-16 text-center shadow-sm">
+                <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center shadow-xs">
                   <GitCompare size={48} className="mx-auto text-slate-200 mb-4" />
                   <h4 className="text-lg font-bold text-slate-800 uppercase tracking-tight" style={displayFont}>
                     No Athletes Selected
@@ -1452,7 +1452,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
                   </p>
                 </div>
               ) : (
-                <div className="bg-white rounded-3xl border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse min-w-[650px]">
                       <thead>
@@ -1530,7 +1530,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
             
         {editingNotePlayer && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-            <div className="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl border border-slate-100">
+            <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl border border-slate-200">
               <div className="flex justify-between items-center mb-3">
                 <h3 className="font-extrabold text-slate-900 uppercase text-sm" style={displayFont}>
                   Private Note: {editingNotePlayer.name}
@@ -1554,7 +1554,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
 
         {viewingRefsPlayer && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-            <div className="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl border border-slate-100">
+            <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl border border-slate-200">
               <div className="flex justify-between items-center mb-4">
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-600 block">
@@ -1615,7 +1615,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
         {/* CLAIM PROGRAM & TEAM NEEDS MODAL */}
         {showNeedsModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 animate-in fade-in">
-            <div className="bg-white border border-slate-100 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden">
+            <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
               <div className="bg-slate-900 text-white p-6 flex justify-between items-center">
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400 flex items-center gap-1.5">

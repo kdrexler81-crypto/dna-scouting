@@ -20,7 +20,7 @@ import { CollegeTradingCard, getQuestionnaireUrl } from '../components/CollegeTr
 import { CoachEmailModal } from '../components/CoachEmailModal';
 import { TutorialModal } from '../components/TutorialModal';
 
-const displayFont = { fontFamily: "'Barlow Condensed', sans-serif" };
+const displayFont = { fontFamily: "'Outfit', sans-serif" };
 
 const REGION_GROUPS = {
   Northeast: ['NJ', 'NY', 'PA', 'CT', 'MA', 'DE', 'MD', 'RI', 'VT', 'NH', 'ME', 'DC'],
@@ -497,9 +497,9 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
     <div className="max-w-[1600px] mx-auto p-4 py-8 animate-in fade-in">
       
       {/* GLOBAL HEADER */}
-      <div className={`rounded-3xl p-8 shadow-xl flex flex-col md:flex-row justify-between items-center gap-6 mb-8 border transition-colors ${viewMode === 'parent' ? 'bg-slate-900 border-slate-800 border-t-4 border-t-[#059669]' : 'bg-white border-slate-100 border-t-4 border-t-[#8b5cf6]'}`}>
+      <div className={`rounded-2xl p-8 flex flex-col md:flex-row justify-between items-center gap-6 mb-8 border transition-colors ${viewMode === 'parent' ? 'bg-slate-900 border-slate-800 shadow-xl' : 'bg-white border-slate-200 shadow-xs'}`}>
         <div className="flex items-center gap-5">
-          <div className={`p-4 rounded-2xl ${viewMode === 'parent' ? 'bg-white/10' : 'bg-violet-50 border border-violet-100'}`}>
+          <div className={`p-4 rounded-2xl ${viewMode === 'parent' ? 'bg-white/10' : 'bg-violet-50 border border-slate-200'}`}>
             {viewMode === 'parent' ? <Shield size={28} className="text-emerald-400" /> : <User size={28} className="text-violet-500" />}
           </div>
           <div>
@@ -593,7 +593,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
           {myLinkedAthlete && (
             <div
               data-tour="family-colleges"
-              className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4"
+              className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4"
             >
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
@@ -616,12 +616,12 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
           {/* QUEUE 1: INBOUND FROM SCOUTS */}
           <div
             data-tour="family-messages"
-            className="bg-white rounded-3xl border border-amber-200 shadow-md overflow-hidden"
+            className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden"
           >
-            <div className="bg-amber-50 border-b border-amber-100 p-5 flex items-center gap-3">
+            <div className="bg-slate-50/70 border-b border-slate-200 p-5 flex items-center gap-3">
               <Clock className="text-amber-500" size={20} />
-              <h3 className="font-extrabold text-amber-900 uppercase tracking-widest text-sm">Action Required: Inbound Scout Messages</h3>
-              <span className="ml-auto bg-amber-200 text-amber-800 font-bold px-3 py-1 rounded-full text-xs">{pendingInbound.length}</span>
+              <h3 className="font-extrabold text-slate-900 uppercase tracking-widest text-sm">Action Required: Inbound Scout Messages</h3>
+              <span className="ml-auto bg-amber-100 text-amber-800 font-bold px-3 py-1 rounded-full text-xs">{pendingInbound.length}</span>
             </div>
             <div className="p-6">
               {pendingInbound.length === 0 ? <p className="text-sm text-slate-500 italic">No pending inbound messages from recruiters.</p> : 
@@ -652,12 +652,12 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
           {/* QUEUE 2: OUTBOUND FROM ATHLETE */}
           <div
             data-tour="family-drafts"
-            className="bg-white rounded-3xl border border-[#1c7ed6]/30 shadow-md overflow-hidden"
+            className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden"
           >
-            <div className="bg-blue-50 border-b border-blue-100 p-5 flex items-center gap-3">
+            <div className="bg-slate-50/70 border-b border-slate-200 p-5 flex items-center gap-3">
               <AlertCircle className="text-[#1c7ed6]" size={20} />
-              <h3 className="font-extrabold text-blue-900 uppercase tracking-widest text-sm">Action Required: Athlete Draft Replies</h3>
-              <span className="ml-auto bg-blue-200 text-blue-800 font-bold px-3 py-1 rounded-full text-xs">{pendingOutbound.length}</span>
+              <h3 className="font-extrabold text-slate-900 uppercase tracking-widest text-sm">Action Required: Athlete Draft Replies</h3>
+              <span className="ml-auto bg-blue-100 text-[#1c7ed6] font-bold px-3 py-1 rounded-full text-xs">{pendingOutbound.length}</span>
             </div>
             <div className="p-6">
               {pendingOutbound.length === 0 ? <p className="text-sm text-slate-500 italic">No drafted replies pending approval.</p> : 
@@ -690,7 +690,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
       {viewMode === 'athlete' && (
         <div className="animate-in fade-in slide-in-from-right-4">
           {!activeAthlete ? (
-            <div className="bg-white rounded-3xl p-12 text-center border border-slate-100 shadow-sm max-w-lg mx-auto mt-12">
+            <div className="bg-white rounded-2xl p-12 text-center border border-slate-200 shadow-xs max-w-lg mx-auto mt-12">
               <AlertCircle size={48} className="mx-auto text-amber-400 mb-4" />
               <h3 className="text-xl font-extrabold uppercase tracking-tight text-slate-900" style={displayFont}>Profile Not Found</h3>
               <p className="text-sm font-medium text-slate-500 mt-2">Your email ({user?.email}) is not linked to an active athlete roster spot.</p>
@@ -698,7 +698,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
           ) : (
             <>
               {/* ATHLETE 4-TAB SUB-NAVIGATION */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3 mb-6 bg-white p-2 rounded-2xl shadow-sm border border-slate-100">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3 mb-6 bg-white p-2 rounded-2xl shadow-xs border border-slate-200">
                 <button
                   data-tour="athlete-profile"
                   onClick={() => setAthleteTab('profile')}
@@ -763,8 +763,8 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
               )}
               {/* TAB 1: INBOX */}
               {athleteTab === 'inbox' && (
-                <div className="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 flex flex-col md:flex-row overflow-hidden h-[700px] animate-in fade-in">
-                  <div className="w-full md:w-1/3 border-b md:border-b-0 md:border-r border-slate-100 bg-slate-50/50 flex flex-col h-1/3 md:h-full">
+                <div className="bg-white rounded-2xl shadow-xs border border-slate-200 flex flex-col md:flex-row overflow-hidden h-[700px] animate-in fade-in">
+                  <div className="w-full md:w-1/3 border-b md:border-b-0 md:border-r border-slate-200 bg-slate-50/50 flex flex-col h-1/3 md:h-full">
                     <div className="flex-1 overflow-y-auto p-3 space-y-2">
                       {threads.length === 0 ? (
                          <div className="text-center p-6 mt-4">
@@ -792,7 +792,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                        <>
                          <div className="p-5 border-b border-slate-100 flex justify-between items-center bg-white shadow-sm z-10">
                            <div className="flex items-center gap-4">
-                             <div className="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center border border-blue-100"><Building className="text-[#1c7ed6]" size={20}/></div>
+                             <div className="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center border border-slate-200"><Building className="text-[#1c7ed6]" size={20}/></div>
                              <div>
                                <h3 className="font-extrabold text-lg text-slate-900 uppercase" style={displayFont}>{activeThread.scoutSchool}</h3>
                                <p className="text-[10px] font-bold text-[#1c7ed6] uppercase tracking-widest">Coach {activeThread.scoutName}</p>
@@ -848,7 +848,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
               {athleteTab === 'analytics' && (
                 <div className="space-y-6 animate-in fade-in">
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+                    <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
                       <div className="flex items-center justify-between mb-3">
                         <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Profile Hits</span>
                         <div className="p-2 rounded-xl bg-slate-100 text-slate-700"><Eye size={16} /></div>
@@ -857,7 +857,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">All-Time Traffic</p>
                     </div>
 
-                    <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+                    <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
                       <div className="flex items-center justify-between mb-3">
                         <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Verified Scout Views</span>
                         <div className="p-2 rounded-xl bg-blue-50 text-[#1c7ed6]"><Building size={16} /></div>
@@ -866,7 +866,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">.EDU Logged-In Coaches</p>
                     </div>
 
-                    <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+                    <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
                       <div className="flex items-center justify-between mb-3">
                         <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Last 30 Days</span>
                         <div className="p-2 rounded-xl bg-violet-50 text-violet-600"><TrendingUp size={16} /></div>
@@ -875,7 +875,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">Recent Scout Momentum</p>
                     </div>
 
-                    <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+                    <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
                       <div className="flex items-center justify-between mb-3">
                         <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Unique Colleges</span>
                         <div className="p-2 rounded-xl bg-pink-50 text-[#d6336c]"><GraduationCap size={16} /></div>
@@ -885,7 +885,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                     </div>
                   </div>
 
-                  <div className="bg-slate-900 text-white rounded-3xl p-6 md:p-8 shadow-xl border border-slate-800">
+                  <div className="bg-slate-900 text-white rounded-2xl p-6 md:p-8 shadow-xl border border-slate-800">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-8">
                       <div>
                         <span className="text-[10px] font-bold uppercase tracking-widest text-violet-400 flex items-center gap-1.5">
@@ -929,7 +929,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                     </div>
                   </div>
 
-                  <div className="bg-white rounded-3xl shadow-sm border border-slate-100 p-6 md:p-8">
+                  <div className="bg-white rounded-2xl shadow-xs border border-slate-200 p-6 md:p-8">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5 mb-6">
                       <div>
                         <h3 className="text-xl font-extrabold uppercase tracking-tight text-slate-900" style={displayFont}>
@@ -948,7 +948,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                     </div>
 
                     {scoutViews.length === 0 ? (
-                      <div className="text-center py-12 px-4 bg-slate-50 rounded-2xl border border-slate-100">
+                      <div className="text-center py-12 px-4 bg-slate-50 rounded-xl border border-slate-200">
                         <Sparkles size={36} className="mx-auto text-violet-400 mb-3" />
                         <h4 className="text-base font-extrabold uppercase text-slate-900" style={displayFont}>No Verified Coach Views Logged Yet</h4>
                         <p className="text-xs text-slate-500 max-w-md mx-auto mt-1.5 leading-relaxed">
@@ -972,7 +972,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                           return (
                             <div key={index} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 px-3 rounded-2xl transition-colors">
                               <div className="flex items-center gap-4">
-                                <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 text-[#1c7ed6] flex items-center justify-center shrink-0">
+                                <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-slate-200 text-[#1c7ed6] flex items-center justify-center shrink-0">
                                   <GraduationCap size={22} />
                                 </div>
                                 <div>
@@ -1019,7 +1019,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
               {/* TAB 3: SMART COLLEGE MATCH + FULL DIRECTORY */}
               {athleteTab === 'directory' && (
                 <div className="space-y-8 animate-in fade-in">
-                  <div className="bg-slate-900 text-white rounded-3xl p-6 md:p-8 shadow-xl border border-slate-800 relative overflow-hidden">
+                  <div className="bg-slate-900 text-white rounded-2xl p-6 md:p-8 shadow-xl border border-slate-800 relative overflow-hidden">
                     <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#1c7ed6] via-violet-500 to-[#d6336c]"></div>
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 mb-6 border-b border-slate-800">
                       <div>
@@ -1077,7 +1077,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                     )}
                   </div>
 
-                  <div className="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 p-6 md:p-8">
+                  <div className="bg-white rounded-2xl shadow-xs border border-slate-200 p-6 md:p-8">
                     <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4 border-b border-slate-100 pb-6">
                       <div>
                         <h3 className="text-xl font-extrabold uppercase tracking-tight text-slate-900" style={displayFont}>Full NCAA, NAIA & JuCo Directory</h3>
@@ -1152,7 +1152,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
               {/* TAB 4: RECRUITING ROADMAP CHECKLIST */}
               {athleteTab === 'checklist' && (
                 <div className="space-y-6 animate-in fade-in max-w-4xl mx-auto">
-                  <div className="bg-slate-900 text-white rounded-3xl p-6 md:p-8 shadow-xl border border-slate-800">
+                  <div className="bg-slate-900 text-white rounded-2xl p-6 md:p-8 shadow-xl border border-slate-800">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
                       <div>
                         <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400 flex items-center gap-1.5">
@@ -1180,7 +1180,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                     </div>
                   </div>
 
-                  <div className="bg-white rounded-3xl shadow-sm border border-slate-100 divide-y divide-slate-100 overflow-hidden">
+                  <div className="bg-white rounded-2xl shadow-xs border border-slate-200 divide-y divide-slate-100 overflow-hidden">
                     {checklistItems.map((item) => {
                       const isChecked = item.autoDone || Boolean(completedTasks[item.id]);
                       return (

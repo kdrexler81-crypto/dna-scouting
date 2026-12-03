@@ -477,7 +477,7 @@ const handleRunRadarNow = async () => {
         </div>
       )}
 {/* WEEKLY RADAR: PENDING APPROVAL QUEUE */}
-      <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-5 space-y-4">
+      <div className="bg-slate-50/70 border border-slate-200 rounded-2xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <span className="text-[10px] font-black uppercase tracking-widest text-amber-700 flex items-center gap-1.5">
@@ -520,7 +520,7 @@ const handleRunRadarNow = async () => {
         {pendingUpdates.length > 0 ? (
           <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
             {pendingUpdates.map((item) => (
-              <div key={item.id} className="bg-white border border-amber-200/80 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div key={item.id} className="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2 mb-1">
                     <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${
