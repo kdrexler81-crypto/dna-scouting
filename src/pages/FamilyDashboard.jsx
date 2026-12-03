@@ -6,7 +6,7 @@ import {
   Shield, Clock, CheckCircle2, XCircle, Loader2, User, Mail, 
   Building, Trophy, Send, Check, CheckCheck, AlertCircle, Search, 
   ExternalLink, Copy, GraduationCap, MapPin, FileText, Eye, TrendingUp, 
-  BarChart3, Sparkles, Compass, ListChecks, Star, Square, CheckSquare, Settings, Flag, HelpCircle
+  BarChart3, Sparkles, Compass, ListChecks, Star, Square, CheckSquare, Flag, HelpCircle
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useNavigate } from 'react-router-dom';
@@ -39,7 +39,7 @@ const getRegion = (stateCode) => {
   return 'Other';
 };
 
-export const FamilyDashboard = ({ viewMode, onLogout }) => {
+export const FamilyDashboard = ({ viewMode }) => {
   const { app, appId, db, isFirebaseActive, familyData: user, players } = useApp();
   const { colleges: COLLEGES_DB } = useColleges(db, appId, isFirebaseActive);
   const navigate = useNavigate();
@@ -494,7 +494,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
   const pendingOutbound = parentMessages.filter(m => m.status === 'draft' && m.senderRole === 'athlete');
 
   return (
-    <div className="max-w-[1600px] mx-auto p-4 py-8 animate-in fade-in">
+    <div className="w-full max-w-[1600px] mx-auto p-4 py-8 overflow-x-clip box-border animate-in fade-in">
       
       {/* GLOBAL HEADER */}
       <div className={`rounded-2xl p-8 flex flex-col md:flex-row justify-between items-center gap-6 mb-8 border transition-colors ${viewMode === 'parent' ? 'bg-slate-900 border-slate-800 shadow-xl' : 'bg-white border-slate-200 shadow-xs'}`}>
@@ -553,7 +553,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
             </div>
           )}
           <div
-            data-tour={viewMode === 'parent' ? 'family-settings' : undefined}
+            data-tour={viewMode === 'parent' ? 'family-settings' : 'athlete-settings'}
             className="flex flex-wrap items-center gap-3"
           >
             <button
@@ -567,22 +567,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
             >
               <HelpCircle size={13} /> Tips
             </button>
-            <button
-              type="button"
-              data-tour={viewMode === 'athlete' ? 'athlete-settings' : undefined}
-              onClick={() => navigate('/account')}
-              className={`text-xs font-bold border px-4 py-2.5 rounded-full uppercase tracking-wider transition-colors flex items-center gap-1.5 ${
-                viewMode === 'parent'
-                  ? 'text-slate-200 border-slate-700 bg-slate-800 hover:bg-emerald-600 hover:text-white hover:border-emerald-500'
-                  : 'text-slate-600 border-slate-200 bg-slate-50 hover:bg-violet-50 hover:text-violet-700 hover:border-violet-200'
-              }`}
-            >
-              <Settings size={13} /> Account Settings
-            </button>
           </div>
-          <button onClick={onLogout} className={`text-xs font-bold border px-5 py-2.5 rounded-full uppercase tracking-wider transition-colors ${viewMode === 'parent' ? 'text-rose-400 border-rose-400/30 bg-rose-400/10 hover:bg-rose-400 hover:text-white' : 'text-rose-500 border-rose-200 bg-rose-50 hover:bg-rose-100'}`}>
-            Sign Out
-          </button>
         </div>
       </div>
 
@@ -697,30 +682,30 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
             </div>
           ) : (
             <>
-              {/* ATHLETE 4-TAB SUB-NAVIGATION */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3 mb-6 bg-white p-2 rounded-2xl shadow-xs border border-slate-200">
+              {/* ATHLETE 6-TAB SUB-NAVIGATION */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2 sm:gap-2.5 mb-6 bg-white p-2 rounded-2xl shadow-xs border border-slate-200 max-w-full">
                 <button
                   data-tour="athlete-profile"
                   onClick={() => setAthleteTab('profile')}
-                  className={`py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${athleteTab === 'profile' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
+                  className={`py-3 px-3 rounded-xl text-[11px] xl:text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 min-w-0 transition-all ${athleteTab === 'profile' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
                 >
-                  <User size={16} /> My Profile
+                  <User size={15} className="shrink-0" /> <span className="truncate">My Profile</span>
                 </button>
                 <button 
                   data-tour="athlete-inbox"
                   onClick={() => setAthleteTab('inbox')}
-                  className={`py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${athleteTab === 'inbox' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
+                  className={`py-3 px-3 rounded-xl text-[11px] xl:text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 min-w-0 transition-all ${athleteTab === 'inbox' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
                 >
-                  <Mail size={16} /> My Inbox
+                  <Mail size={15} className="shrink-0" /> <span className="truncate">My Inbox</span>
                 </button>
                 <button 
                   data-tour="athlete-radar"
                   onClick={() => setAthleteTab('analytics')} 
-                  className={`py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${athleteTab === 'analytics' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
+                  className={`py-3 px-3 rounded-xl text-[11px] xl:text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 min-w-0 transition-all ${athleteTab === 'analytics' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
                 >
-                  <TrendingUp size={16} /> Profile Analytics
+                  <TrendingUp size={15} className="shrink-0" /> <span className="truncate">Profile Analytics</span>
                   {analyticsSummary.totalScoutViews > 0 && (
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${athleteTab === 'analytics' ? 'bg-white text-violet-700' : 'bg-violet-100 text-violet-700'}`}>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${athleteTab === 'analytics' ? 'bg-white text-violet-700' : 'bg-violet-100 text-violet-700'}`}>
                       {analyticsSummary.totalScoutViews}
                     </span>
                   )}
@@ -728,17 +713,17 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                 <button 
                   data-tour="athlete-colleges"
                   onClick={() => setAthleteTab('directory')} 
-                  className={`py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${athleteTab === 'directory' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
+                  className={`py-3 px-3 rounded-xl text-[11px] xl:text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 min-w-0 transition-all ${athleteTab === 'directory' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
                 >
-                  <Compass size={16} /> Matches & Directory
+                  <Compass size={15} className="shrink-0" /> <span className="truncate">Matches &amp; Directory</span>
                 </button>
                 <button 
                   data-tour="athlete-roadmap"
                   onClick={() => setAthleteTab('checklist')} 
-                  className={`py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${athleteTab === 'checklist' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
+                  className={`py-3 px-3 rounded-xl text-[11px] xl:text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 min-w-0 transition-all ${athleteTab === 'checklist' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
                 >
-                  <ListChecks size={16} /> Recruiting Roadmap
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${athleteTab === 'checklist' ? 'bg-white text-violet-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                  <ListChecks size={15} className="shrink-0" /> <span className="truncate">Recruiting Roadmap</span>
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${athleteTab === 'checklist' ? 'bg-white text-violet-700' : 'bg-emerald-100 text-emerald-700'}`}>
                     {checklistProgress.pct}%
                   </span>
                 </button>
@@ -746,9 +731,9 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                   type="button"
                   data-tour="athlete-graphics"
                   onClick={() => setAthleteTab('graphics')}
-                  className={`py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${athleteTab === 'graphics' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
+                  className={`py-3 px-3 rounded-xl text-[11px] xl:text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 min-w-0 transition-all ${athleteTab === 'graphics' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
                 >
-                  <Sparkles size={16} /> Graphic Studio
+                  <Sparkles size={15} className="shrink-0" /> <span className="truncate">Graphic Studio</span>
                 </button>
               </div>
               {/* TAB 0: MY PROFILE */}
@@ -900,7 +885,8 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-14 gap-1.5 sm:gap-3 items-end h-40 pt-6 px-2 border-b border-slate-800">
+                    <div className="overflow-x-auto max-w-full">
+                    <div className="grid grid-cols-14 gap-1.5 sm:gap-3 items-end h-40 pt-6 px-2 border-b border-slate-800 min-w-[420px]">
                       {analyticsSummary.chartDays.map((day, idx) => {
                         const heightPct = day.count === 0 ? 6 : Math.max(18, Math.round((day.count / analyticsSummary.maxCount) * 100));
                         return (
@@ -920,12 +906,13 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                         );
                       })}
                     </div>
-                    <div className="grid grid-cols-14 gap-1.5 sm:gap-3 mt-2.5 text-center">
+                    <div className="grid grid-cols-14 gap-1.5 sm:gap-3 mt-2.5 text-center min-w-[420px]">
                       {analyticsSummary.chartDays.map((day, idx) => (
                         <div key={idx} className="text-[8px] sm:text-[9px] font-bold text-slate-400 uppercase truncate">
                           {day.label.split(' ')[1]}
                         </div>
                       ))}
+                    </div>
                     </div>
                   </div>
 
@@ -1078,13 +1065,13 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                   </div>
 
                   <div className="bg-white rounded-2xl shadow-xs border border-slate-200 p-6 md:p-8">
-                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4 border-b border-slate-100 pb-6">
-                      <div>
+                    <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center mb-8 gap-4 border-b border-slate-100 pb-6">
+                      <div className="min-w-0">
                         <h3 className="text-xl font-extrabold uppercase tracking-tight text-slate-900" style={displayFont}>Full NCAA, NAIA & JuCo Directory</h3>
                         <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mt-1">Search all {COLLEGES_DB.length} women's flag football programs nationwide.</p>
                       </div>
                       
-                      <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+                      <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
                         <button
                           type="button"
                           onClick={() => setShowTargetsOnly(!showTargetsOnly)}
@@ -1124,7 +1111,7 @@ export const FamilyDashboard = ({ viewMode, onLogout }) => {
                           <option value="USCAA">USCAA</option>
                         </select>
 
-                        <div className="relative w-full sm:w-72">
+                        <div className="relative w-full sm:w-64">
                           <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400" size={16} />
                           <input type="text" placeholder="Search by name or state..." className="w-full bg-slate-50 border border-slate-200 rounded-full pl-11 pr-4 py-2.5 text-sm font-medium focus:ring-2 focus:ring-violet-500/20 transition-all focus:outline-none" value={collegeSearch} onChange={(e) => setCollegeSearch(e.target.value)} />
                         </div>

@@ -53,11 +53,11 @@ export const ReportIssueButton = () => {
 
   return (
     <>
-      {/* Floating Lower-Right Button */}
+      {/* Floating Lower-Left Button (leaves lower-right clear for SiteAssistant) */}
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-5 right-5 z-40 bg-slate-900 hover:bg-[#d6336c] text-white text-[11px] font-extrabold uppercase tracking-wider px-4 py-3 rounded-full shadow-2xl border border-white/15 flex items-center gap-2 transition-all hover:-translate-y-0.5"
+        className="fixed bottom-4 left-4 z-40 print:hidden bg-slate-900 hover:bg-[#d6336c] text-white text-[11px] font-extrabold uppercase tracking-wider px-4 py-3 rounded-full shadow-2xl border border-white/15 flex items-center gap-2 transition-all hover:-translate-y-0.5"
       >
         <Flag size={13} className="text-[#d6336c] group-hover:text-white" />
         Report Issue

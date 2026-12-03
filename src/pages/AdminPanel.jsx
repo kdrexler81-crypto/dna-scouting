@@ -289,7 +289,7 @@ const createEmptySeason = (year = String(new Date().getFullYear())) => ({
   defInts: '', flagPullsPg: '', pbu: '', tfl: '',
 });
 
-export const AdminPanel = ({ onBack, onLogout }) => {
+export const AdminPanel = ({ onBack }) => {
   const { app, appId, db, storage, isFirebaseActive: dbConfigured, players, scouts } = useApp();
 
   const [activeTab, setActiveTab] = useState('athlete');
@@ -847,7 +847,6 @@ const [newsItems, setNewsItems] = useState([]);
     <div className="max-w-4xl mx-auto p-4 py-8 animate-in fade-in">
       <div className="flex justify-between items-center mb-8">
         <button onClick={onBack} className="font-semibold flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 transition-colors"><ChevronLeft size={18} /> Return to Hub</button>
-        <button onClick={onLogout} className="text-xs font-bold text-rose-600 border border-rose-200 bg-rose-50 px-5 py-2.5 rounded-full hover:bg-rose-100 transition-colors uppercase tracking-wider">Sign Out Admin</button>
       </div>
 
       <div className="flex flex-wrap gap-2 sm:gap-4 mb-8 bg-white p-2 rounded-2xl shadow-xs border border-slate-200">

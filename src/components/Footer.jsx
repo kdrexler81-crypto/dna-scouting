@@ -43,7 +43,7 @@ export const Footer = () => {
 
   return (
     <>
-      <footer className="bg-slate-950 text-slate-300 border-t border-slate-800 mt-16">
+      <footer className="w-full max-w-full overflow-x-clip bg-slate-950 text-slate-300 border-t border-slate-800 mt-16">
         <div className="max-w-[1600px] mx-auto px-4 py-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
           {/* Column 1: Brand */}
           <div className="space-y-3">

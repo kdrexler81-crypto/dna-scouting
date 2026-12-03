@@ -6,7 +6,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions';
 import {
   ArrowLeft, MapPin, GraduationCap, Trophy, Activity, Lock,
   ExternalLink, PlayCircle, BookOpen, Shield, Zap, Users,
-  Calendar, Mail, Sparkles, FileText, Eye, EyeOff, Target,
+  Calendar, Mail, MessageSquare, Sparkles, FileText, Eye, EyeOff, Target,
   Edit3, Save, Check, Upload, X, Loader2, Trash2, Camera, Video, Share2,
   BarChart3, Award
 } from 'lucide-react';
@@ -601,6 +601,8 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
     return val('lDrill', 'ldrill', 's');
   })();
 
+  const isScoutUser = (authRole === 'recruiter' || authRole === 'scout') && !isEmbedded;
+
   const hasSocialLinks = Boolean(
     twitterHandle || player.instagram || player.youtube || player.tiktok ||
     player.hudlProfileUrl || player.maxPrepsUrl || player.ncsaUrl || player.instagramReelsUrl
@@ -627,6 +629,16 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
             )}
 
             <div className="flex flex-wrap items-center gap-2">
+              {isScoutUser && player?.id && (
+                <button
+                  type="button"
+                  onClick={() => navigate(`/scout?tab=inbox&messageAthlete=${player.id}`)}
+                  className="text-xs font-bold px-3.5 py-1.5 rounded-lg bg-[#1c7ed6] hover:bg-blue-600 text-white flex items-center gap-1.5 shadow-xs transition-colors"
+                >
+                  <MessageSquare size={13} /> Message Athlete
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={handleCopyProfileLink}

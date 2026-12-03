@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Sparkles,
-  Link as LinkIcon,
   Share2,
 } from 'lucide-react';
 
@@ -14,7 +13,6 @@ const displayFont = { fontFamily: "'Outfit', sans-serif" };
 
 export const SocialBioToolkit = ({ player, profileUrl }) => {
   const [copiedBio, setCopiedBio] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
 
   if (!player) return null;
 
@@ -180,9 +178,9 @@ export const SocialBioToolkit = ({ player, profileUrl }) => {
           ))}
         </div>
 
-        {/* RIGHT: 1-CLICK BIO GENERATOR & DIRECT PROFILE LINK */}
-        <div className="flex flex-col justify-between gap-4">
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+        {/* RIGHT: 1-CLICK BIO GENERATOR */}
+        <div className="flex flex-col">
+          <div className="bg-slate-50/70 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3 h-full flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 flex items-center gap-1.5">
                 <Share2 size={13} className="text-[#d6336c]" /> Copy-Paste IG / X Bio
@@ -204,36 +202,9 @@ export const SocialBioToolkit = ({ player, profileUrl }) => {
               </button>
             </div>
 
-            <pre className="bg-white border border-slate-200 rounded-xl p-4 text-xs font-semibold text-slate-800 whitespace-pre-wrap leading-relaxed font-sans select-all">
+            <pre className="bg-white border border-slate-200 rounded-xl p-4 text-xs font-semibold text-slate-800 whitespace-pre-wrap leading-relaxed font-sans select-all flex-1">
               {formattedBio}
             </pre>
-          </div>
-
-          {/* DIRECT PROFILE LINK */}
-          <div className="bg-slate-900 text-white rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="min-w-0">
-              <span className="text-[9px] font-bold uppercase tracking-widest text-slate-400 block">
-                Your Direct Recruiting Link (Paste in Bio Website Field)
-              </span>
-              <p className="text-xs font-bold text-blue-300 truncate mt-0.5">
-                {directProfileUrl}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => copyText(directProfileUrl, setCopiedLink)}
-              className="bg-white text-slate-900 hover:bg-blue-50 text-[10px] font-extrabold uppercase tracking-wider px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition-colors shrink-0"
-            >
-              {copiedLink ? (
-                <>
-                  <Check size={13} className="text-emerald-600" /> Link Copied!
-                </>
-              ) : (
-                <>
-                  <LinkIcon size={13} /> Copy Profile Link
-                </>
-              )}
-            </button>
           </div>
         </div>
       </div>

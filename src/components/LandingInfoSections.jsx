@@ -75,7 +75,7 @@ export const LandingInfoSections = ({ colleges = [] }) => {
   }, [colleges]);
 
   return (
-    <div className="max-w-[1600px] mx-auto px-4 sm:px-6 space-y-16 pb-16 pt-4">
+    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 space-y-16 pb-16 pt-4 overflow-x-clip box-border">
       {/* 1. RECENTLY ADDED COLLEGE PROGRAMS */}
       <section className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">

@@ -33,7 +33,6 @@ import {
   Loader2,
   ArrowLeft,
   Save,
-  LogOut,
   ExternalLink,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -973,13 +972,6 @@ export const AccountManagement = ({ onLogout }) => {
             className="text-xs font-bold text-white border border-slate-700 bg-slate-800 hover:bg-slate-700 px-4 py-2.5 rounded-full uppercase tracking-wider flex items-center gap-2 transition-colors"
           >
             <ArrowLeft size={14} /> Back to Dashboard
-          </button>
-          <button
-            type="button"
-            onClick={onLogout}
-            className="text-xs font-bold text-rose-400 border border-rose-400/30 bg-rose-400/10 px-5 py-2.5 rounded-full hover:bg-rose-500 hover:text-white transition-colors uppercase tracking-wider flex items-center gap-1.5"
-          >
-            <LogOut size={13} /> Sign Out
           </button>
         </div>
       </div>

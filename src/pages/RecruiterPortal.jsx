@@ -1,6 +1,6 @@
 // src/pages/RecruiterPortal.jsx
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { collection, query, where, onSnapshot, doc, updateDoc, getDocs } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import {
@@ -15,7 +15,7 @@ import {
   pointerWithin,
   closestCorners,
 } from '@dnd-kit/core';
-import { Search, LayoutDashboard, GitCompare, Building, Star, Heart, MessageSquare, AtSign, Video, GripVertical, X, Send, Loader2, Shield, Download, Check, CheckCheck, Clock, Settings, HelpCircle } from 'lucide-react';
+import { Search, LayoutDashboard, GitCompare, Building, Star, Heart, MessageSquare, AtSign, Video, GripVertical, X, Send, Loader2, Shield, Download, Check, CheckCheck, Clock, HelpCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { TutorialModal } from '../components/TutorialModal';
 
@@ -92,7 +92,7 @@ const DatabaseRow = ({ player, onSelect, boardData, onMoveToBoard, isSelected, o
   );
 };
 
-const DraggableCard = ({ player, columnId, onClick, note, onEditNote }) => {
+const DraggableCard = ({ player, columnId, onClick, note, onEditNote, onMessageClick }) => {
   const { attributes, listeners, setNodeRef: setDragRef, isDragging } = useDraggable({
     id: player.id,
     data: { playerId: player.id, player, source: 'board', columnId },
@@ -147,19 +147,39 @@ const DraggableCard = ({ player, columnId, onClick, note, onEditNote }) => {
          </div>
        </div>
 
-       <div className="mt-2.5 pt-2.5 border-t border-slate-100 flex items-start justify-between gap-2">
+       <div className="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
          {note ? (
-           <p className="text-[11px] text-slate-600 line-clamp-2 flex-1 leading-snug">{note}</p>
+           <p className="text-[11px] text-slate-600 line-clamp-2 flex-1 leading-snug min-w-0">{note}</p>
          ) : (
-           <span className="text-[10px] text-slate-400 italic flex-1">No private note yet</span>
+           <span className="text-[10px] text-slate-400 italic flex-1 truncate">No private note yet</span>
          )}
-         <button
-           type="button"
-           onClick={() => onEditNote(player)}
-           className="text-[10px] font-extrabold uppercase tracking-wider text-[#1c7ed6] hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg shrink-0 transition-colors"
-         >
-           {note ? 'Edit Note' : '+ Note'}
-         </button>
+         <div className="flex items-center gap-1.5 shrink-0">
+           <button
+             type="button"
+             onPointerDown={(e) => e.stopPropagation()}
+             onMouseDown={(e) => e.stopPropagation()}
+             onClick={(e) => {
+               e.stopPropagation();
+               onMessageClick(player);
+             }}
+             title={`Message ${player.name}`}
+             className="text-[10px] font-extrabold uppercase tracking-wider text-white bg-[#1c7ed6] hover:bg-blue-600 px-2.5 py-1 rounded-lg shrink-0 inline-flex items-center gap-1 shadow-xs transition-colors"
+           >
+             <MessageSquare size={11} /> Message
+           </button>
+           <button
+             type="button"
+             onPointerDown={(e) => e.stopPropagation()}
+             onMouseDown={(e) => e.stopPropagation()}
+             onClick={(e) => {
+               e.stopPropagation();
+               onEditNote(player);
+             }}
+             className="text-[10px] font-extrabold uppercase tracking-wider text-[#1c7ed6] hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg shrink-0 transition-colors"
+           >
+             {note ? 'Edit Note' : '+ Note'}
+           </button>
+         </div>
        </div>
     </div>
   );
@@ -193,7 +213,7 @@ const DragPreviewCard = ({ player }) => {
   );
 };
 
-const DroppableColumn = ({ id, title, players, onPlayerClick, scoutNotes, onEditNote, isDraggingAny }) => {
+const DroppableColumn = ({ id, title, players, onPlayerClick, scoutNotes, onEditNote, onMessageClick, isDraggingAny }) => {
   const { isOver, setNodeRef } = useDroppable({
     id,
     data: { type: 'column', columnId: id },
@@ -236,6 +256,7 @@ const DroppableColumn = ({ id, title, players, onPlayerClick, scoutNotes, onEdit
                onClick={onPlayerClick}
                note={scoutNotes?.[p.id] || ''}
                onEditNote={onEditNote}
+               onMessageClick={onMessageClick}
              />
            ))
          )}
@@ -325,9 +346,8 @@ const QuickDropZone = ({ id, label, tone = 'blue' }) => {
 };
 
 
-export const RecruiterPortal = ({ onSelect, onLogout }) => {
+export const RecruiterPortal = ({ onSelect }) => {
   const { app, appId, db, players, recruiterData } = useApp();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const tabParam = searchParams.get('tab');
@@ -396,6 +416,26 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
   const [sendingMessage, setSendingMessage] = useState(false);
 
   const [viewingRefsPlayer, setViewingRefsPlayer] = useState(null);
+
+  // Support deep-linking directly into an athlete's Inbox thread from ProfilePage
+  const messageAthleteParam = searchParams.get('messageAthlete');
+  useEffect(() => {
+    if (!messageAthleteParam || !recruiterData?.uid || !Array.isArray(players) || players.length === 0) return;
+    const target = players.find((p) => String(p.id) === String(messageAthleteParam));
+    if (target) {
+      setActiveAthlete(target);
+      setActiveThreadId(`${recruiterData.uid}_${target.id}`);
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set('tab', 'inbox');
+          next.delete('messageAthlete');
+          return next;
+        },
+        { replace: true }
+      );
+    }
+  }, [messageAthleteParam, recruiterData?.uid, players, setSearchParams]);
 
   // First-Login Tutorial State
   const scoutUserId = recruiterData?.uid || recruiterData?.email || '';
@@ -865,7 +905,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
       onDragCancel={handleDragCancel}
       onDragEnd={handleDragEnd}
     >
-      <div className="max-w-[1600px] mx-auto p-4 py-8 animate-in fade-in relative">
+      <div className="w-full max-w-[1600px] mx-auto p-4 py-8 animate-in fade-in relative overflow-x-clip box-border">
         <div className="bg-slate-900 rounded-2xl p-8 shadow-xl flex flex-col md:flex-row justify-between items-center gap-6 mb-10 border border-slate-800">
           <div className="flex items-center gap-5">
             <div className="p-4 bg-white/10 rounded-2xl"><Building size={28} className="text-white" /></div>
@@ -890,26 +930,16 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
             </button>
             <button
               type="button"
+              data-tour="scout-settings"
               onClick={() => setManualTutorialOpen(true)}
               className="text-xs font-bold text-blue-300 border border-blue-400/30 bg-[#1c7ed6]/15 px-4 py-2.5 rounded-full hover:bg-[#1c7ed6] hover:text-white hover:border-[#1c7ed6] transition-colors uppercase tracking-wider flex items-center gap-1.5"
             >
               <HelpCircle size={13} /> Tips
             </button>
-            <button
-              type="button"
-              data-tour="scout-settings"
-              onClick={() => navigate('/account')}
-              className="text-xs font-bold text-slate-200 border border-slate-700 bg-slate-800 px-4 py-2.5 rounded-full hover:bg-[#1c7ed6] hover:text-white hover:border-[#1c7ed6] transition-colors uppercase tracking-wider flex items-center gap-1.5"
-            >
-              <Settings size={13} /> Account Settings
-            </button>
-            <button onClick={onLogout} className="text-xs font-bold text-rose-400 border border-rose-400/30 bg-rose-400/10 px-5 py-2.5 rounded-full hover:bg-rose-400 hover:text-white transition-colors uppercase tracking-wider">
-              Sign Out
-            </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 sm:gap-4 mb-8 bg-white p-2 rounded-2xl shadow-xs border border-slate-200">
+        <div className="flex flex-wrap gap-2 sm:gap-3 mb-8 bg-white p-2 rounded-2xl shadow-xs border border-slate-200 max-w-full overflow-x-auto">
            <button data-tour="scout-search" onClick={() => setActiveTab('database')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'database' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'database' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><Search size={16} className="hidden sm:block"/> Database</button>
            <button data-tour="scout-messages" onClick={() => setActiveTab('inbox')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'inbox' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'inbox' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><MessageSquare size={16} className="hidden sm:block"/> Inbox</button>
            <DroppableTabButton
@@ -1034,8 +1064,8 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
                   </div>
                </div>
              )}
-             <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
-                <div className="overflow-x-auto">
+             <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden max-w-full">
+                <div className="overflow-x-auto max-w-full">
                    <table className="w-full text-left border-collapse min-w-[900px]">
                       <thead>
                         <tr className="bg-slate-50/80 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100">
@@ -1164,7 +1194,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
                 </div>
                 <button onClick={exportBoardCSV} className="text-[10px] font-bold text-white bg-slate-900 px-5 py-2.5 rounded-full flex items-center gap-2 uppercase tracking-wider hover:bg-[#1c7ed6] transition-colors shadow-sm whitespace-nowrap"><Download size={14}/> Export Board to CSV</button>
              </div>
-             <div className="flex flex-col md:flex-row gap-6 md:overflow-x-auto pb-6">
+             <div className="flex flex-col md:flex-row gap-6 md:overflow-x-auto max-w-full pb-6">
                 <DroppableColumn
                   id="priority"
                   title="High Priority"
@@ -1172,6 +1202,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
                   onPlayerClick={onSelect}
                   scoutNotes={scoutNotes}
                   onEditNote={(p) => { setEditingNotePlayer(p); setNoteDraft(scoutNotes[p.id] || ''); }}
+                  onMessageClick={handleOpenChat}
                   isDraggingAny={Boolean(activeDrag)}
                 />
                 <DroppableColumn
@@ -1181,6 +1212,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
                   onPlayerClick={onSelect}
                   scoutNotes={scoutNotes}
                   onEditNote={(p) => { setEditingNotePlayer(p); setNoteDraft(scoutNotes[p.id] || ''); }}
+                  onMessageClick={handleOpenChat}
                   isDraggingAny={Boolean(activeDrag)}
                 />
                 <DroppableColumn
@@ -1190,6 +1222,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
                   onPlayerClick={onSelect}
                   scoutNotes={scoutNotes}
                   onEditNote={(p) => { setEditingNotePlayer(p); setNoteDraft(scoutNotes[p.id] || ''); }}
+                  onMessageClick={handleOpenChat}
                   isDraggingAny={Boolean(activeDrag)}
                 />
              </div>
@@ -1227,8 +1260,8 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
                 </p>
               </div>
             ) : (
-              <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
-                <div className="overflow-x-auto">
+              <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden max-w-full">
+                <div className="overflow-x-auto max-w-full">
                   <table className="w-full text-left border-collapse min-w-[850px]">
                     <thead>
                       <tr className="bg-slate-50/80 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100">
@@ -1279,6 +1312,7 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
                           </td>
                           <td className="p-4 md:p-5 text-center">
                             <button
+                              type="button"
                               onClick={() => handleOpenChat(p)}
                               className="bg-[#1c7ed6] hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 shadow-sm shadow-blue-500/20 transition-colors"
                             >
@@ -1452,8 +1486,8 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
                   </p>
                 </div>
               ) : (
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                  <div className="overflow-x-auto">
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden max-w-full">
+                  <div className="overflow-x-auto max-w-full">
                     <table className="w-full text-left border-collapse min-w-[650px]">
                       <thead>
                         <tr>
@@ -1468,7 +1502,16 @@ export const RecruiterPortal = ({ onSelect, onLogout }) => {
                                 <img src={p.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${p.name}`} className="w-16 h-16 mx-auto rounded-full object-cover mb-3 border border-slate-200" alt={p.name} />
                                 <div className="font-extrabold text-slate-900 uppercase text-sm tracking-tight cursor-pointer hover:text-[#1c7ed6] transition-colors" style={displayFont} onClick={() => onSelect(p)}>{p.name}</div>
                                 <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1 mb-3">{p.primaryPos} • Class of {p.gradYear}</div>
-                                <BoardStatusDropdown playerId={p.id} className="w-full" />
+                                <div className="space-y-2">
+                                  <BoardStatusDropdown playerId={p.id} className="w-full" />
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenChat(p)}
+                                    className="w-full bg-[#1c7ed6] hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 shadow-xs transition-colors"
+                                  >
+                                    <MessageSquare size={12} /> Message
+                                  </button>
+                                </div>
                               </th>
                             );
                           })}

@@ -20,6 +20,7 @@ import { AccountManagement } from './pages/AccountManagement';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ReportIssueButton } from './components/ReportIssueButton';
+import { SiteAssistant } from './components/SiteAssistant';
 
 // --- GLOBAL STATE ---
 import { useApp } from './context/AppContext';
@@ -428,7 +429,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col justify-between" style={bodyFont}>
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[#f8fafc] text-slate-900 flex flex-col justify-between" style={bodyFont}>
       <Navbar
         authRole={authRole}
         dbStatus={dbStatus}
@@ -444,7 +445,7 @@ export default function App() {
         initialMode={loginModalMode} 
       />
 
-      <main className="flex-grow">
+      <main className="flex-grow w-full max-w-full min-w-0">
         <Routes>
           <Route path="/" element={<PublicHub onSelect={handlePlayerSelect} />} />
           <Route path="/roster" element={<RosterPage onSelect={handlePlayerSelect} onBack={() => navigate('/')} />} />
@@ -463,6 +464,7 @@ export default function App() {
 
       <Footer />
       <ReportIssueButton />
+      <SiteAssistant userRole={authRole || 'public'} />
       <Analytics />
     </div>
   );

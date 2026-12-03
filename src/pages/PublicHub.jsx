@@ -97,7 +97,7 @@ export const PublicHub = ({ onSelect }) => {
   };
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 animate-in fade-in">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-white text-slate-900 animate-in fade-in">
       {/* 1. FULL-WIDTH ACTION SLIDESHOW HERO */}
       <HeroSlideshow onScrollToLeaderboard={scrollToLeaderboard} />
 
@@ -109,7 +109,7 @@ export const PublicHub = ({ onSelect }) => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
           {/* LEFT COLUMN: FULL NATIONAL LEADERBOARD */}
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-7 min-w-0">
             <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
               <div className="p-6 border-b border-slate-200 bg-slate-50/70">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -244,7 +244,7 @@ export const PublicHub = ({ onSelect }) => {
           </div>
 
           {/* RIGHT COLUMN: LIVE NEWS WIRE */}
-          <div className="lg:col-span-5">
+          <div className="lg:col-span-5 min-w-0">
             <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
               <div className="p-6 border-b border-slate-200 bg-slate-50/70">
                 <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 flex items-center gap-2.5">

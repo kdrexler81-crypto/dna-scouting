@@ -34,32 +34,32 @@ export const Navbar = ({
   return (
     <>
       {/* Exact Footer-Matched Top Banner (bg-slate-950 + Pink Accent + Brand Gradient Menu) */}
-      <header className="sticky top-0 z-40 bg-slate-950 text-slate-300 shadow-md border-b border-slate-800 print:hidden">
-        <div className="max-w-[1600px] mx-auto px-3 sm:px-6 h-20 sm:h-32 flex items-center justify-between gap-2 sm:gap-6">
-       {/* Left: Responsive Brand Logo + Wordmark */}
-       <button
-         type="button"
-         onClick={() => goTo('/')}
-         className="flex items-center gap-2.5 sm:gap-4 text-left group min-w-0 sm:shrink-0"
-       >
-         <img
-           src="/DNA Logo.png"
-           alt="DNA Flag Football Logo"
-           className="h-11 sm:h-20 lg:h-24 w-auto object-contain shrink-0 transition-transform group-hover:scale-105"
-           onError={(e) => { e.target.style.display = 'none'; }}
-         />
-         <div className="min-w-0">
-           <span className="block text-lg sm:text-2xl xl:text-3xl font-extrabold uppercase tracking-wide sm:tracking-wider text-white leading-none font-display whitespace-nowrap">
-             DNA Flag <span className="text-[#d6336c]">Ratings</span>
-           </span>
-           <span className="hidden sm:block text-[11px] font-semibold tracking-[0.16em] uppercase text-slate-400 mt-1.5 whitespace-nowrap">
-             Verified Girls&apos; Flag Recruiting
-           </span>
-         </div>
-       </button>
+      <header className="sticky top-0 z-40 w-full max-w-full overflow-x-clip box-border bg-slate-950 text-slate-300 shadow-md border-b border-slate-800 print:hidden">
+        <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 h-20 sm:h-24 xl:h-28 flex items-center justify-between gap-2 sm:gap-3 lg:gap-4 min-w-0 box-border">
+          {/* Left: Responsive Brand Logo + Wordmark */}
+          <button
+            type="button"
+            onClick={() => goTo('/')}
+            className="flex items-center gap-2 sm:gap-3 text-left group min-w-0 shrink"
+          >
+            <img
+              src="/DNA Logo.png"
+              alt="DNA Flag Football Logo"
+              className="h-10 sm:h-14 xl:h-20 w-auto object-contain shrink-0 transition-transform group-hover:scale-105"
+              onError={(e) => { e.target.style.display = 'none'; }}
+            />
+            <div className="min-w-0">
+              <span className="block text-base sm:text-xl xl:text-2xl font-extrabold uppercase tracking-wide text-white leading-none font-display truncate">
+                DNA Flag <span className="text-[#d6336c]">Ratings</span>
+              </span>
+              <span className="hidden md:block text-[10px] xl:text-[11px] font-semibold tracking-[0.14em] uppercase text-slate-400 mt-1 truncate">
+                Verified Girls&apos; Flag Recruiting
+              </span>
+            </div>
+          </button>
 
-          {/* Center: Clean Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-5 xl:gap-8 shrink-0">
+          {/* Center: Clean Desktop Navigation (Compact Menu Drawer handles < 1280px cleanly) */}
+          <nav className="hidden xl:flex items-center gap-4 2xl:gap-7 min-w-0 shrink">
             {[
               { label: 'Leaderboard', path: '/' },
               { label: 'College Directory', path: '/colleges' },
@@ -71,7 +71,7 @@ export const Navbar = ({
                 key={item.path}
                 type="button"
                 onClick={() => goTo(item.path)}
-                className="text-sm font-semibold text-slate-300 hover:text-white transition-colors"
+                className="text-[13px] 2xl:text-sm font-semibold text-slate-300 hover:text-white transition-colors whitespace-nowrap"
               >
                 {item.label}
               </button>
@@ -79,23 +79,23 @@ export const Navbar = ({
           </nav>
 
           {/* Right: Dashboard + Account Settings (when signed in) + Brand Gradient Menu Button */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 shrink-0">
             {authRole && (
               <>
                 <button
                   type="button"
                   onClick={() => goTo(dashboardRoute)}
-                  className="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold uppercase tracking-wider transition-colors border border-slate-800"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 lg:px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold uppercase tracking-wider transition-colors border border-slate-800 shrink-0 whitespace-nowrap"
                 >
-                  <LayoutDashboard size={15} /> Dashboard
+                  <LayoutDashboard size={14} /> Dashboard
                 </button>
                 <button
                   type="button"
                   onClick={() => goTo('/account')}
-                  className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-200 hover:text-white text-xs font-bold uppercase tracking-wider transition-colors border border-slate-800"
+                  className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-200 hover:text-white text-[11px] font-bold uppercase tracking-wider transition-colors border border-slate-800 shrink-0 whitespace-nowrap"
                   title="Account Settings"
                 >
-                  <Settings size={15} /> Account
+                  <Settings size={14} /> Account
                 </button>
               </>
             )}
@@ -103,12 +103,12 @@ export const Navbar = ({
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
-              className="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl text-white hover:opacity-95 transition-opacity flex items-center gap-1.5 sm:gap-2 shadow-xs shrink-0"
+              className="px-3.5 sm:px-4 py-2 rounded-xl text-white hover:opacity-95 transition-opacity flex items-center gap-1.5 shadow-xs shrink-0 whitespace-nowrap"
               style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
               aria-label="Open navigation menu"
             >
               <span className="text-xs font-extrabold uppercase tracking-wider">Menu</span>
-              <Menu size={17} className="text-white" />
+              <Menu size={16} className="text-white" />
             </button>
           </div>
         </div>
