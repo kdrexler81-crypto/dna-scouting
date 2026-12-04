@@ -791,22 +791,12 @@ const [newsItems, setNewsItems] = useState([]);
           await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'players', selectedExistingId), { 
             ...playerData, combineHistory: updatedHistory, avatar: finalAvatarUrl 
           });
-          
-          if (computedScore > 0) {
-            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'news'), {
-              title: `${metrics.name} posted a new verified DNA Score of ${computedScore}!`, category: 'COMBINE', timestamp: Date.now()
-            });
-          }
         } else {
           playerData.avatar = finalAvatarUrl;
           playerData.views = 0; 
           playerData.createdAt = Date.now(); 
           playerData.combineHistory = [newCombineRecord];
           await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'players'), playerData);
-          
-          await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'news'), {
-            title: `New Prospect Added: ${metrics.name} (Class of ${metrics.gradYear}) joins the national leaderboard.`, category: 'ANNOUNCEMENT', timestamp: Date.now()
-          });
         }
       }
 
