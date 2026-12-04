@@ -46,6 +46,7 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
   const [showReset, setShowReset] = useState(false);
 
@@ -75,35 +76,68 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
   useEffect(() => {
     if (isOpen) {
       setMode(initialMode || 'admin');
-      setError(''); setUsername(''); setPassword('');
+      setError(''); setSuccessMsg(''); setUsername(''); setPassword('');
       setShowReset(false); setSelectedCollegeId(''); setCollegeSearch('');
     }
   }, [isOpen, initialMode]);
 
   if (!isOpen) return null;
 
+  const formatPasswordResetError = (err) => {
+    switch (err?.code) {
+      case 'auth/invalid-email':
+        return 'Please enter a valid email address.';
+      case 'auth/missing-email':
+        return 'Please enter your email address to receive a reset link.';
+      case 'auth/user-not-found':
+        return 'No account was found with that email address. Double-check for typos or register first.';
+      case 'auth/too-many-requests':
+        return 'Too many password reset requests. Please wait a few minutes and try again.';
+      case 'auth/network-request-failed':
+        return 'Network error while sending reset email. Please check your connection and try again.';
+      default:
+        return err?.message || 'Could not send password reset email. Please try again.';
+    }
+  };
+
   const handlePasswordReset = async (e) => {
     e.preventDefault();
     const cleanEmail = username.trim();
     if (!cleanEmail) {
+      setSuccessMsg('');
       setError('Please enter your email address to receive a reset link.');
       return;
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setSuccessMsg('');
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (!auth) {
+      setSuccessMsg('');
+      setError('Authentication service is not ready yet. Please refresh and try again.');
+      return;
+    }
+
     setLoading(true);
     setError('');
+    setSuccessMsg('');
     try {
       await sendPasswordResetEmail(auth, cleanEmail);
-      setError('Password reset link sent successfully. Check your inbox and spam folder.');
+      setSuccessMsg('If an account exists for that email, a password reset link has been sent. Check your inbox and spam folder.');
     } catch (err) {
-      setError(err.message || 'Could not send password reset email.');
+      console.error('Password reset failed:', err?.code, err?.message);
+      setError(formatPasswordResetError(err));
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault(); setLoading(true); setError('');
+    e.preventDefault(); setLoading(true); setError(''); setSuccessMsg('');
     
-    const cleanEmail = username.trim().toLowerCase();
+    const trimmedEmail = username.trim();
+    const cleanEmail = trimmedEmail.toLowerCase();
 
     if (mode === 'recruiter_signup' && !cleanEmail.endsWith('.edu')) {
       setError("Access denied. Scout accounts require a valid .edu university email address.");
@@ -130,12 +164,12 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
           createdAt: Date.now()
         });
         await signOut(auth);
-        setError("Account created successfully. It is currently pending Admin approval.");
+        setSuccessMsg("Account created successfully. It is currently pending Admin approval.");
         setMode('recruiter_login');
       
       } else if (mode === 'parent_signup' || mode === 'athlete_signup') {
         const userRole = mode === 'parent_signup' ? 'parent' : 'athlete';
-        const userCred = await createUserWithEmailAndPassword(auth, username, password);
+        const userCred = await createUserWithEmailAndPassword(auth, trimmedEmail, password);
         
         try {
           const linkAccount = httpsCallable(getFunctions(app), 'linkFamilyAccount');
@@ -145,7 +179,7 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
             role: userRole,
             phone, address, city, state: stateCode, zip, fullName, appId
           });
-          onLoginSuccess(userRole, { email: username, uid: userCred.user.uid });
+          onLoginSuccess(userRole, { email: trimmedEmail, uid: userCred.user.uid });
         } catch (linkErr) {
           await userCred.user.delete();
           throw new Error(linkErr.message || "Failed to verify Access Code.");
@@ -153,11 +187,11 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
 
       } else if (mode === 'parent_login' || mode === 'athlete_login') {
         const userRole = mode === 'parent_login' ? 'parent' : 'athlete';
-        const userCred = await signInWithEmailAndPassword(auth, username, password);
-        onLoginSuccess(userRole, { email: username, uid: userCred.user.uid });
+        const userCred = await signInWithEmailAndPassword(auth, trimmedEmail, password);
+        onLoginSuccess(userRole, { email: trimmedEmail, uid: userCred.user.uid });
       
       } else {
-        const userCred = await signInWithEmailAndPassword(auth, username, password);
+        const userCred = await signInWithEmailAndPassword(auth, trimmedEmail, password);
         if (mode === 'recruiter_login') {
           const docSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'recruiters', userCred.user.uid));
           if (docSnap.exists() && docSnap.data().role === 'recruiter') {
@@ -190,10 +224,10 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
         
         <div className="p-6 sm:p-8 max-h-[85vh] overflow-y-auto">
           <div className="flex flex-wrap gap-1.5 mb-8 bg-slate-50 p-1.5 rounded-xl border border-slate-100">
-            <button type="button" onClick={() => {setMode('admin'); setError('');}} className={`flex-1 py-2 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest rounded-lg transition-all ${mode === 'admin' ? 'bg-white shadow-sm text-[#d6336c]' : 'text-slate-500 hover:text-slate-700'}`}>Admin</button>
-            <button type="button" onClick={() => {setMode('recruiter_login'); setError('');}} className={`flex-1 py-2 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest rounded-lg transition-all ${mode.includes('recruiter') ? 'bg-white shadow-sm text-[#1c7ed6]' : 'text-slate-500 hover:text-slate-700'}`}>Scout</button>
-            <button type="button" onClick={() => {setMode('parent_login'); setError('');}} className={`flex-1 py-2 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest rounded-lg transition-all ${mode.includes('parent') ? 'bg-white shadow-sm text-[#059669]' : 'text-slate-500 hover:text-slate-700'}`}>Parent</button>
-            <button type="button" onClick={() => {setMode('athlete_login'); setError('');}} className={`flex-1 py-2 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest rounded-lg transition-all ${mode.includes('athlete') ? 'bg-white shadow-sm text-[#8b5cf6]' : 'text-slate-500 hover:text-slate-700'}`}>Athlete</button>
+            <button type="button" onClick={() => { setMode('admin'); setShowReset(false); setError(''); setSuccessMsg(''); }} className={`flex-1 py-2 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest rounded-lg transition-all ${mode === 'admin' ? 'bg-white shadow-sm text-[#d6336c]' : 'text-slate-500 hover:text-slate-700'}`}>Admin</button>
+            <button type="button" onClick={() => { setMode('recruiter_login'); setShowReset(false); setError(''); setSuccessMsg(''); }} className={`flex-1 py-2 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest rounded-lg transition-all ${mode.includes('recruiter') ? 'bg-white shadow-sm text-[#1c7ed6]' : 'text-slate-500 hover:text-slate-700'}`}>Scout</button>
+            <button type="button" onClick={() => { setMode('parent_login'); setShowReset(false); setError(''); setSuccessMsg(''); }} className={`flex-1 py-2 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest rounded-lg transition-all ${mode.includes('parent') ? 'bg-white shadow-sm text-[#059669]' : 'text-slate-500 hover:text-slate-700'}`}>Parent</button>
+            <button type="button" onClick={() => { setMode('athlete_login'); setShowReset(false); setError(''); setSuccessMsg(''); }} className={`flex-1 py-2 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest rounded-lg transition-all ${mode.includes('athlete') ? 'bg-white shadow-sm text-[#8b5cf6]' : 'text-slate-500 hover:text-slate-700'}`}>Athlete</button>
           </div>
 
           <div className="text-center mb-8">
@@ -210,14 +244,23 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
               {mode.includes('athlete') && 'Athlete Account'}
             </h2>
             <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1.5">
-              {mode.includes('signup') ? 'Secure Registration' : 'Account Login'}
+              {showReset ? 'Reset Password' : mode.includes('signup') ? 'Secure Registration' : 'Account Login'}
             </p>
           </div>
           
-          {error && <div className={`border text-xs font-semibold p-3.5 rounded-xl text-center mb-6 leading-relaxed ${error.includes('successfully') ? 'bg-emerald-50 border-emerald-100 text-emerald-700' : 'bg-rose-50 border-rose-100 text-rose-700'}`}>{error}</div>}
+          {successMsg && (
+            <div className="border bg-emerald-50 border-emerald-200 text-emerald-700 text-xs font-semibold p-3.5 rounded-xl text-center mb-6 leading-relaxed">
+              {successMsg}
+            </div>
+          )}
+          {error && (
+            <div className="border bg-rose-50 border-rose-200 text-rose-700 text-xs font-semibold p-3.5 rounded-xl text-center mb-6 leading-relaxed">
+              {error}
+            </div>
+          )}
           
           {showReset ? (
-            <form onSubmit={handlePasswordReset} className="space-y-4">
+            <form onSubmit={handlePasswordReset} noValidate className="space-y-4">
               <div>
                 <InputLabel>Account Email Address</InputLabel>
                 <div className="relative">
@@ -229,7 +272,7 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
                 {loading ? <Loader2 size={18} className="animate-spin" /> : 'Send Reset Link'}
               </button>
               <div className="text-center pt-2">
-                <button type="button" onClick={() => { setShowReset(false); setError(''); }} className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 transition-colors">
+                <button type="button" onClick={() => { setShowReset(false); setError(''); setSuccessMsg(''); }} className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 transition-colors">
                   Back to Sign In
                 </button>
               </div>
@@ -249,7 +292,7 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
                 {!mode.includes('signup') && (
                   <button
                     type="button"
-                    onClick={() => { setShowReset(true); setError(''); }}
+                    onClick={() => { setShowReset(true); setError(''); setSuccessMsg(''); }}
                     className="text-[10px] font-bold text-[#1c7ed6] hover:underline uppercase tracking-wider"
                   >
                     Forgot Password?
@@ -338,9 +381,9 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
           </form>
           )}
 
-          {(mode.includes('recruiter') || mode.includes('parent') || mode.includes('athlete')) && (
+          {!showReset && (mode.includes('recruiter') || mode.includes('parent') || mode.includes('athlete')) && (
              <div className="mt-5 text-center">
-               <button type="button" onClick={() => setMode(mode.includes('login') ? mode.replace('login', 'signup') : mode.replace('signup', 'login'))} className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 transition-colors">
+               <button type="button" onClick={() => { setMode(mode.includes('login') ? mode.replace('login', 'signup') : mode.replace('signup', 'login')); setError(''); setSuccessMsg(''); }} className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 transition-colors">
                  {mode.includes('login') ? "Don't have an account? Create one." : "Already registered? Sign In."}
                </button>
              </div>
