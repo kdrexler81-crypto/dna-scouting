@@ -15,16 +15,16 @@ import {
   pointerWithin,
   closestCorners,
 } from '@dnd-kit/core';
-import { Search, LayoutDashboard, GitCompare, Building, Star, Heart, MessageSquare, AtSign, Video, GripVertical, X, Send, Loader2, Shield, Download, Check, CheckCheck, Clock, HelpCircle } from 'lucide-react';
+import { Search, LayoutDashboard, GitCompare, Building, Star, Heart, MessageSquare, AtSign, Video, GripVertical, X, Send, Loader2, Shield, Download, Check, CheckCheck, Clock, HelpCircle, ArrowUpDown } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { TutorialModal } from '../components/TutorialModal';
-import { getBestEverMetrics } from '../utils/bestMetrics';
+import { getBestEverMetrics, parsePositiveNumber } from '../utils/bestMetrics';
 
 const displayFont = { fontFamily: "'Outfit', sans-serif" };
 const VALID_TABS = ['database', 'inbox', 'board', 'interested', 'compare'];
 const BOARD_COLUMNS = ['priority', 'interested', 'pass'];
 
-const DatabaseRow = ({ player, onSelect, boardData, onMoveToBoard, isSelected, onToggleSelect, onMessageClick, onViewRefs }) => {
+const DatabaseRow = ({ player, bestMetrics, onSelect, boardData, onMoveToBoard, isSelected, onToggleSelect, onMessageClick, onViewRefs }) => {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `db-${player.id}`,
     data: { playerId: player.id, player, source: 'database' },
@@ -35,7 +35,7 @@ const DatabaseRow = ({ player, onSelect, boardData, onMoveToBoard, isSelected, o
   else if (boardData.interested.includes(player.id)) currentStatus = 'interested';
   else if (boardData.pass.includes(player.id)) currentStatus = 'pass';
 
-  const best = getBestEverMetrics(player);
+  const best = bestMetrics || getBestEverMetrics(player);
 
   return (
     <tr
@@ -64,10 +64,16 @@ const DatabaseRow = ({ player, onSelect, boardData, onMoveToBoard, isSelected, o
            </div>
          </div>
       </td>
-      <td className="p-4 md:p-5 text-center"><span className="font-black text-lg text-[#d6336c] bg-white px-3 py-1 rounded-lg border border-slate-100 shadow-sm" style={displayFont}>{best.dnaScore || player.dnaScore}</span></td>
+      <td className="p-4 md:p-5 text-center"><span className="font-black text-lg text-[#d6336c] bg-white px-3 py-1 rounded-lg border border-slate-100 shadow-sm" style={displayFont}>{best.dnaScore || '-'}</span></td>
       <td className="p-4 md:p-5 text-center text-xs font-bold text-slate-600">{player.primaryPos} / {player.gradYear}</td>
-      <td className="p-4 md:p-5 text-center text-xs font-semibold text-slate-600">{best.sprint || '-'}</td>
-      <td className="p-4 md:p-5 text-center text-xs font-semibold text-slate-600">{player.gpa || '-'}</td>
+      <td className="p-4 md:p-5 text-center text-xs font-semibold font-metric text-slate-700">{best.sprint || '-'}</td>
+      <td className="p-4 md:p-5 text-center text-xs font-semibold font-metric text-slate-700">{best.shuttle || '-'}</td>
+      <td className="p-4 md:p-5 text-center text-xs font-semibold font-metric text-slate-700">{best.mph || '-'}</td>
+      <td className="p-4 md:p-5 text-center text-xs font-semibold font-metric text-slate-700">{best.broad || '-'}</td>
+      <td className="p-4 md:p-5 text-center text-xs font-semibold font-metric text-slate-700">
+        {best.catching || best.flag ? `${best.catching || '-'} / ${best.flag || '-'}` : '-'}
+      </td>
+      <td className="p-4 md:p-5 text-center text-xs font-semibold font-metric text-slate-600">{player.gpa || '-'}</td>
       <td className="p-4 md:p-5 text-center">
          <div className="flex flex-col items-center gap-2 w-full max-w-[100px] mx-auto">
            <button onClick={() => onMessageClick(player)} className="bg-[#1c7ed6] hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 w-full shadow-sm shadow-blue-500/20 transition-colors">
@@ -602,12 +608,41 @@ export const RecruiterPortal = ({ onSelect }) => {
   const uniquePositions = useMemo(() => ['All', ...new Set(players.map(p => p.primaryPos).filter(Boolean))].sort(), [players]);
   const uniqueYears = useMemo(() => ['All', ...new Set(players.map(p => p.gradYear).filter(Boolean))].sort((a,b)=>b-a), [players]);
   const uniqueStates = useMemo(() => ['All', ...new Set(players.map(p => p.state).filter(Boolean))].sort(), [players]);
-  const parseBroad = (str) => { if (!str) return 0; const ftMatch = str.match(/(\d+)'/); const inMatch = str.match(/(\d+)"/); return (ftMatch ? parseInt(ftMatch[1]) * 12 : 0) + (inMatch ? parseInt(inMatch[1]) : 0); };
   const hasFilm = (p) => Boolean(p.hudlLink || p.youtubeLink || p.instagramReelsUrl);
   const isCommitted = (p) => Array.isArray(p.offers) && p.offers.some(o => String(o?.type || '').toLowerCase() === 'committed');
 
+  // Precompute all-time best (PR) metrics per athlete once per players change
+  const bestMetricsById = useMemo(() => {
+    const map = new Map();
+    for (const p of players) {
+      map.set(p.id, getBestEverMetrics(p));
+    }
+    return map;
+  }, [players]);
+
+  const getPlayerBest = useCallback(
+    (p) => (p ? bestMetricsById.get(p.id) || getBestEverMetrics(p) : getBestEverMetrics(null)),
+    [bestMetricsById]
+  );
+
+  // Sortable Database / Leaderboard state (missing/null values always pushed to bottom)
+  const [sortConfig, setSortConfig] = useState({ key: 'dnaScore', dir: 'desc' });
+  const handleSort = (key, defaultDir = 'desc') => {
+    setSortConfig((prev) =>
+      prev.key === key
+        ? { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' }
+        : { key, dir: defaultDir }
+    );
+  };
+
   const filteredPlayers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const getSortValue = (p, key) => {
+      if (key === 'gpa') return parsePositiveNumber(p.gpa);
+      const numeric = getPlayerBest(p).numeric;
+      return numeric[key] ?? null;
+    };
+
     return players.filter(p => {
       const matchesSearch =
         !q ||
@@ -616,7 +651,8 @@ export const RecruiterPortal = ({ onSelect }) => {
         (p.clubTeam || '').toLowerCase().includes(q) ||
         (p.city || '').toLowerCase().includes(q);
 
-      const bestNumeric = getBestEverMetrics(p).numeric;
+      const bestNumeric = getPlayerBest(p).numeric;
+      const gpaNum = parsePositiveNumber(p.gpa) ?? 0;
 
       return (
         matchesSearch &&
@@ -625,16 +661,24 @@ export const RecruiterPortal = ({ onSelect }) => {
         (stateFilter === 'All' || p.state === stateFilter) &&
         (!hasFilmOnly || hasFilm(p)) &&
         (!uncommittedOnly || !isCommitted(p)) &&
-        ((bestNumeric.dnaScore ?? Number(p.dnaScore) ?? 0) >= Number(minDna)) &&
-        ((Number(p.gpa) || 0) >= Number(minGpa)) &&
-        (maxSprint >= 10 || (bestNumeric.sprint ?? 99) <= Number(maxSprint)) &&
-        (maxShuttle >= 10 || (bestNumeric.shuttle ?? 99) <= Number(maxShuttle)) &&
-        (maxLDrill >= 10 || (bestNumeric.lDrill ?? 99) <= Number(maxLDrill)) &&
-        (minBroad <= 0 || (bestNumeric.broadInches ?? 0) >= Number(minBroad)) &&
-        (minVert <= 0 || (bestNumeric.vertical ?? 0) >= Number(minVert))
+        (Number(minDna) <= 0 || (bestNumeric.dnaScore !== null && bestNumeric.dnaScore >= Number(minDna))) &&
+        (Number(minGpa) <= 0 || gpaNum >= Number(minGpa)) &&
+        (Number(maxSprint) >= 10 || (bestNumeric.sprint !== null && bestNumeric.sprint <= Number(maxSprint))) &&
+        (Number(maxShuttle) >= 10 || (bestNumeric.shuttle !== null && bestNumeric.shuttle <= Number(maxShuttle))) &&
+        (Number(maxLDrill) >= 10 || (bestNumeric.lDrill !== null && bestNumeric.lDrill <= Number(maxLDrill))) &&
+        (Number(minBroad) <= 0 || (bestNumeric.broadInches !== null && bestNumeric.broadInches >= Number(minBroad))) &&
+        (Number(minVert) <= 0 || (bestNumeric.vertical !== null && bestNumeric.vertical >= Number(minVert)))
       );
-    }).sort((a, b) => Number(b.dnaScore) - Number(a.dnaScore));
-  }, [players, searchQuery, stateFilter, hasFilmOnly, uncommittedOnly, minDna, maxSprint, maxShuttle, maxLDrill, minBroad, minVert, minGpa, posFilter, yearFilter]);
+    }).sort((a, b) => {
+      const valA = getSortValue(a, sortConfig.key);
+      const valB = getSortValue(b, sortConfig.key);
+      if (valA === null && valB === null) return (a.name || '').localeCompare(b.name || '');
+      if (valA === null) return 1;
+      if (valB === null) return -1;
+      const diff = sortConfig.dir === 'asc' ? valA - valB : valB - valA;
+      return diff !== 0 ? diff : (a.name || '').localeCompare(b.name || '');
+    });
+  }, [players, getPlayerBest, sortConfig, searchQuery, stateFilter, hasFilmOnly, uncommittedOnly, minDna, maxSprint, maxShuttle, maxLDrill, minBroad, minVert, minGpa, posFilter, yearFilter]);
 // Athletes who have saved the logged-in coach's school in FamilyDashboard
   const interestedAthletes = useMemo(() => {
     const coachSchool = String(recruiterData?.school || '').trim().toLowerCase();
@@ -664,8 +708,15 @@ export const RecruiterPortal = ({ onSelect }) => {
           return false;
         });
       })
-      .sort((a, b) => Number(b.dnaScore || 0) - Number(a.dnaScore || 0));
-  }, [players, recruiterData]);
+      .sort((a, b) => {
+        const scoreA = getPlayerBest(a).numeric.dnaScore;
+        const scoreB = getPlayerBest(b).numeric.dnaScore;
+        if (scoreA === null && scoreB === null) return (a.name || '').localeCompare(b.name || '');
+        if (scoreA === null) return 1;
+        if (scoreB === null) return -1;
+        return scoreB - scoreA;
+      });
+  }, [players, recruiterData, getPlayerBest]);
 
   
   const getBoardStatus = (playerId) => { if (boardData.priority.includes(playerId)) return 'priority'; if (boardData.interested.includes(playerId)) return 'interested'; if (boardData.pass.includes(playerId)) return 'pass'; return ''; };
@@ -839,6 +890,7 @@ export const RecruiterPortal = ({ onSelect }) => {
   };
 
   const buildPlayerRow = (p, extraCols = []) => {
+    const best = getPlayerBest(p);
     const committedSchool = Array.isArray(p.offers)
       ? p.offers.find(o => String(o?.type || '').toLowerCase() === 'committed')?.school || 'Uncommitted'
       : 'Uncommitted';
@@ -848,7 +900,7 @@ export const RecruiterPortal = ({ onSelect }) => {
       p.primaryPos || '',
       p.gradYear || '',
       ...extraCols,
-      p.dnaScore || '',
+      best.dnaScore || '',
       committedSchool,
       p.highSchool || '',
       p.clubTeam || '',
@@ -856,14 +908,14 @@ export const RecruiterPortal = ({ onSelect }) => {
       p.state || '',
       p.gpa || '',
       p.sat || '',
-      p.metrics?.sprint || '',
-      p.metrics?.shuttle || '',
-      p.metrics?.lDrill || '',
-      p.metrics?.mph || '',
-      p.metrics?.broad || '',
-      p.metrics?.catching || '',
-      p.metrics?.throwing || '',
-      p.metrics?.flag || p.metrics?.flagPullingPct || '',
+      best.sprint || '',
+      best.shuttle || '',
+      best.lDrill || '',
+      best.mph || '',
+      best.broad || '',
+      best.catching || '',
+      best.throwing || '',
+      best.flag || '',
       p.hudlLink || p.youtubeLink || p.instagramReelsUrl || '',
       p.guardianEmail || '',
       p.twitter || '',
@@ -1071,23 +1123,61 @@ export const RecruiterPortal = ({ onSelect }) => {
              )}
              <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden max-w-full">
                 <div className="overflow-x-auto max-w-full">
-                   <table className="w-full text-left border-collapse min-w-[900px]">
+                   <table className="w-full text-left border-collapse min-w-[1120px]">
                       <thead>
                         <tr className="bg-slate-50/80 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100">
-                           <th className="p-5 w-12 text-center"><input type="checkbox" checked={filteredPlayers.length > 0 && filteredPlayers.every(p => selectedPlayerIds.includes(p.id))} onChange={toggleSelectAll} className="w-4 h-4 rounded border-slate-300 text-[#1c7ed6] focus:ring-[#1c7ed6] cursor-pointer" /></th>
-                           <th className="p-5 w-[240px]">Athlete</th>
-                           <th className="p-5 text-center">DNA Score</th>
-                           <th className="p-5 text-center">Pos / Yr</th>
-                           <th className="p-5 text-center">40-Yd</th>
-                           <th className="p-5 text-center">GPA</th>
-                           <th className="p-5 text-center">Contact</th>
-                           <th className="p-5 text-center">Board Status</th>
-                           <th className="p-5 text-center">Tape</th>
+                           <th className="p-4 md:p-5 w-12 text-center"><input type="checkbox" checked={filteredPlayers.length > 0 && filteredPlayers.every(p => selectedPlayerIds.includes(p.id))} onChange={toggleSelectAll} className="w-4 h-4 rounded border-slate-300 text-[#1c7ed6] focus:ring-[#1c7ed6] cursor-pointer" /></th>
+                           <th className="p-4 md:p-5 w-[230px]">Athlete</th>
+                           {[
+                             { key: 'dnaScore', label: 'DNA Score', defaultDir: 'desc' },
+                           ].map((col) => {
+                             const isActive = sortConfig.key === col.key;
+                             return (
+                               <th key={col.key} className="p-4 md:p-5 text-center whitespace-nowrap">
+                                 <button
+                                   type="button"
+                                   onClick={() => handleSort(col.key, col.defaultDir)}
+                                   className={`inline-flex items-center gap-1 uppercase tracking-widest transition-colors ${isActive ? 'text-[#1c7ed6] font-extrabold' : 'text-slate-400 hover:text-slate-700'}`}
+                                 >
+                                   {col.label}
+                                   <ArrowUpDown size={11} />
+                                   {isActive && <span className="text-[9px]">{sortConfig.dir === 'asc' ? '↑' : '↓'}</span>}
+                                 </button>
+                               </th>
+                             );
+                           })}
+                           <th className="p-4 md:p-5 text-center whitespace-nowrap">Pos / Yr</th>
+                           {[
+                             { key: 'sprint', label: '40-Yd', defaultDir: 'asc' },
+                             { key: 'shuttle', label: 'Shuttle', defaultDir: 'asc' },
+                             { key: 'mph', label: 'Max Speed', defaultDir: 'desc' },
+                             { key: 'broadInches', label: 'Broad', defaultDir: 'desc' },
+                             { key: 'catching', label: 'Catch / Flag', defaultDir: 'desc' },
+                             { key: 'gpa', label: 'GPA', defaultDir: 'desc' },
+                           ].map((col) => {
+                             const isActive = sortConfig.key === col.key;
+                             return (
+                               <th key={col.key} className="p-4 md:p-5 text-center whitespace-nowrap">
+                                 <button
+                                   type="button"
+                                   onClick={() => handleSort(col.key, col.defaultDir)}
+                                   className={`inline-flex items-center gap-1 uppercase tracking-widest transition-colors ${isActive ? 'text-[#1c7ed6] font-extrabold' : 'text-slate-400 hover:text-slate-700'}`}
+                                 >
+                                   {col.label}
+                                   <ArrowUpDown size={11} />
+                                   {isActive && <span className="text-[9px]">{sortConfig.dir === 'asc' ? '↑' : '↓'}</span>}
+                                 </button>
+                               </th>
+                             );
+                           })}
+                           <th className="p-4 md:p-5 text-center">Contact</th>
+                           <th className="p-4 md:p-5 text-center">Board Status</th>
+                           <th className="p-4 md:p-5 text-center">Tape</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-50">
-                        {filteredPlayers.length === 0 ? <tr><td colSpan="9" className="p-16 text-center text-sm font-medium text-slate-400">No athletes match criteria.</td></tr> : 
-                          filteredPlayers.map(p => <DatabaseRow key={p.id} player={p} onSelect={onSelect} boardData={boardData} onMoveToBoard={handleMoveToBoard} isSelected={selectedPlayerIds.includes(p.id)} onToggleSelect={toggleSelectPlayer} onMessageClick={handleOpenChat} onViewRefs={setViewingRefsPlayer} />)
+                        {filteredPlayers.length === 0 ? <tr><td colSpan="13" className="p-16 text-center text-sm font-medium text-slate-400">No athletes match criteria.</td></tr> : 
+                          filteredPlayers.map(p => <DatabaseRow key={p.id} player={p} bestMetrics={getPlayerBest(p)} onSelect={onSelect} boardData={boardData} onMoveToBoard={handleMoveToBoard} isSelected={selectedPlayerIds.includes(p.id)} onToggleSelect={toggleSelectPlayer} onMessageClick={handleOpenChat} onViewRefs={setViewingRefsPlayer} />)
                         }
                       </tbody>
                    </table>
@@ -1132,7 +1222,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                          <p className="text-[10px] font-bold text-[#1c7ed6] uppercase tracking-widest">{activeAthlete.primaryPos} • Class of {activeAthlete.gradYear}</p>
                        </div>
                      </div>
-                     <span className="hidden md:block font-black text-xl text-[#d6336c] bg-slate-50 px-4 py-1.5 rounded-xl border border-slate-100 shadow-sm" style={displayFont}>{activeAthlete.dnaScore}</span>
+                     <span className="hidden md:block font-black text-xl text-[#d6336c] bg-slate-50 px-4 py-1.5 rounded-xl border border-slate-100 shadow-sm" style={displayFont}>{getPlayerBest(activeAthlete).dnaScore || activeAthlete.dnaScore}</span>
                    </div>
                    
                    <div className="flex-1 overflow-y-auto p-6 bg-slate-50/50 flex flex-col gap-4">
@@ -1282,7 +1372,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                     </thead>
                     <tbody className="divide-y divide-slate-50">
                       {interestedAthletes.map((p) => {
-                        const best = getBestEverMetrics(p);
+                        const best = getPlayerBest(p);
                         return (
                         <tr key={p.id} className="hover:bg-slate-50/80 transition-colors group">
                           <td className="p-4 md:p-5">
@@ -1469,7 +1559,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                           </p>
                         </div>
                         <div className="text-right shrink-0">
-                          <span className="block text-xs font-black text-[#d6336c]" style={displayFont}>{p.dnaScore || '-'}</span>
+                          <span className="block text-xs font-black text-[#d6336c]" style={displayFont}>{getPlayerBest(p).dnaScore || '-'}</span>
                           {isAdded && (
                             <span className="text-[9px] font-extrabold text-[#1c7ed6] uppercase">Added ✓</span>
                           )}
@@ -1527,36 +1617,86 @@ export const RecruiterPortal = ({ onSelect }) => {
                       </thead>
                       <tbody className="divide-y divide-slate-50">
                         {[
-                          { label: 'DNA Score', key: 'best.dnaScore', isScore: true },
-                          { label: 'High School GPA', key: 'gpa' },
-                          { label: 'State / Location', key: 'state' },
-                          { label: '40-Yd Dash', key: 'best.sprint' },
-                          { label: '5-10-5 Shuttle', key: 'best.shuttle' },
-                          { label: 'L-Drill', key: 'best.lDrill' },
-                          { label: 'Max Speed', key: 'best.mph' },
-                          { label: 'Broad Jump', key: 'best.broad' },
-                          { label: 'Vertical Jump', key: 'best.vertical' },
-                          { label: 'Catching %', key: 'best.catching' },
-                          { label: 'Throwing %', key: 'best.throwing' },
-                          { label: 'Flag Pull %', key: 'best.flag' }
-                        ].map((metric, i) => (
-                          <tr key={i} className="hover:bg-slate-50/50 transition-colors group">
-                            <td className="p-4 border-r border-slate-100 bg-slate-50/30 text-xs font-bold uppercase tracking-widest text-slate-600">{metric.label}</td>
-                            {compareIds.map(id => {
-                              const p = players.find(player => player.id === id);
-                              if (!p) return <td key={id} className="p-4 border-r border-slate-100"></td>;
-                              const best = getBestEverMetrics(p);
-                              const val = metric.key.startsWith('best.')
-                                ? best[metric.key.slice(5)]
-                                : p[metric.key];
-                              return (
-                                <td key={id} className={`p-4 text-center border-r last:border-r-0 border-slate-100 ${metric.isScore ? 'bg-slate-50/30' : ''}`}>
-                                  {metric.isScore ? <span className="font-black text-2xl text-[#d6336c]" style={displayFont}>{val || p.dnaScore || '0.0'}</span> : <span className="font-semibold text-sm text-slate-700">{val || '-'}</span>}
-                                </td>
-                              );
-                            })}
-                          </tr>
-                        ))}
+                          { label: 'DNA Score', bestKey: 'dnaScore', numKey: 'dnaScore', direction: 'higher', isScore: true },
+                          { label: 'High School GPA', playerKey: 'gpa', direction: 'higher' },
+                          { label: 'State / Location', playerKey: 'state', direction: null },
+                          { label: '40-Yd Dash', bestKey: 'sprint', numKey: 'sprint', direction: 'lower' },
+                          { label: '5-10-5 Shuttle', bestKey: 'shuttle', numKey: 'shuttle', direction: 'lower' },
+                          { label: 'L-Drill', bestKey: 'lDrill', numKey: 'lDrill', direction: 'lower' },
+                          { label: 'Max Speed', bestKey: 'mph', numKey: 'mph', direction: 'higher' },
+                          { label: 'Broad Jump', bestKey: 'broad', numKey: 'broadInches', direction: 'higher' },
+                          { label: 'Vertical Jump', bestKey: 'vertical', numKey: 'vertical', direction: 'higher' },
+                          { label: 'Catching %', bestKey: 'catching', numKey: 'catching', direction: 'higher' },
+                          { label: 'Throwing %', bestKey: 'throwing', numKey: 'throwing', direction: 'higher' },
+                          { label: 'Flag Pull %', bestKey: 'flag', numKey: 'flag', direction: 'higher' }
+                        ].map((metric, i) => {
+                          const rowEntries = compareIds.map((id) => {
+                            const p = players.find(player => player.id === id);
+                            if (!p) return { id, p: null, display: null, numeric: null };
+                            const best = getPlayerBest(p);
+                            const display = metric.bestKey ? best[metric.bestKey] : p[metric.playerKey];
+                            const numeric = metric.numKey
+                              ? best.numeric[metric.numKey]
+                              : metric.playerKey === 'gpa'
+                              ? parsePositiveNumber(p.gpa)
+                              : null;
+                            return { id, p, display, numeric };
+                          });
+
+                          const validNums = metric.direction
+                            ? rowEntries.map(e => e.numeric).filter(n => n !== null)
+                            : [];
+                          const winningVal =
+                            validNums.length >= 2
+                              ? metric.direction === 'lower'
+                                ? Math.min(...validNums)
+                                : Math.max(...validNums)
+                              : null;
+
+                          return (
+                            <tr key={i} className="hover:bg-slate-50/50 transition-colors group">
+                              <td className="p-4 border-r border-slate-100 bg-slate-50/30 text-xs font-bold uppercase tracking-widest text-slate-600">{metric.label}</td>
+                              {rowEntries.map(({ id, p, display, numeric }) => {
+                                if (!p) return <td key={id} className="p-4 border-r border-slate-100"></td>;
+                                const isWinner = winningVal !== null && numeric !== null && numeric === winningVal;
+                                return (
+                                  <td
+                                    key={id}
+                                    className={`p-4 text-center border-r last:border-r-0 border-slate-100 ${
+                                      isWinner
+                                        ? 'bg-blue-50/60'
+                                        : metric.isScore
+                                        ? 'bg-slate-50/30'
+                                        : ''
+                                    }`}
+                                  >
+                                    {metric.isScore ? (
+                                      <div className="inline-flex flex-col items-center gap-1">
+                                        <span className="font-black text-2xl text-[#d6336c]" style={displayFont}>{display || '0.0'}</span>
+                                        {isWinner && (
+                                          <span className="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#1c7ed6] text-white">
+                                            Best
+                                          </span>
+                                        )}
+                                      </div>
+                                    ) : (
+                                      <div className="inline-flex items-center justify-center gap-1.5">
+                                        <span className={`text-sm font-metric ${isWinner ? 'font-extrabold text-[#1c7ed6]' : 'font-semibold text-slate-700'}`}>
+                                          {display || '-'}
+                                        </span>
+                                        {isWinner && (
+                                          <span className="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-blue-100 text-[#1c7ed6]">
+                                            Best
+                                          </span>
+                                        )}
+                                      </div>
+                                    )}
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          );
+                        })}
                         <tr className="bg-slate-50/30">
                           <td className="p-4 border-r border-slate-100 text-xs font-bold uppercase tracking-widest text-slate-600 align-middle">Highlight Film</td>
                           {compareIds.map(id => {
