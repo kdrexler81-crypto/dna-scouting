@@ -415,7 +415,7 @@ export default function App() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const targetPlayerId = params.get('p');
+    const targetPlayerId = params.get('p') || params.get('athlete');
     if (targetPlayerId) {
       navigate(`/player/${targetPlayerId}`, { replace: true });
     }

@@ -132,7 +132,7 @@ const ROLE_CONFIG = {
       {
         title: "Review Your Athlete's Profile & Bio Link",
         description:
-          "Use Copy Bio Link and View Public Profile right here in your header to inspect your athlete's verified DNA measurables, academic GPA, and highlight tape links.",
+          "Use Copy Profile Link and View Public Profile right here in your header to inspect your athlete's verified DNA measurables, academic GPA, and highlight tape links.",
         tip: 'Pin the verified DNA profile link to college questionnaires and social bios so coaches see official numbers immediately.',
         target: '[data-tour="family-profile"]',
         placement: 'bottom',

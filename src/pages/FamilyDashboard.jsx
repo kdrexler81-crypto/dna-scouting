@@ -57,6 +57,14 @@ export const FamilyDashboard = ({ viewMode }) => {
 
   // --- ATHLETE STATE ---
   const activeAthlete = players.find(p => p.athleteEmail?.toLowerCase() === user?.email?.toLowerCase()) || myLinkedAthlete;
+  const headerAthlete = viewMode === 'athlete' ? (activeAthlete || myLinkedAthlete) : myLinkedAthlete;
+  const getPublicProfileUrl = (athleteId) => {
+    if (!athleteId) return '';
+    const origin = typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'https://www.dnaflagratings.com';
+    return `${origin}/player/${athleteId}`;
+  };
   const {
     targetSchools,
     isTargetSchool,
@@ -230,7 +238,7 @@ export const FamilyDashboard = ({ viewMode }) => {
       `- Shuttle: ${best.shuttle || 'N/A'}\n` +
       `- GPA: ${activeAthlete.gpa || 'N/A'}\n\n` +
       `Highlight Film: ${activeAthlete.hudlLink || '[Insert Hudl Link Here]'}\n` +
-      `Verified Profile: https://www.dnaflagratings.com/player/${activeAthlete.id}\n\n` +
+      `Verified Profile: ${getPublicProfileUrl(activeAthlete.id)}\n\n` +
       `I would love to connect to discuss how I could be a fit for your program.\n\n` +
       `Best regards,\n${activeAthlete.name}\n${activeAthlete.athletePhone || ''}\n${activeAthlete.athleteEmail}`;
 
@@ -273,8 +281,21 @@ export const FamilyDashboard = ({ viewMode }) => {
     setEmailModalCollege(null);
   };
 
-  const handleCopyText = (text, label) => {
-    navigator.clipboard.writeText(text);
+  const handleCopyText = async (text, label) => {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    }
     setCopiedField(label);
     setTimeout(() => setCopiedField(null), 2000);
   };
@@ -470,7 +491,7 @@ export const FamilyDashboard = ({ viewMode }) => {
         id: 'social_bio',
         phase: 'Phase 4: Recruiting Momentum & Visits',
         title: 'Pin Your DNA Profile Link to Your Twitter/X & Instagram Bio',
-        desc: `Share https://www.dnaflagratings.com/player/${activeAthlete.id} so scouts can verify your numbers.`,
+        desc: `Share ${getPublicProfileUrl(activeAthlete.id)} so scouts can verify your numbers.`,
         autoDone: false
       },
       {
@@ -516,7 +537,7 @@ export const FamilyDashboard = ({ viewMode }) => {
         </div>
 
         <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full md:w-auto min-w-0">
-          {myLinkedAthlete && (
+          {headerAthlete?.id && (
             <div
               data-tour={viewMode === 'parent' ? 'family-profile' : undefined}
               className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto"
@@ -525,7 +546,7 @@ export const FamilyDashboard = ({ viewMode }) => {
                 type="button"
                 onClick={() =>
                   handleCopyText(
-                    `https://www.dnaflagratings.com/player/${myLinkedAthlete.id}`,
+                    getPublicProfileUrl(headerAthlete.id),
                     'profile_link'
                   )
                 }
@@ -543,12 +564,13 @@ export const FamilyDashboard = ({ viewMode }) => {
                   </>
                 ) : (
                   <>
-                    <Copy size={14} /> Copy Bio Link
+                    <Copy size={14} /> Copy Profile Link
                   </>
                 )}
               </button>
               <button 
-                onClick={() => navigate(`/player/${myLinkedAthlete.id}`)} 
+                type="button"
+                onClick={() => navigate(`/player/${headerAthlete.id}`)} 
                 className="min-h-[44px] w-full sm:w-auto justify-center text-xs font-bold bg-gradient-to-r from-[#1c7ed6] to-[#d6336c] text-white px-5 py-2.5 rounded-full uppercase tracking-wider shadow-md hover:opacity-95 transition-all flex items-center gap-2"
               >
                 <User size={14} /> View Public Profile
@@ -762,7 +784,7 @@ export const FamilyDashboard = ({ viewMode }) => {
                 <div className="w-full max-w-full min-w-0 space-y-6 animate-in fade-in">
                   <SocialBioToolkit
                     player={activeAthlete}
-                    profileUrl={`https://www.dnaflagratings.com/player/${activeAthlete.id}`}
+                    profileUrl={getPublicProfileUrl(activeAthlete.id)}
                   />
                   <ProfilePage embeddedPlayerId={activeAthlete.id} isEmbedded />
                 </div>

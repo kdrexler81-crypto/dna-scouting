@@ -16,9 +16,13 @@ export const SocialBioToolkit = ({ player, profileUrl }) => {
 
   if (!player) return null;
 
-  // Fallback to your live domain; pass a custom profileUrl prop if you use /athlete/:id
+  // Canonical public profile URL using current origin and Firestore document ID
+  const origin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'https://www.dnaflagratings.com';
   const directProfileUrl =
-    profileUrl || `https://dnaflagratings.com/?athlete=${player.id}`;
+    profileUrl || (player.id ? `${origin}/player/${player.id}` : origin);
 
   const schoolName = player.highSchool || player.school || '';
   const hasCoreInfo = Boolean(

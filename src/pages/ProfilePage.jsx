@@ -207,7 +207,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
   const { id: paramId } = useParams();
   const id = embeddedPlayerId || paramId;
   const navigate = useNavigate();
-  const { app, db, appId, isFirebaseActive, authRole, familyData, players } = useApp();
+  const { app, db, appId, isFirebaseActive, firebaseInitDone, authRole, familyData, players } = useApp();
 
   const [player, setPlayer] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -232,36 +232,70 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
   const [importStatus, setImportStatus] = useState(null);
 
   useEffect(() => {
-    const fetchPlayer = async () => {
-      const cached = players?.find((p) => String(p.id) === String(id));
-      if (cached) {
-        setPlayer(cached);
-        setLoading(false);
-      }
+    let cancelled = false;
 
-      if (!isFirebaseActive || !db) {
-        if (!cached) setError('Database offline and player not found in local cache.');
-        setLoading(false);
+    const fetchPlayer = async () => {
+      if (!id) {
+        if (!cancelled) {
+          setPlayer(null);
+          setError('Athlete profile not found.');
+          setLoading(false);
+        }
         return;
       }
 
+      const cached = players?.find((p) => String(p.id) === String(id));
+      if (cached) {
+        if (!cancelled) {
+          setPlayer(cached);
+          setError('');
+          setLoading(false);
+        }
+      }
+
+      if (!isFirebaseActive || !db || !appId) {
+        // Wait for Firebase initialization to finish before reporting offline
+        if (!firebaseInitDone) return;
+        if (!cached && !cancelled) {
+          setError('Database offline and player not found in local cache.');
+          setLoading(false);
+        }
+        return;
+      }
+
+      if (!cached && !cancelled) {
+        setError('');
+        setLoading(true);
+      }
+
       try {
-        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'players', id);
+        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'players', String(id));
         const docSnap = await getDoc(docRef);
+        if (cancelled) return;
         if (docSnap.exists()) {
           setPlayer({ id: docSnap.id, ...docSnap.data() });
+          setError('');
         } else if (!cached) {
+          setPlayer(null);
           setError('Athlete profile not found.');
         }
       } catch (err) {
-        if (!cached) setError('Error loading profile: ' + err.message);
+        console.error('Failed to load athlete profile from Firestore:', err?.code, err?.message, err);
+        if (!cached && !cancelled) {
+          setError('Error loading profile: ' + (err?.message || 'Unable to fetch athlete profile.'));
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
 
     fetchPlayer();
-  }, [id, db, appId, isFirebaseActive, players]);
+    return () => {
+      cancelled = true;
+    };
+  }, [id, db, appId, isFirebaseActive, firebaseInitDone, players]);
 
   // Auto-calculated National & State Ranks (within HS or MS division)
   const { nationalRank, stateRank, divisionCount, stateCount } = useMemo(() => {
@@ -287,9 +321,27 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
     };
   }, [player, players]);
 
-  const handleCopyProfileLink = () => {
-    const url = `https://www.dnaflagratings.com/player/${player?.id || id}`;
-    navigator.clipboard.writeText(url);
+  const handleCopyProfileLink = async () => {
+    const targetId = player?.id || id;
+    if (!targetId) return;
+    const origin =
+      typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : 'https://www.dnaflagratings.com';
+    const url = `${origin}/player/${targetId}`;
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = url;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    }
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
   };
@@ -669,7 +721,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                     : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                 }`}
               >
-                {copiedLink ? <><Check size={13} /> Copied!</> : <><Share2 size={13} className="text-[#1c7ed6]" /> Share</>}
+                {copiedLink ? <><Check size={13} /> Link Copied!</> : <><Share2 size={13} className="text-[#1c7ed6]" /> Share</>}
               </button>
 
               {canCustomize && (
