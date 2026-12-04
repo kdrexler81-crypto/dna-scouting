@@ -584,14 +584,14 @@ useEffect(() => {
   };
 
   return (
-    <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-8 shadow-sm">
+    <div className="w-full max-w-full overflow-hidden bg-white border border-slate-200 rounded-2xl sm:rounded-3xl p-4 sm:p-8 shadow-sm">
       {/* HEADER */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-6 mb-6 border-b border-slate-100">
-        <div>
+        <div className="min-w-0 flex-1">
           <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
-            <Sparkles size={13} /> 8-Step Pro Graphic Studio
+            <Sparkles size={13} className="shrink-0" /> 8-Step Pro Graphic Studio
           </span>
-          <h2 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-tight text-slate-900 font-display mt-0.5">
+          <h2 className="text-xl sm:text-3xl font-extrabold uppercase tracking-tight text-slate-900 font-display mt-0.5 break-words">
             Build Pro Commitment, Offer &amp; Profile Graphics
           </h2>
         </div>
@@ -599,7 +599,7 @@ useEffect(() => {
         <button
           type="button"
           onClick={handleDownload}
-          className="px-5 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white flex items-center gap-2 hover:opacity-95 transition-opacity shadow-sm"
+          className="px-5 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white flex items-center gap-2 hover:opacity-95 transition-opacity shadow-sm shrink-0"
           style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
         >
           <Download size={15} /> Download HD PNG
@@ -607,7 +607,7 @@ useEffect(() => {
       </div>
 
       {/* 8-STEP PROGRESS BAR */}
-      <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5 mb-8">
+      <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5 mb-8 w-full max-w-full">
         {STEPS.map((s) => {
           const Icon = s.icon;
           const isActive = step === s.num;
@@ -617,7 +617,7 @@ useEffect(() => {
               key={s.num}
               type="button"
               onClick={() => setStep(s.num)}
-              className={`p-2.5 rounded-xl border text-center transition-all flex flex-col items-center gap-1 ${
+              className={`min-w-0 overflow-hidden px-1.5 py-2 sm:p-2.5 rounded-xl border text-center transition-all flex flex-col items-center gap-1 ${
                 isActive
                   ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
                   : isDone
@@ -625,8 +625,8 @@ useEffect(() => {
                   : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'
               }`}
             >
-              <Icon size={14} />
-              <span className="text-[10px] font-extrabold uppercase tracking-wider leading-none">
+              <Icon size={14} className="shrink-0" />
+              <span className="w-full truncate text-[9px] sm:text-[10px] font-extrabold uppercase tracking-tight sm:tracking-wider leading-none">
                 {s.num}. {s.label}
               </span>
             </button>
@@ -636,7 +636,7 @@ useEffect(() => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* LEFT: ACTIVE STEP CONTROLS */}
-        <div className="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5">
+        <div className="lg:col-span-5 min-w-0 w-full max-w-full overflow-hidden bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-5">
           {/* STEP 1: DETAILS */}
           {step === 1 && (
             <div className="space-y-4">
@@ -1015,7 +1015,7 @@ useEffect(() => {
         </div>
 
         {/* RIGHT: STICKY LIVE HD PREVIEW */}
-        <div className="lg:col-span-7 flex flex-col items-center lg:sticky lg:top-24">
+        <div className="lg:col-span-7 min-w-0 w-full flex flex-col items-center lg:sticky lg:top-24">
           <div className="w-full max-w-[440px] bg-slate-950 rounded-2xl overflow-hidden shadow-xl border border-slate-200">
             <canvas ref={canvasRef} className="w-full h-auto block" />
           </div>

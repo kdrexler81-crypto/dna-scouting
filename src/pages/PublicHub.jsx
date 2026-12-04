@@ -74,12 +74,17 @@ export const PublicHub = ({ onSelect }) => {
 
   const combinedFeed = [...newsFeed, ...webNews].sort((a, b) => b.timestamp - a.timestamp);
 
-  // 3. GENERATE SEPARATE HIGH SCHOOL & MIDDLE SCHOOL LEADERBOARDS
+  // 3. GENERATE SEPARATE HIGH SCHOOL & MIDDLE SCHOOL LEADERBOARDS (EXCLUDE HIDDEN PROFILES)
+  const visiblePlayers = useMemo(
+    () => (players || []).filter((p) => p.isHidden !== true),
+    [players]
+  );
+
   const divisionRoster = useMemo(() => {
-    return players
+    return visiblePlayers
       .filter((p) => (divisionTab === 'MS' ? isMiddleSchool(p) : !isMiddleSchool(p)))
       .sort((a, b) => (Number(b.dnaScore) || 0) - (Number(a.dnaScore) || 0));
-  }, [players, divisionTab]);
+  }, [visiblePlayers, divisionTab]);
 
   const filteredLeaderboard = useMemo(() => {
     if (!searchTerm.trim()) return divisionRoster;
@@ -102,7 +107,7 @@ export const PublicHub = ({ onSelect }) => {
       <HeroSlideshow onScrollToLeaderboard={scrollToLeaderboard} />
 
       {/* 2. FEATURED ATHLETE SPOTLIGHT */}
-      <FeaturedAthleteBanner players={players} onSelect={onSelect} />
+      <FeaturedAthleteBanner players={visiblePlayers} onSelect={onSelect} />
 
       {/* 3. MAIN CONTENT: LEADERBOARD (LEFT) & LIVE NEWS WIRE (RIGHT) */}
       <div ref={leaderboardRef} className="max-w-[1600px] mx-auto px-3.5 sm:px-6 py-8 sm:py-16 scroll-mt-28">

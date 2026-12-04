@@ -356,7 +356,11 @@ const QuickDropZone = ({ id, label, tone = 'blue' }) => {
 
 
 export const RecruiterPortal = ({ onSelect }) => {
-  const { app, appId, db, players, recruiterData } = useApp();
+  const { app, appId, db, players: allPlayers, recruiterData } = useApp();
+  const players = useMemo(
+    () => (allPlayers || []).filter((p) => p.isHidden !== true),
+    [allPlayers]
+  );
   const [searchParams, setSearchParams] = useSearchParams();
 
   const tabParam = searchParams.get('tab');
@@ -423,6 +427,27 @@ export const RecruiterPortal = ({ onSelect }) => {
   const [threadMessages, setThreadMessages] = useState([]);
   const [messageContent, setMessageContent] = useState('');
   const [sendingMessage, setSendingMessage] = useState(false);
+
+  const visibleCompareIds = useMemo(
+    () => compareIds.filter((id) => players.some((p) => p.id === id)),
+    [compareIds, players]
+  );
+
+  const visibleThreads = useMemo(
+    () => threads.filter((t) => players.some((p) => p.id === t.athleteId)),
+    [threads, players]
+  );
+
+  // Drop any newly-hidden athlete from active Compare / Inbox state in real time
+  useEffect(() => {
+    setCompareIds((prev) => {
+      const next = prev.filter((id) => players.some((p) => p.id === id));
+      return next.length === prev.length ? prev : next;
+    });
+    setActiveAthlete((prev) =>
+      prev && !players.some((p) => p.id === prev.id) ? null : prev
+    );
+  }, [players]);
 
   const [viewingRefsPlayer, setViewingRefsPlayer] = useState(null);
 
@@ -1194,10 +1219,10 @@ export const RecruiterPortal = ({ onSelect }) => {
                 <h3 className="font-extrabold uppercase tracking-tight text-slate-900" style={displayFont}>Active Conversations</h3>
               </div>
               <div className="flex-1 overflow-y-auto p-3 space-y-2">
-                {threads.length === 0 ? (
+                {visibleThreads.length === 0 ? (
                    <p className="text-center text-xs font-bold text-slate-400 uppercase tracking-widest p-6">No messages yet.</p>
                 ) : (
-                   threads.map(t => (
+                   visibleThreads.map(t => (
                      <div key={t.threadId} onClick={() => { setActiveThreadId(t.threadId); setActiveAthlete(players.find(p=>p.id===t.athleteId)); }} className={`p-4 rounded-2xl cursor-pointer transition-all border ${activeThreadId === t.threadId ? 'bg-white border-[#1c7ed6] shadow-sm' : 'border-transparent hover:bg-slate-100'}`}>
                        <div className="flex justify-between items-start mb-1">
                          <p className="font-extrabold text-sm text-slate-900 truncate pr-2" style={displayFont}>{t.athleteName}</p>
@@ -1573,7 +1598,7 @@ export const RecruiterPortal = ({ onSelect }) => {
 
             {/* RIGHT MAIN PANE: HEAD-TO-HEAD COMPARISON MATRIX */}
             <div className="flex-1 min-w-0 w-full">
-              {compareIds.length === 0 ? (
+              {visibleCompareIds.length === 0 ? (
                 <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center shadow-xs">
                   <GitCompare size={48} className="mx-auto text-slate-200 mb-4" />
                   <h4 className="text-lg font-bold text-slate-800 uppercase tracking-tight" style={displayFont}>
@@ -1592,7 +1617,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                           <th className="p-5 border-b border-r border-slate-100 bg-slate-50/80 w-44 align-bottom">
                             <span className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">Measured Metric</span>
                           </th>
-                          {compareIds.map(id => {
+                          {visibleCompareIds.map(id => {
                             const p = players.find(player => player.id === id); if (!p) return null;
                             return (
                               <th key={p.id} className="p-5 border-b border-r last:border-r-0 border-slate-100 text-center relative w-56 bg-white">
@@ -1630,7 +1655,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                           { label: 'Throwing %', bestKey: 'throwing', numKey: 'throwing', direction: 'higher' },
                           { label: 'Flag Pull %', bestKey: 'flag', numKey: 'flag', direction: 'higher' }
                         ].map((metric, i) => {
-                          const rowEntries = compareIds.map((id) => {
+                          const rowEntries = visibleCompareIds.map((id) => {
                             const p = players.find(player => player.id === id);
                             if (!p) return { id, p: null, display: null, numeric: null };
                             const best = getPlayerBest(p);
@@ -1699,7 +1724,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                         })}
                         <tr className="bg-slate-50/30">
                           <td className="p-4 border-r border-slate-100 text-xs font-bold uppercase tracking-widest text-slate-600 align-middle">Highlight Film</td>
-                          {compareIds.map(id => {
+                          {visibleCompareIds.map(id => {
                             const p = players.find(player => player.id === id);
                             return (
                               <td key={id} className="p-4 text-center border-r last:border-r-0 border-slate-100">
@@ -1710,7 +1735,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                         </tr>
                         <tr className="bg-slate-100/60 border-t-2 border-slate-200">
                           <td className="p-4 border-r border-slate-200 text-xs font-black uppercase tracking-widest text-slate-700 align-middle">Board Status</td>
-                          {compareIds.map(id => <td key={id} className="p-4 text-center border-r last:border-r-0 border-slate-200"><BoardStatusDropdown playerId={id} className="w-full" /></td>)}
+                          {visibleCompareIds.map(id => <td key={id} className="p-4 text-center border-r last:border-r-0 border-slate-200"><BoardStatusDropdown playerId={id} className="w-full" /></td>)}
                         </tr>
                       </tbody>
                     </table>

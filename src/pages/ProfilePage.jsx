@@ -270,7 +270,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
     }
     const targetIsMS = isMiddleSchool(player);
     const divRoster = players
-      .filter((p) => isMiddleSchool(p) === targetIsMS && Number(p.dnaScore) > 0)
+      .filter((p) => p.isHidden !== true && isMiddleSchool(p) === targetIsMS && Number(p.dnaScore) > 0)
       .sort((a, b) => (Number(b.dnaScore) || 0) - (Number(a.dnaScore) || 0));
 
     const natIdx = divRoster.findIndex((p) => String(p.id) === String(player.id));
@@ -334,6 +334,27 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
     (familyData?.athleteId && String(familyData.athleteId) === String(player.id))
   );
   const canCustomize = authRole === 'admin' || ((authRole === 'parent' || authRole === 'athlete') && isOwner);
+  const canViewHidden = isEmbedded || authRole === 'admin' || ((authRole === 'parent' || authRole === 'athlete') && isOwner);
+
+  if (player.isHidden === true && !canViewHidden) {
+    return (
+      <div className="min-h-screen bg-white flex flex-col items-center justify-center p-4">
+        <div className="bg-slate-50 p-8 rounded-2xl border border-slate-200 text-center max-w-md w-full shadow-xs">
+          <EyeOff size={40} className="mx-auto text-slate-400 mb-4" />
+          <h2 className="text-xl font-bold text-slate-900 mb-2">This profile is currently unavailable</h2>
+          <p className="text-sm text-slate-500 mb-6">
+            This athlete profile is not currently listed in public or recruiter directories.
+          </p>
+          <button
+            onClick={() => (onBack ? onBack() : navigate('/'))}
+            className="bg-slate-900 hover:bg-[#1c7ed6] text-white font-bold py-3 px-6 rounded-xl uppercase tracking-wider text-xs w-full transition-colors"
+          >
+            Go Back
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const athleteGrade = player.grade ? Number(player.grade) : getGradeFromGradYear(player.gradYear);
   const isMS = athleteGrade <= 8;
@@ -599,9 +620,19 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
   );
 
   return (
-    <div className={isEmbedded ? 'bg-white text-slate-900 pb-12 rounded-3xl border border-slate-200 overflow-hidden shadow-xs animate-in fade-in' : 'min-h-screen bg-slate-50/50 text-slate-900 pb-24 animate-in fade-in'}>
+    <div className={isEmbedded ? 'w-full max-w-full bg-white text-slate-900 pb-12 rounded-3xl border border-slate-200 overflow-hidden shadow-xs animate-in fade-in' : 'min-h-screen w-full max-w-full overflow-x-clip bg-slate-50/50 text-slate-900 pb-24 animate-in fade-in'}>
       {/* 1. COMPACT LIGHT-THEME PRO-SCOUT HEADER (PG-STYLE) */}
       <div className="bg-white border-b border-slate-200">
+        {player.isHidden === true && !isEmbedded && (
+          <div className="bg-amber-50 border-b border-amber-200 px-4 sm:px-6 py-2.5">
+            <div className="max-w-[1440px] mx-auto flex items-center gap-2 text-xs font-bold text-amber-900">
+              <EyeOff size={14} className="text-amber-600 shrink-0" />
+              <span>
+                This profile is currently hidden from public leaderboards and college scout directories.
+              </span>
+            </div>
+          </div>
+        )}
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-5 pb-6">
           {/* Top Utility Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
@@ -760,9 +791,9 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
           )}
 
           {/* MAIN PRO-SCOUT IDENTITY ROW */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 min-w-0">
             {/* Left: Photo + Bio + Vitals */}
-            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
+            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left min-w-0 flex-1">
               <div className="relative shrink-0">
                 <img
                   src={player.avatar || player.photo || `https://api.dicebear.com/7.x/avataaars/svg?seed=${player.name}`}
@@ -777,7 +808,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                 </div>
               </div>
 
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1 w-full">
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1">
                   <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
                     Verified DNA Prospect
@@ -794,7 +825,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                   )}
                 </div>
 
-                <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
+                <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 break-words">
                   {player.name}
                 </h1>
 
@@ -839,42 +870,42 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
             </div>
 
             {/* Right: DNA Grade + National & State Rank Boxes */}
-            <div className="grid grid-cols-3 gap-2.5 shrink-0">
+            <div className="grid grid-cols-3 gap-2 sm:gap-2.5 w-full lg:w-auto lg:shrink-0 min-w-0">
               {/* DNA Score Box */}
-              <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-center min-w-[115px]">
-                <span className="block text-[9px] font-extrabold text-slate-400 uppercase tracking-wider">
+              <div className="bg-slate-50 border border-slate-200 rounded-xl px-2 sm:px-4 py-3 text-center min-w-0 lg:min-w-[115px] overflow-hidden">
+                <span className="block text-[9px] font-extrabold text-slate-400 uppercase tracking-wider truncate">
                   {isMS ? `MS Grade ${athleteGrade}` : 'DNA Score'}
                 </span>
-                <span className="block text-3xl font-extrabold text-[#d6336c] font-metric leading-tight mt-0.5">
+                <span className="block text-2xl sm:text-3xl font-extrabold text-[#d6336c] font-metric leading-tight mt-0.5">
                   {bestMetrics.dnaScore || player.dnaScore || '0.0'}
                 </span>
-                <span className="block text-[9px] font-bold text-slate-500 truncate max-w-[120px] mx-auto mt-0.5" title={tierLabel}>
+                <span className="block text-[9px] font-bold text-slate-500 truncate max-w-full sm:max-w-[120px] mx-auto mt-0.5" title={tierLabel}>
                   {tierLabel}
                 </span>
               </div>
 
               {/* National / Division Rank Box */}
-              <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-center min-w-[105px]">
-                <span className="block text-[9px] font-extrabold text-slate-400 uppercase tracking-wider">
+              <div className="bg-slate-50 border border-slate-200 rounded-xl px-2 sm:px-4 py-3 text-center min-w-0 lg:min-w-[105px] overflow-hidden">
+                <span className="block text-[9px] font-extrabold text-slate-400 uppercase tracking-wider truncate">
                   {isMS ? 'MS National' : 'National Rank'}
                 </span>
-                <span className="block text-3xl font-extrabold text-slate-900 font-metric leading-tight mt-0.5">
+                <span className="block text-2xl sm:text-3xl font-extrabold text-slate-900 font-metric leading-tight mt-0.5">
                   {nationalRank ? `#${nationalRank}` : '—'}
                 </span>
-                <span className="block text-[9px] font-semibold text-slate-400 mt-0.5">
+                <span className="block text-[9px] font-semibold text-slate-400 mt-0.5 truncate">
                   {divisionCount > 0 ? `of ${divisionCount}` : 'Unranked'}
                 </span>
               </div>
 
               {/* State Rank Box */}
-              <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-center min-w-[105px]">
-                <span className="block text-[9px] font-extrabold text-slate-400 uppercase tracking-wider">
+              <div className="bg-slate-50 border border-slate-200 rounded-xl px-2 sm:px-4 py-3 text-center min-w-0 lg:min-w-[105px] overflow-hidden">
+                <span className="block text-[9px] font-extrabold text-slate-400 uppercase tracking-wider truncate">
                   {player.state ? `${player.state} Rank` : 'State Rank'}
                 </span>
-                <span className="block text-3xl font-extrabold text-[#1c7ed6] font-metric leading-tight mt-0.5">
+                <span className="block text-2xl sm:text-3xl font-extrabold text-[#1c7ed6] font-metric leading-tight mt-0.5">
                   {stateRank ? `#${stateRank}` : '—'}
                 </span>
-                <span className="block text-[9px] font-semibold text-slate-400 mt-0.5">
+                <span className="block text-[9px] font-semibold text-slate-400 mt-0.5 truncate">
                   {stateCount > 0 ? `of ${stateCount}` : '—'}
                 </span>
               </div>
@@ -883,8 +914,8 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
         </div>
 
         {/* STICKY HORIZONTAL PROFILE TAB BAR */}
-        <div className="border-t border-slate-200 bg-slate-50/70">
-          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex items-center gap-1 overflow-x-auto no-scrollbar">
+        <div className="border-t border-slate-200 bg-slate-50/70 w-full max-w-full overflow-hidden">
+          <div className="w-full max-w-[1440px] mx-auto px-3 sm:px-6 flex items-center gap-1 overflow-x-auto no-scrollbar">
             {PROFILE_TABS.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
@@ -893,7 +924,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-1.5 px-4 py-3.5 text-xs font-extrabold uppercase tracking-wider border-b-2 whitespace-nowrap transition-colors ${
+                  className={`flex items-center gap-1.5 px-4 py-3.5 text-xs font-extrabold uppercase tracking-wider border-b-2 whitespace-nowrap shrink-0 transition-colors ${
                     active
                       ? 'border-[#1c7ed6] text-[#1c7ed6] bg-white'
                       : 'border-transparent text-slate-500 hover:text-slate-900'
@@ -1027,15 +1058,15 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
             {activeTab === 'overview' && (
               <>
                 {/* 6-Tile PG-Style Top Verified Metrics Strip */}
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
-                      <Zap size={14} className="text-[#1c7ed6]" /> Top Verified Clinic Metrics
+                <div className="w-full max-w-full overflow-hidden bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-1.5 min-w-0">
+                      <Zap size={14} className="text-[#1c7ed6] shrink-0" /> Top Verified Clinic Metrics
                     </span>
                     <button
                       type="button"
                       onClick={() => setActiveTab('metrics')}
-                      className="text-[11px] font-bold text-[#1c7ed6] hover:underline"
+                      className="text-[11px] font-bold text-[#1c7ed6] hover:underline shrink-0"
                     >
                       View All &amp; Clinic History →
                     </button>
@@ -1053,19 +1084,19 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                 {/* 2-Column PG Overview Body */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                   {/* Left 8 Cols: Scouting Report + Featured Film */}
-                  <div className="lg:col-span-8 space-y-6">
-                    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
+                  <div className="lg:col-span-8 min-w-0 space-y-6">
+                    <div className="w-full max-w-full overflow-hidden bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6">
                       <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3 mb-4">
-                        <FileText size={15} className="text-[#1c7ed6]" /> Official DNA Scouting Report
+                        <FileText size={15} className="text-[#1c7ed6] shrink-0" /> Official DNA Scouting Report
                       </h3>
-                      <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+                      <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap break-words">
                         {isLocked
                           ? 'Elite lateral quickness in space with verified shuttle mechanics. High-academic prospect with natural hands catching away from her frame.'
                           : (player.scoutNotes || player.notes || player.bio || 'No official evaluation notes recorded yet.')}
                       </p>
                     </div>
 
-                    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
+                    <div className="w-full max-w-full overflow-hidden bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6">
                       <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
                         <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2">
                           <PlayCircle size={15} className="text-[#1c7ed6]" /> Featured Highlight Tape
@@ -1113,7 +1144,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                   </div>
 
                   {/* Right 4 Cols: Offers, Awards, Clinic Info & Recruiting Links */}
-                  <div className="lg:col-span-4 space-y-6">
+                  <div className="lg:col-span-4 min-w-0 space-y-6">
                     <OffersSection offers={player.offers} />
                     <AwardsSection player={player} db={db} appId={appId} canEdit={false} />
 
@@ -1330,34 +1361,34 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
             {/* ================= TAB 5: RECRUITING & CONTACT ================= */}
             {activeTab === 'recruiting' && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
+                <div className="lg:col-span-6 min-w-0 w-full max-w-full overflow-hidden bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6 space-y-5">
                   <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
-                    <BookOpen size={15} className="text-[#1c7ed6]" /> Academics &amp; Compliance Contact
+                    <BookOpen size={15} className="text-[#1c7ed6] shrink-0" /> Academics &amp; Compliance Contact
                   </h3>
                   <div className="grid grid-cols-2 gap-4">
-                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80 min-w-0">
                       <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Cumulative GPA</span>
                       <span className="text-2xl font-bold text-slate-900 font-metric">{player.gpa || 'N/A'}</span>
                     </div>
-                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80 min-w-0">
                       <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">SAT / ACT</span>
                       <span className="text-2xl font-bold text-slate-900 font-metric">{player.satAct || player.sat || 'N/A'}</span>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-3">
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-3 min-w-0 overflow-hidden">
                       <Shield size={17} className="text-emerald-600 shrink-0" />
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <span className="block text-[10px] font-bold text-emerald-600 uppercase tracking-wider">Guardian Compliance</span>
                         <span className="text-xs font-semibold text-slate-800 truncate block mt-0.5">
                           {player.guardianEmail || player.parentEmail || 'Protected via CRM Inbox'}
                         </span>
                       </div>
                     </div>
-                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-3">
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-3 min-w-0 overflow-hidden">
                       <Mail size={17} className="text-[#1c7ed6] shrink-0" />
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <span className="block text-[10px] font-bold text-[#1c7ed6] uppercase tracking-wider">Athlete Locker Room</span>
                         <span className="text-xs font-semibold text-slate-800 truncate block mt-0.5">
                           {player.athleteEmail || player.email || 'Protected via CRM Inbox'}
@@ -1415,7 +1446,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                     )}
                 </div>
 
-                <div className="lg:col-span-6 space-y-6">
+                <div className="lg:col-span-6 min-w-0 space-y-6">
                   <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
                     <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3 mb-4">
                       <Users size={15} className="text-[#1c7ed6]" /> Recruiting &amp; Social Channels
@@ -1955,7 +1986,7 @@ function InstagramReelCard({ reel }) {
           className="instagram-media"
           data-instgrm-permalink={`${reel.originalUrl}?utm_source=ig_embed&utm_campaign=loading`}
           data-instgrm-version="14"
-          style={{ background: '#FFF', border: 0, borderRadius: '10px', margin: '0 auto', maxWidth: '326px', minWidth: '260px', width: '100%' }}
+          style={{ background: '#FFF', border: 0, borderRadius: '10px', margin: '0 auto', maxWidth: '326px', minWidth: 0, width: '100%' }}
         >
           <a href={reel.originalUrl} target="_blank" rel="noreferrer" className="flex flex-col items-center justify-center py-12 px-4 text-center text-xs font-bold text-slate-600 hover:text-[#d6336c]">
             <Video size={28} className="text-[#d6336c] mb-2" /> View Highlight Reel on Instagram

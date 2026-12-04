@@ -104,19 +104,19 @@ export const SocialBioToolkit = ({ player, profileUrl }) => {
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+    <div className="w-full max-w-full bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
       {/* Header */}
       <div className="bg-slate-900 text-white p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-slate-800">
-        <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+        <div className="flex items-center gap-3 sm:gap-3.5 min-w-0 flex-1">
           <div className="p-2.5 sm:p-3 bg-white/10 rounded-2xl shrink-0">
             <Sparkles size={20} className="text-[#1c7ed6] sm:w-[22px] sm:h-[22px]" />
           </div>
-          <div className="min-w-0">
-            <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400 block">
+          <div className="min-w-0 flex-1">
+            <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400 block break-words">
               10-Second Coach Eye Test
             </span>
             <h3
-              className="text-base sm:text-lg font-extrabold uppercase tracking-tight leading-snug"
+              className="text-base sm:text-xl font-extrabold uppercase tracking-tight leading-snug break-words"
               style={displayFont}
             >
               Recruiting Bio & Social Readiness
@@ -138,7 +138,7 @@ export const SocialBioToolkit = ({ player, profileUrl }) => {
 
       <div className="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
         {/* LEFT: 10-SECOND READINESS CHECKLIST */}
-        <div className="space-y-3">
+        <div className="space-y-3 min-w-0">
           <h4
             className="text-xs font-extrabold uppercase tracking-widest text-slate-500 mb-3"
             style={displayFont}
@@ -148,28 +148,28 @@ export const SocialBioToolkit = ({ player, profileUrl }) => {
           {checklist.map((item, idx) => (
             <div
               key={idx}
-              className="p-3.5 rounded-xl border bg-slate-50/70 border-slate-200/80 flex items-start gap-3"
+              className="w-full max-w-full overflow-hidden p-3.5 rounded-xl border bg-slate-50/70 border-slate-200/80 flex items-start gap-3"
             >
               {item.done ? (
                 <CheckCircle2 size={18} className="text-emerald-600 shrink-0 mt-0.5" />
               ) : (
                 <AlertCircle size={18} className="text-rose-500 shrink-0 mt-0.5" />
               )}
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p
-                  className={`text-xs font-extrabold ${
+                  className={`text-xs font-extrabold break-words ${
                     item.done ? 'text-emerald-950' : 'text-rose-950'
                   }`}
                 >
                   {item.label}
                 </p>
                 {!item.done && item.hint && (
-                  <p className="text-[11px] font-semibold text-rose-700 mt-0.5 leading-snug">
+                  <p className="text-[11px] font-semibold text-rose-700 mt-0.5 leading-snug break-words">
                     {item.hint}
                   </p>
                 )}
                 {item.done && item.doneHint && (
-                  <p className="text-[11px] font-semibold text-emerald-700 mt-0.5 leading-snug">
+                  <p className="text-[11px] font-semibold text-emerald-700 mt-0.5 leading-snug break-words">
                     {item.doneHint}
                   </p>
                 )}
@@ -179,11 +179,11 @@ export const SocialBioToolkit = ({ player, profileUrl }) => {
         </div>
 
         {/* RIGHT: 1-CLICK BIO GENERATOR */}
-        <div className="flex flex-col">
-          <div className="bg-slate-50/70 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3 h-full flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 flex items-center gap-1.5">
-                <Share2 size={13} className="text-[#d6336c]" /> Copy-Paste IG / X Bio
+        <div className="flex flex-col min-w-0">
+          <div className="w-full max-w-full overflow-hidden bg-slate-50/70 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3 h-full flex flex-col justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+              <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 flex items-center gap-1.5 min-w-0">
+                <Share2 size={13} className="text-[#d6336c] shrink-0" /> Copy-Paste IG / X Bio
               </span>
               <button
                 type="button"
@@ -202,7 +202,7 @@ export const SocialBioToolkit = ({ player, profileUrl }) => {
               </button>
             </div>
 
-            <pre className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 text-xs font-semibold text-slate-800 whitespace-pre-wrap break-words overflow-x-auto leading-relaxed font-sans select-all flex-1">
+            <pre className="w-full max-w-full bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 text-xs font-semibold text-slate-800 whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-x-auto leading-relaxed font-sans select-all flex-1">
               {formattedBio}
             </pre>
           </div>

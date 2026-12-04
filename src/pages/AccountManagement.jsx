@@ -722,7 +722,7 @@ export const AccountManagement = ({ onLogout }) => {
     const appendGroup = (ids, label) => {
       (ids || []).forEach((id) => {
         if (includedIds.has(id)) return;
-        const p = (players || []).find((pl) => pl.id === id);
+        const p = (players || []).find((pl) => pl.id === id && pl.isHidden !== true);
         if (p) {
           includedIds.add(id);
           rows.push(buildRow(p, label));
@@ -739,7 +739,7 @@ export const AccountManagement = ({ onLogout }) => {
       if (!noteText || !String(noteText).trim() || includedIds.has(playerId)) {
         return;
       }
-      const p = (players || []).find((pl) => pl.id === playerId);
+      const p = (players || []).find((pl) => pl.id === playerId && pl.isHidden !== true);
       if (p) {
         includedIds.add(playerId);
         rows.push(buildRow(p, 'Private Note Only'));

@@ -35,21 +35,21 @@ export const Navbar = ({
     <>
       {/* Exact Footer-Matched Top Banner (bg-slate-950 + Pink Accent + Brand Gradient Menu) */}
       <header className="sticky top-0 z-40 w-full max-w-full overflow-x-clip box-border bg-slate-950 text-slate-300 shadow-md border-b border-slate-800 print:hidden">
-        <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 h-20 sm:h-24 xl:h-28 flex items-center justify-between gap-2 sm:gap-3 lg:gap-4 min-w-0 box-border">
+        <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-6 h-20 sm:h-24 xl:h-28 flex items-center justify-between gap-2 sm:gap-3 lg:gap-4 min-w-0 box-border">
           {/* Left: Responsive Brand Logo + Wordmark */}
           <button
             type="button"
             onClick={() => goTo('/')}
-            className="flex items-center gap-2 sm:gap-3 text-left group min-w-0 shrink"
+            className="flex items-center gap-2 sm:gap-3 text-left group min-w-0 flex-1 xl:flex-initial shrink overflow-hidden"
           >
             <img
               src="/DNA Logo.png"
               alt="DNA Flag Football Logo"
-              className="h-10 sm:h-14 xl:h-20 w-auto object-contain shrink-0 transition-transform group-hover:scale-105"
+              className="h-9 sm:h-14 xl:h-20 w-auto object-contain shrink-0 transition-transform group-hover:scale-105"
               onError={(e) => { e.target.style.display = 'none'; }}
             />
-            <div className="min-w-0">
-              <span className="block text-base sm:text-xl xl:text-2xl font-extrabold uppercase tracking-wide text-white leading-none font-display truncate">
+            <div className="min-w-0 flex-1">
+              <span className="block min-w-0 text-sm sm:text-lg xl:text-2xl font-extrabold uppercase tracking-wide text-white leading-none font-display truncate">
                 DNA Flag <span className="text-[#d6336c]">Ratings</span>
               </span>
               <span className="hidden md:block text-[10px] xl:text-[11px] font-semibold tracking-[0.14em] uppercase text-slate-400 mt-1 truncate">

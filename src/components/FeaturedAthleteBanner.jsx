@@ -6,10 +6,10 @@ import { Sparkles, Shield, ArrowRight, Trophy, GraduationCap, MapPin } from 'luc
 export const FeaturedAthleteBanner = ({ players = [], onSelect }) => {
   const navigate = useNavigate();
 
-  // Pull ALL athletes tagged as featured (sorted by highest DNA Score)
+  // Pull ALL visible athletes tagged as featured (sorted by highest DNA Score)
   const featuredPlayers = useMemo(() => {
     return players
-      .filter((p) => Boolean(p.isFeatured || p.featured))
+      .filter((p) => p.isHidden !== true && Boolean(p.isFeatured || p.featured))
       .sort((a, b) => (Number(b.dnaScore) || 0) - (Number(a.dnaScore) || 0));
   }, [players]);
 

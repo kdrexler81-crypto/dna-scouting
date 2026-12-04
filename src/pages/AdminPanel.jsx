@@ -7,7 +7,7 @@ import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import {
   Activity, Megaphone, Building, Search, Camera, Users, GraduationCap,
   Trophy, MapPin, Zap, Ruler, ChevronLeft, Key, Check, Copy, Download,
-  Loader2, Sparkles, Trash2, Calendar, RefreshCw
+  Loader2, Sparkles, Trash2, Calendar, RefreshCw, Eye, EyeOff
 } from 'lucide-react';
 import { calculateDNAScore } from '../utils/dnaScore';
 import { AdminScoutApproval } from '../components/admin/AdminScoutApproval';
@@ -299,6 +299,8 @@ export const AdminPanel = ({ onBack }) => {
   const [photoPreview, setPhotoPreview] = useState(null);
   const [selectedExistingId, setSelectedExistingId] = useState("");
   const [athleteSearchTerm, setAthleteSearchTerm] = useState("");
+  const [visibilityFilter, setVisibilityFilter] = useState("all"); // 'all' | 'visible' | 'hidden'
+  const [togglingHideId, setTogglingHideId] = useState(null);
   const [codeCopied, setCodeCopied] = useState(false);
   const [activeSeasonIdx, setActiveSeasonIdx] = useState(0);
 
@@ -350,13 +352,46 @@ const [newsItems, setNewsItems] = useState([]);
 
   const [metrics, setMetrics] = useState(() => createDefaultMetrics());
 
+  const hiddenAthleteCount = useMemo(
+    () => players.filter((p) => p.isHidden === true).length,
+    [players]
+  );
+  const visibleAthleteCount = players.length - hiddenAthleteCount;
+
   const filteredAdminPlayers = useMemo(() => {
     let list = [...players];
-    if (athleteSearchTerm) {
-      list = list.filter(p => p.id === selectedExistingId || (p.name || '').toLowerCase().includes(athleteSearchTerm.toLowerCase()));
+    if (visibilityFilter === 'visible') {
+      list = list.filter((p) => p.isHidden !== true);
+    } else if (visibilityFilter === 'hidden') {
+      list = list.filter((p) => p.isHidden === true);
+    }
+    if (athleteSearchTerm.trim()) {
+      const q = athleteSearchTerm.trim().toLowerCase();
+      list = list.filter((p) => (p.name || '').toLowerCase().includes(q));
     }
     return list.sort((a, b) => (a.name || '').split(' ').slice(-1)[0].localeCompare((b.name || '').split(' ').slice(-1)[0]));
-  }, [players, athleteSearchTerm, selectedExistingId]);
+  }, [players, athleteSearchTerm, visibilityFilter]);
+
+  const selectedPlayerDoc = useMemo(
+    () => (selectedExistingId ? players.find((p) => p.id === selectedExistingId) || null : null),
+    [players, selectedExistingId]
+  );
+
+  const handleToggleHideAthlete = async (athlete) => {
+    if (!athlete?.id || !dbConfigured || !db) return;
+    setTogglingHideId(athlete.id);
+    try {
+      const nextHidden = !(athlete.isHidden === true);
+      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'players', athlete.id), {
+        isHidden: nextHidden,
+        updatedAt: Date.now(),
+      });
+    } catch (err) {
+      alert('Failed to update athlete visibility: ' + err.message);
+    } finally {
+      setTogglingHideId(null);
+    }
+  };
 
   // --- AUTO-FILL HANDLER 1: IMPORT FROM LINK ---
   const handleImportFromLink = async () => {
@@ -793,6 +828,7 @@ const [newsItems, setNewsItems] = useState([]);
           });
         } else {
           playerData.avatar = finalAvatarUrl;
+          playerData.isHidden = false;
           playerData.views = 0; 
           playerData.createdAt = Date.now(); 
           playerData.combineHistory = [newCombineRecord];
@@ -891,8 +927,155 @@ const [newsItems, setNewsItems] = useState([]);
                   </div>
                 </div>
 
-                <div className="relative mb-3"><Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} /><input type="text" placeholder="Search athlete by name..." className="w-full bg-white border border-slate-200 rounded-xl pl-12 pr-4 py-3 text-sm font-medium focus:ring-2 focus:ring-[#1c7ed6]/20 transition-all focus:outline-none" value={athleteSearchTerm} onChange={(e) => setAthleteSearchTerm(e.target.value)} /></div>
-                <select className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-semibold focus:ring-2 focus:ring-[#1c7ed6]/20 transition-all focus:outline-none" value={selectedExistingId} onChange={(e) => handleSelectExisting(e.target.value)}><option value="">+ Create Brand New Athlete</option>{filteredAdminPlayers.map(p => <option key={p.id} value={p.id}>{p.name} ({p.gradYear})</option>)}</select>
+                <div className="flex flex-col sm:flex-row gap-3 mb-3">
+                  <div className="relative flex-1 min-w-0">
+                    <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
+                    <input
+                      type="text"
+                      placeholder="Search athlete by name..."
+                      className="w-full bg-white border border-slate-200 rounded-xl pl-12 pr-4 py-3 text-sm font-medium focus:ring-2 focus:ring-[#1c7ed6]/20 transition-all focus:outline-none"
+                      value={athleteSearchTerm}
+                      onChange={(e) => setAthleteSearchTerm(e.target.value)}
+                    />
+                  </div>
+                  <div className="inline-flex bg-white p-1 rounded-xl border border-slate-200 shrink-0 self-start sm:self-auto">
+                    {[
+                      { id: 'all', label: `All (${players.length})` },
+                      { id: 'visible', label: `Visible (${visibleAthleteCount})` },
+                      { id: 'hidden', label: `Hidden (${hiddenAthleteCount})` },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setVisibilityFilter(opt.id)}
+                        className={`px-3 py-2 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-colors whitespace-nowrap ${
+                          visibilityFilter === opt.id
+                            ? opt.id === 'hidden'
+                              ? 'bg-amber-500 text-white shadow-2xs'
+                              : 'bg-slate-900 text-white shadow-2xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <select className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-semibold focus:ring-2 focus:ring-[#1c7ed6]/20 transition-all focus:outline-none mb-4" value={selectedExistingId} onChange={(e) => handleSelectExisting(e.target.value)}>
+                  <option value="">+ Create Brand New Athlete</option>
+                  {filteredAdminPlayers.map(p => (
+                    <option key={p.id} value={p.id}>
+                      {p.isHidden === true ? '[HIDDEN] ' : ''}{p.name} ({p.gradYear})
+                    </option>
+                  ))}
+                </select>
+
+                {/* ATHLETE MANAGEMENT & VISIBILITY LIST */}
+                <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                  <div className="px-4 py-2.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-slate-500">
+                      Athlete Directory ({filteredAdminPlayers.length})
+                    </span>
+                    <span className="text-[10px] font-semibold text-slate-400">
+                      Click row to edit • Toggle Hide to remove from public &amp; scout views
+                    </span>
+                  </div>
+                  <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                    {filteredAdminPlayers.length === 0 ? (
+                      <p className="p-6 text-center text-xs font-medium text-slate-400">
+                        No athletes match this search or visibility filter.
+                      </p>
+                    ) : (
+                      filteredAdminPlayers.map((p) => {
+                        const isHidden = p.isHidden === true;
+                        const isSelected = selectedExistingId === p.id;
+                        const isToggling = togglingHideId === p.id;
+                        return (
+                          <div
+                            key={p.id}
+                            onClick={() => handleSelectExisting(p.id)}
+                            className={`px-3.5 sm:px-4 py-2.5 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+                              isSelected
+                                ? 'bg-blue-50/70'
+                                : isHidden
+                                ? 'bg-slate-50/90 hover:bg-slate-100/80'
+                                : 'bg-white hover:bg-slate-50'
+                            }`}
+                          >
+                            <div className={`flex items-center gap-3 min-w-0 flex-1 ${isHidden ? 'opacity-65' : ''}`}>
+                              <img
+                                src={p.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${p.name}`}
+                                alt={p.name}
+                                className={`w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0 ${isHidden ? 'grayscale' : ''}`}
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span
+                                    className="text-sm font-bold text-slate-900 truncate"
+                                    style={{ fontFamily: "'Outfit', sans-serif" }}
+                                  >
+                                    {p.name}
+                                  </span>
+                                  {isHidden && (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-200 text-[9px] font-extrabold uppercase tracking-wider shrink-0">
+                                      <EyeOff size={10} /> HIDDEN
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-[11px] font-semibold text-slate-400 truncate">
+                                  {p.primaryPos || p.pos || 'ATH'} • Class of {p.gradYear || 'N/A'} {p.state ? `• ${p.state}` : ''}
+                                </p>
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              disabled={isToggling}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleToggleHideAthlete(p);
+                              }}
+                              title={isHidden ? 'Unhide profile in public & scout views' : 'Hide profile from public & scout views'}
+                              className={`px-3 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider border inline-flex items-center gap-1.5 transition-colors shrink-0 ${
+                                isHidden
+                                  ? 'bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border-emerald-200 hover:border-emerald-600'
+                                  : 'bg-slate-50 hover:bg-amber-50 text-slate-600 hover:text-amber-700 border-slate-200 hover:border-amber-200'
+                              }`}
+                            >
+                              {isToggling ? (
+                                <Loader2 size={12} className="animate-spin" />
+                              ) : isHidden ? (
+                                <><Eye size={12} /> Unhide</>
+                              ) : (
+                                <><EyeOff size={12} /> Hide</>
+                              )}
+                            </button>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+
+                {selectedPlayerDoc?.isHidden === true && (
+                  <div className="mt-4 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 text-xs font-bold text-amber-900">
+                      <EyeOff size={15} className="text-amber-600 shrink-0" />
+                      <span>
+                        <strong>{selectedPlayerDoc.name}</strong> is currently <strong>HIDDEN</strong> from public leaderboards and scout portals.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={togglingHideId === selectedPlayerDoc.id}
+                      onClick={() => handleToggleHideAthlete(selectedPlayerDoc)}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold uppercase tracking-wider inline-flex items-center gap-1.5 transition-colors shrink-0"
+                    >
+                      {togglingHideId === selectedPlayerDoc.id ? <Loader2 size={12} className="animate-spin" /> : <Eye size={12} />} Unhide Profile
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* QUICK AUTO-FILL FROM HUDL / MAXPREPS / PASTE TEXT */}
@@ -1262,10 +1445,30 @@ const [newsItems, setNewsItems] = useState([]);
                   </div>
                 </div>
                 
-                <div className="flex gap-4">
+                <div className="flex flex-wrap gap-3 sm:gap-4">
                   <button type="submit" disabled={savingAthlete} className="flex-1 hover:-translate-y-0.5 transition-all text-white font-bold py-4 rounded-xl shadow-lg" style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}>
                     {savingAthlete ? 'Saving...' : 'Save Profile'}
                   </button>
+                  {selectedPlayerDoc && (
+                    <button
+                      type="button"
+                      disabled={togglingHideId === selectedPlayerDoc.id}
+                      onClick={() => handleToggleHideAthlete(selectedPlayerDoc)}
+                      className={`px-6 py-4 hover:-translate-y-0.5 transition-all font-bold rounded-xl border inline-flex items-center justify-center gap-2 ${
+                        selectedPlayerDoc.isHidden === true
+                          ? 'bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border-emerald-200 hover:border-emerald-600'
+                          : 'bg-amber-50 hover:bg-amber-500 text-amber-800 hover:text-white border-amber-200 hover:border-amber-500'
+                      }`}
+                    >
+                      {togglingHideId === selectedPlayerDoc.id ? (
+                        <Loader2 size={16} className="animate-spin" />
+                      ) : selectedPlayerDoc.isHidden === true ? (
+                        <><Eye size={16} /> Unhide</>
+                      ) : (
+                        <><EyeOff size={16} /> Hide</>
+                      )}
+                    </button>
+                  )}
                   {selectedExistingId && <button type="button" onClick={deleteAthlete} className="px-8 hover:-translate-y-0.5 transition-all text-white font-bold rounded-xl shadow-md bg-rose-500 hover:bg-rose-600">Delete</button>}
                 </div>
               </form>

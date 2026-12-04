@@ -63,7 +63,9 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
   const [collegeSearch, setCollegeSearch] = useState('');
 
   const sortedPlayers = useMemo(() => {
-    return [...players].sort((a, b) => a.name.split(' ').slice(-1)[0].localeCompare(b.name.split(' ').slice(-1)[0]));
+    return players
+      .filter((p) => p.isHidden !== true)
+      .sort((a, b) => a.name.split(' ').slice(-1)[0].localeCompare(b.name.split(' ').slice(-1)[0]));
   }, [players]);
 
   const filteredColleges = useMemo(() => {
@@ -488,7 +490,7 @@ export default function App() {
         initialMode={loginModalMode} 
       />
 
-      <main className="flex-grow w-full max-w-full min-w-0">
+      <main className="flex-grow w-full max-w-full min-w-0 overflow-x-clip">
         <Routes>
           <Route path="/" element={<PublicHub onSelect={handlePlayerSelect} />} />
           <Route path="/roster" element={<RosterPage onSelect={handlePlayerSelect} onBack={() => navigate('/')} />} />

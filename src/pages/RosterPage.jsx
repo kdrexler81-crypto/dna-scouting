@@ -10,7 +10,7 @@ export const RosterPage = ({ onSelect, onBack }) => {
   // Grab players directly from Context!
   const { players } = useApp();
 
-  const rosteredPlayers = players.filter(p => p.dnaTeam && p.dnaTeam !== 'None');
+  const rosteredPlayers = players.filter(p => p.isHidden !== true && p.dnaTeam && p.dnaTeam !== 'None');
   const teams = [...new Set(rosteredPlayers.map(p => p.dnaTeam))].sort();
 
   return (

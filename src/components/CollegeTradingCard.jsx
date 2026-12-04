@@ -29,7 +29,7 @@ export const CollegeTradingCard = ({
   const questionnaireLink = getQuestionnaireUrl(school);
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 hover:border-[#1c7ed6]/60 hover:shadow-lg flex flex-col justify-between overflow-hidden transition-all shadow-xs group">
+    <div className="w-full max-w-full min-w-0 bg-white rounded-2xl border border-slate-200 hover:border-[#1c7ed6]/60 hover:shadow-lg flex flex-col justify-between overflow-hidden transition-all shadow-xs group">
       {/* TOP BAR */}
       <div>
         <div
@@ -37,7 +37,7 @@ export const CollegeTradingCard = ({
           style={{ background: 'linear-gradient(90deg, #1c7ed6 0%, #d6336c 100%)' }}
         />
         <div className="px-4 pt-3 pb-2 flex items-center justify-between gap-2 bg-slate-50/80 border-b border-slate-100">
-          <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="flex items-center gap-1.5 flex-wrap min-w-0 flex-1">
             <span className="px-2.5 py-0.5 rounded-md bg-slate-900 text-white text-[10px] font-extrabold uppercase tracking-wider">
               {school.division || 'College'}
             </span>
@@ -147,14 +147,14 @@ export const CollegeTradingCard = ({
               isLocked ? 'select-none pointer-events-none opacity-50' : ''
             }`}
           >
-            <div className="flex items-center gap-2 truncate">
+            <div className="flex items-center gap-2 min-w-0 truncate">
               <User size={12} className="text-slate-400 shrink-0" />
               <span className="truncate">
                 {isLocked ? 'Coach Alex Morgan' : school.coach || 'Contact Athletics'}
               </span>
             </div>
 
-            <div className="flex items-center gap-2 truncate">
+            <div className="flex items-center gap-2 min-w-0 truncate">
               <Mail size={12} className="text-[#1c7ed6] shrink-0" />
               {isLocked ? (
                 <span>coach@university.edu</span>
@@ -162,7 +162,7 @@ export const CollegeTradingCard = ({
                 <button
                   type="button"
                   onClick={() => onEmailClick?.(school)}
-                  className="text-[#1c7ed6] hover:underline truncate text-left"
+                  className="text-[#1c7ed6] hover:underline truncate text-left min-w-0"
                 >
                   {school.email}
                 </button>
@@ -171,7 +171,7 @@ export const CollegeTradingCard = ({
               )}
             </div>
 
-            <div className="flex items-center gap-2 truncate">
+            <div className="flex items-center gap-2 min-w-0 truncate">
               <Phone size={12} className="text-emerald-600 shrink-0" />
               {isLocked ? (
                 <span>(555) 234-5678</span>
