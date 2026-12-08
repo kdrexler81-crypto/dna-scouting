@@ -1,8 +1,9 @@
 // src/context/AppContext.jsx
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
-import { getFirestore, collection, onSnapshot } from 'firebase/firestore';
+import { getAuth, connectAuthEmulator } from 'firebase/auth';
+import { getFirestore, collection, onSnapshot, connectFirestoreEmulator } from 'firebase/firestore';
+import { getFunctions, connectFunctionsEmulator } from 'firebase/functions';
 import { getStorage } from 'firebase/storage';
 
 // 1. Create the Context (The "Data Center")
@@ -11,22 +12,50 @@ const AppContext = createContext();
 // 2. Create a custom hook so any file can easily access the data
 export const useApp = () => useContext(AppContext);
 
+const EMULATOR_STATE_KEY = '__DNA_FIREBASE_EMULATORS_CONNECTED__';
+
+export let functions = null;
+
 const initFirebaseSync = () => {
   try {
-    const config = {
-      apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-      authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-      projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-      storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-      messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-      appId: import.meta.env.VITE_FIREBASE_APP_ID
-    };
+    const useEmulator = import.meta.env.VITE_USE_EMULATOR === 'true';
+    const config = useEmulator
+      ? {
+          apiKey: 'demo-api-key',
+          authDomain: '127.0.0.1',
+          projectId: 'demo-dna-test',
+          storageBucket: 'demo-dna-test.appspot.com',
+          messagingSenderId: '000000000000',
+          appId: import.meta.env.VITE_EMULATOR_APP_ID || 'demo-dna-app',
+        }
+      : {
+          apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+          authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+          projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+          storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+          messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+          appId: import.meta.env.VITE_FIREBASE_APP_ID
+        };
     if (config.apiKey) {
       const app = getApps().length > 0 ? getApp() : initializeApp(config);
+      const auth = getAuth(app);
+      const db = getFirestore(app);
+      const functionsInstance = getFunctions(app);
+
+      if (useEmulator && !globalThis[EMULATOR_STATE_KEY]) {
+        connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+        connectFirestoreEmulator(db, '127.0.0.1', 8080);
+        connectFunctionsEmulator(functionsInstance, '127.0.0.1', 5001);
+        globalThis[EMULATOR_STATE_KEY] = true;
+      }
+
+      functions = functionsInstance;
+
       return {
         app,
-        auth: getAuth(app),
-        db: getFirestore(app),
+        auth,
+        db,
+        functions: functionsInstance,
         storage: getStorage(app),
         appId: config.appId,
         isFirebaseActive: true,
@@ -40,6 +69,7 @@ const initFirebaseSync = () => {
     app: null,
     auth: null,
     db: null,
+    functions: null,
     storage: null,
     appId: null,
     isFirebaseActive: false,

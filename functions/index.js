@@ -2,6 +2,7 @@
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { getFirestore } = require("firebase-admin/firestore");
+const { getAuth } = require("firebase-admin/auth");
 const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
 const Parser = require("rss-parser");
@@ -1016,3 +1017,104 @@ Return ONLY a valid JSON object (no markdown fences) with these exact numeric ke
     }
   }
 );
+
+// --- ADMIN USER & ATHLETE PROFILE DELETION (CLOSES ORPHAN AUTH GAP) ---
+exports.adminDeleteUser = onCall({ cors: true }, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("permission-denied", "Admin access required.");
+  }
+
+  const callerUid = request.auth.uid;
+  const hasAdminClaim = request.auth.token?.admin === true;
+
+  const rawAppId = String(request.data?.appId || "").trim();
+  const rawPlayerId = String(request.data?.playerId || "").trim();
+  const rawTargetUid = String(request.data?.targetUid || "").trim();
+
+  // Strict Admin Check matching firestore.rules isAdmin() (runs before payload validation)
+  let isAllowlistedAdmin = false;
+  if (!hasAdminClaim && rawAppId && !rawAppId.includes("/")) {
+    const adminSnap = await db
+      .doc(`artifacts/${rawAppId}/public/data/admins/${callerUid}`)
+      .get();
+    isAllowlistedAdmin = adminSnap.exists;
+  }
+
+  if (!hasAdminClaim && !isAllowlistedAdmin) {
+    throw new HttpsError("permission-denied", "Admin access required.");
+  }
+
+  if (!rawAppId || rawAppId.includes("/")) {
+    throw new HttpsError("invalid-argument", "A valid appId is required.");
+  }
+  if (rawPlayerId.includes("/")) {
+    throw new HttpsError("invalid-argument", "Invalid playerId.");
+  }
+  if (!rawPlayerId && !rawTargetUid) {
+    throw new HttpsError("invalid-argument", "Either playerId or targetUid must be provided.");
+  }
+
+  // Resolve target Auth UID from request or player profile document
+  let resolvedUid = rawTargetUid;
+  const playerRef = rawPlayerId
+    ? db.doc(`artifacts/${rawAppId}/public/data/players/${rawPlayerId}`)
+    : null;
+
+  let playerData = null;
+  if (playerRef) {
+    const playerSnap = await playerRef.get();
+    if (playerSnap.exists) {
+      playerData = playerSnap.data();
+      if (!resolvedUid && typeof playerData?.athleteUid === "string") {
+        resolvedUid = playerData.athleteUid.trim();
+      }
+    }
+  }
+
+  // Fallback: look up Auth UID by athleteEmail if athleteUid was not stored on the player doc
+  if (!resolvedUid && typeof playerData?.athleteEmail === "string" && playerData.athleteEmail.trim()) {
+    try {
+      const userRecord = await getAuth().getUserByEmail(playerData.athleteEmail.trim());
+      resolvedUid = userRecord.uid;
+    } catch (lookupErr) {
+      if (lookupErr?.code !== "auth/user-not-found") {
+        logger.error("adminDeleteUser email lookup error:", lookupErr);
+        throw new HttpsError("internal", "Failed to resolve linked Auth account.");
+      }
+    }
+  }
+
+  // Self-Delete Guard: never let an Admin lock themselves out
+  if (resolvedUid && resolvedUid === callerUid) {
+    throw new HttpsError("failed-precondition", "Admins cannot delete their own account.");
+  }
+
+  // Delete Firebase Auth record (treat auth/user-not-found as non-fatal for manually added athletes)
+  let authDeleted = false;
+  if (resolvedUid) {
+    try {
+      await getAuth().deleteUser(resolvedUid);
+      authDeleted = true;
+    } catch (authErr) {
+      if (authErr?.code === "auth/user-not-found") {
+        authDeleted = false;
+      } else {
+        logger.error("adminDeleteUser auth delete error:", authErr);
+        throw new HttpsError("internal", authErr?.message || "Failed to delete Auth account.");
+      }
+    }
+
+    // Clean up auxiliary athlete/family account docs if present
+    await Promise.all([
+      db.doc(`artifacts/${rawAppId}/public/data/athletes/${resolvedUid}`).delete().catch(() => {}),
+      db.doc(`artifacts/${rawAppId}/public/data/families/${resolvedUid}`).delete().catch(() => {}),
+    ]);
+  }
+
+  // Delete Firestore player profile document
+  if (playerRef) {
+    await playerRef.delete();
+  }
+
+  return { deleted: true, authDeleted };
+});

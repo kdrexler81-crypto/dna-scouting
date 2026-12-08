@@ -1,0 +1,6 @@
+functions/
+dna-flag-ratings/
+test-results/
+playwright-report/
+blob-report/
+*.log

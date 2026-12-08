@@ -1,65 +1,370 @@
 rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model (under /artifacts/{appId}/public/data)
+// ===============================================================
+//
+// Collection: players
+// Document ID: {playerId}
+// Fields:
+//   - name, primaryPos, secondaryPos, gradYear, city, state, height, weight
+//   - gpa, sat, satAct, externalClub, social/film links, offers, coachReferences
+//   - awards, yearlyStats, targetSchools, recruitingChecklist, profileHidden
+//   - Admin-only verified/linking fields: dnaScore, metrics, combineHistory,
+//     combineEvent, combineLocation, combineDate, speedVerifications,
+//     isHidden, featured, featuredBlurb, accessCode, scoutNotes,
+//     athleteUid, guardianUid, athleteEmail, guardianEmail, createdAt
+//   - Public tracking fields: views, recentViews
+//
+// Collection: recruiters
+// Document ID: {scoutId} (Firebase Auth UID)
+// Fields:
+//   - name (string), school (string), collegeId (string), email (string)
+//   - role ('recruiter'), approved (bool, admin-controlled)
+//   - board (map), notes (map), phone, address, staffTitle, division, notifications
+//
+// Collection: colleges
+// Document ID: {collegeId}
+// Fields:
+//   - name, state, division, conference, coach, email, phone, questionnaireUrl
+//   - Scout-claimable fields: claimedBy, claimedByName, claimedAt,
+//     activelyRecruiting (bool), recruitingNeeds (list), recruitingNote (string), updatedAt
+//
+// Collection: threads
+// Document ID: {threadId} ({scoutId}_{athleteId})
+// Fields:
+//   - threadId, scoutId, athleteId, scoutName, scoutSchool, athleteName
+//   - guardianEmail, athleteEmail, guardianUid, athleteUid, lastUpdate, lastMessagePreview
+//
+// Collection: messages
+// Document ID: {messageId}
+// Fields:
+//   - threadId, athleteId, scoutId, athleteName, guardianEmail, athleteEmail,
+//     senderName, senderSchool, senderId, senderRole, content, status, timestamp, readAt
+//
+// Collection: camps, pendingCamps, pendingCollegeUpdates, news
+// Collection: families/{uid}, parents/{uid}, athletes/{uid}, admins/{uid}
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Target the specific document path used in your React app
+
+    // Default deny outside the app root
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Target the specific document path used in the React app
     match /artifacts/{appId}/public/data {
-      
+
       // --- HELPER FUNCTIONS ---
       function isAuthenticated() {
         return request.auth != null;
       }
-      
+
+      function isOwner(userId) {
+        return isAuthenticated() && request.auth.uid == userId;
+      }
+
+      function authEmail() {
+        return isAuthenticated() && request.auth.token.email is string
+          ? request.auth.token.email.lower()
+          : '';
+      }
+
+      function isVerifiedAuthEmail() {
+        return isAuthenticated() &&
+               request.auth.token.email_verified == true &&
+               request.auth.token.email is string;
+      }
+
+      function isEduEmail(email) {
+        return email is string &&
+               email.size() >= 6 &&
+               email.size() <= 254 &&
+               email.lower().matches('^[^\\s@]+@[^\\s@]+\\.edu$');
+      }
+
       function isAdmin() {
-        // Defines an admin as an authenticated user who does NOT exist in the recruiters database
-        return isAuthenticated() && 
-               !exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/recruiters/$(request.auth.uid));
+        return isAuthenticated() && (
+          request.auth.token.admin == true ||
+          exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/admins/$(request.auth.uid))
+        );
+      }
+
+      function isApprovedScout() {
+        return isAuthenticated() &&
+               exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/recruiters/$(request.auth.uid)) &&
+               get(/databases/$(database)/documents/artifacts/$(appId)/public/data/recruiters/$(request.auth.uid)).data.approved == true;
+      }
+
+      function isLinkedAthlete(playerData) {
+        return isAuthenticated() && (
+          ('athleteUid' in playerData && playerData.athleteUid == request.auth.uid) ||
+          (isVerifiedAuthEmail() &&
+           'athleteEmail' in playerData &&
+           playerData.athleteEmail is string &&
+           playerData.athleteEmail.lower() == authEmail())
+        );
+      }
+
+      function isLinkedParent(playerData) {
+        return isAuthenticated() && (
+          ('guardianUid' in playerData && playerData.guardianUid == request.auth.uid) ||
+          (isVerifiedAuthEmail() &&
+           'guardianEmail' in playerData &&
+           playerData.guardianEmail is string &&
+           playerData.guardianEmail.lower() == authEmail())
+        );
+      }
+
+      function isLinkedFamily(playerData) {
+        return isLinkedAthlete(playerData) || isLinkedParent(playerData);
+      }
+
+      function isLinkedToPlayerId(playerId) {
+        return isAuthenticated() &&
+               playerId is string &&
+               exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/players/$(playerId)) &&
+               isLinkedFamily(get(/databases/$(database)/documents/artifacts/$(appId)/public/data/players/$(playerId)).data);
+      }
+
+      function areImmutableFieldsUnchanged(fields) {
+        return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+      }
+
+      function isValidOptionalString(data, field, maxLen) {
+        return !(field in data) ||
+               data[field] == null ||
+               (data[field] is string && data[field].size() <= maxLen);
+      }
+
+      // --- DOMAIN VALIDATORS ---
+      function isValidPlayerSelfUpdate() {
+        let protectedFields = [
+          'dnaScore', 'metrics', 'combineHistory', 'combineEvent',
+          'combineLocation', 'combineDate', 'speedVerifications',
+          'isHidden', 'featured', 'featuredBlurb', 'accessCode',
+          'scoutNotes', 'athleteUid', 'guardianUid',
+          'athleteEmail', 'guardianEmail', 'createdAt'
+        ];
+        let allowedSelfFields = [
+          'name', 'avatar', 'primaryPos', 'secondaryPos', 'gradYear',
+          'city', 'state', 'height', 'weight', 'externalClub',
+          'gpa', 'sat', 'satAct', 'twitter', 'instagram', 'youtube', 'tiktok',
+          'hudlLink', 'hudlProfileUrl', 'maxPrepsUrl', 'ncsaUrl', 'instagramReelsUrl',
+          'offers', 'coachReferences', 'awards', 'yearlyStats',
+          'targetSchools', 'recruitingChecklist', 'profileHidden',
+          'dnaTier', 'divisionScale', 'updatedAt', 'views', 'recentViews'
+        ];
+        return areImmutableFieldsUnchanged(protectedFields) &&
+               request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowedSelfFields) &&
+               isValidOptionalString(request.resource.data, 'name', 120) &&
+               isValidOptionalString(request.resource.data, 'city', 100) &&
+               isValidOptionalString(request.resource.data, 'state', 20) &&
+               isValidOptionalString(request.resource.data, 'externalClub', 150) &&
+               isValidOptionalString(request.resource.data, 'hudlLink', 500) &&
+               isValidOptionalString(request.resource.data, 'twitter', 200) &&
+               isValidOptionalString(request.resource.data, 'instagram', 200) &&
+               isValidOptionalString(request.resource.data, 'avatar', 500000);
+      }
+
+      function isValidNewRecruiter(data) {
+        return data.keys().hasAll(['name', 'school', 'email', 'role', 'approved']) &&
+               data.role == 'recruiter' &&
+               data.approved == false &&
+               isEduEmail(data.email) &&
+               (authEmail() == '' || isEduEmail(authEmail())) &&
+               data.name is string && data.name.size() > 0 && data.name.size() <= 120 &&
+               data.school is string && data.school.size() > 0 && data.school.size() <= 200;
+      }
+
+      function isValidRecruiterSelfUpdate() {
+        let allowedFields = [
+          'board', 'notes', 'name', 'phone', 'address', 'staffTitle',
+          'division', 'school', 'collegeId', 'email', 'notifications', 'updatedAt'
+        ];
+        return areImmutableFieldsUnchanged(['approved', 'role', 'createdAt']) &&
+               request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowedFields) &&
+               isValidOptionalString(request.resource.data, 'name', 120) &&
+               isValidOptionalString(request.resource.data, 'school', 200) &&
+               isValidOptionalString(request.resource.data, 'staffTitle', 120) &&
+               isValidOptionalString(request.resource.data, 'division', 50);
+      }
+
+      function isValidScoutCollegeUpdate() {
+        let allowedFields = [
+          'claimedBy', 'claimedByName', 'claimedAt',
+          'activelyRecruiting', 'recruitingNeeds', 'recruitingNote', 'updatedAt'
+        ];
+        let unclaimedOrOwned = !('claimedBy' in resource.data) ||
+                               resource.data.claimedBy == null ||
+                               resource.data.claimedBy == '' ||
+                               resource.data.claimedBy == request.auth.uid;
+        let claimMatchesCaller = !('claimedBy' in request.resource.data) ||
+                                 request.resource.data.claimedBy == request.auth.uid;
+        return isApprovedScout() &&
+               unclaimedOrOwned &&
+               claimMatchesCaller &&
+               request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowedFields) &&
+               (!('activelyRecruiting' in request.resource.data) || request.resource.data.activelyRecruiting is bool) &&
+               (!('recruitingNeeds' in request.resource.data) || (request.resource.data.recruitingNeeds is list && request.resource.data.recruitingNeeds.size() <= 50)) &&
+               isValidOptionalString(request.resource.data, 'recruitingNote', 1000) &&
+               isValidOptionalString(request.resource.data, 'claimedByName', 120);
+      }
+
+      function isThreadParticipant(data) {
+        return isAuthenticated() && (
+          ('scoutId' in data && data.scoutId == request.auth.uid) ||
+          ('athleteUid' in data && data.athleteUid == request.auth.uid) ||
+          ('guardianUid' in data && data.guardianUid == request.auth.uid) ||
+          (isVerifiedAuthEmail() && 'athleteEmail' in data && data.athleteEmail is string && data.athleteEmail.lower() == authEmail()) ||
+          (isVerifiedAuthEmail() && 'guardianEmail' in data && data.guardianEmail is string && data.guardianEmail.lower() == authEmail()) ||
+          ('athleteId' in data && isLinkedToPlayerId(data.athleteId))
+        );
+      }
+
+      function isValidThread(data) {
+        return data.keys().hasAll(['threadId', 'scoutId', 'athleteId']) &&
+               data.threadId is string && data.threadId.size() > 0 && data.threadId.size() <= 200 &&
+               data.scoutId is string && data.scoutId.size() > 0 && data.scoutId.size() <= 128 &&
+               data.athleteId is string && data.athleteId.size() > 0 && data.athleteId.size() <= 128 &&
+               isValidOptionalString(data, 'lastMessagePreview', 500) &&
+               isValidOptionalString(data, 'athleteName', 120) &&
+               isValidOptionalString(data, 'scoutName', 120) &&
+               isValidOptionalString(data, 'scoutSchool', 200);
       }
 
       // --- 1. ATHLETES COLLECTION ---
       match /players/{playerId} {
-        // Anyone can view the leaderboard
+        // Anyone can view the public leaderboard & profiles
         allow read: if true;
-        // Only Admins can add or remove athletes entirely
-        allow create, delete: if isAdmin();
-        
-        // Admins can edit anything. 
-        // The public/scouts can ONLY update the 'views' and 'recentViews' tracking fields.
-        allow update: if isAdmin() || 
-                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views', 'recentViews']);
+        // Only Admins can add new athletes
+        allow create: if isAdmin();
+        // Admins or linked family/athlete owners can delete a profile
+        allow delete: if isAdmin() || isLinkedFamily(resource.data);
+        // Admins can edit anything; public/scouts can log views;
+        // linked athletes/parents can edit non-verified profile fields only
+        allow update: if isAdmin() ||
+                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views', 'recentViews']) ||
+                      (isLinkedFamily(resource.data) && isValidPlayerSelfUpdate());
       }
 
       // --- 2. NEWS COLLECTION ---
       match /news/{newsId} {
-        // Anyone can read the news feed
         allow read: if true;
-        // Only Admins can post or delete news
-        allow write: if isAdmin();
+        allow create, update, delete: if isAdmin();
       }
 
       // --- 3. RECRUITERS / SCOUTS COLLECTION ---
       match /recruiters/{scoutId} {
-        // Admins can read all scouts to approve them. Scouts can only read their own profile.
-        allow read: if isAdmin() || request.auth.uid == scoutId;
-        
-        // A scout can create their own document during the signup process
-        allow create: if request.auth.uid == scoutId;
-        
-        // Admins can update scouts (to toggle the 'approved' status). 
-        // Scouts can update their own document (to save their recruiting board).
-        allow update: if isAdmin() || request.auth.uid == scoutId;
-        
-        // Only admins can delete a scout
+        // Admins can read all scouts; scouts can only read their own private doc
+        allow read: if isAdmin() || isOwner(scoutId);
+        // New recruiter documents require a .edu email (legacy existing docs keep read/update access)
+        allow create: if isAdmin() || (isOwner(scoutId) && isValidNewRecruiter(request.resource.data));
+        // Admins can approve/edit any scout; scouts can update their own board, private notes, and profile
+        allow update: if isAdmin() || (isOwner(scoutId) && isValidRecruiterSelfUpdate());
+        // Admins or the scout themselves (via Account Settings) can delete their recruiter doc
+        allow delete: if isAdmin() || isOwner(scoutId);
+      }
+
+      // --- 4. COLLEGES DIRECTORY ---
+      match /colleges/{collegeId} {
+        allow read: if true;
+        allow create, delete: if isAdmin();
+        allow update: if isAdmin() || isValidScoutCollegeUpdate();
+      }
+
+      // --- 5. COMPLIANCE INBOX THREADS ---
+      match /threads/{threadId} {
+        allow get: if isAdmin() || isThreadParticipant(resource.data);
+        allow list: if isAuthenticated() && (
+          isAdmin() ||
+          resource.data.scoutId == request.auth.uid ||
+          resource.data.athleteUid == request.auth.uid ||
+          resource.data.guardianUid == request.auth.uid ||
+          (isVerifiedAuthEmail() && resource.data.athleteEmail is string && resource.data.athleteEmail.lower() == authEmail()) ||
+          (isVerifiedAuthEmail() && resource.data.guardianEmail is string && resource.data.guardianEmail.lower() == authEmail()) ||
+          (exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/athletes/$(request.auth.uid)) &&
+           resource.data.athleteId == get(/databases/$(database)/documents/artifacts/$(appId)/public/data/athletes/$(request.auth.uid)).data.linkedAthleteId) ||
+          (exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/parents/$(request.auth.uid)) &&
+           resource.data.athleteId == get(/databases/$(database)/documents/artifacts/$(appId)/public/data/parents/$(request.auth.uid)).data.linkedAthleteId)
+        );
+        allow create: if isAdmin() || (isThreadParticipant(request.resource.data) && isValidThread(request.resource.data));
+        allow update: if isAdmin() || (
+          isThreadParticipant(resource.data) &&
+          isThreadParticipant(request.resource.data) &&
+          areImmutableFieldsUnchanged(['threadId', 'athleteId', 'scoutId']) &&
+          isValidThread(request.resource.data)
+        );
         allow delete: if isAdmin();
       }
-      // --- 4. MESSAGES COLLECTION (GATEWAY) ---
+
+      // --- 6. MESSAGES COLLECTION (GATEWAY) ---
       match /messages/{messageId} {
-        // Authenticated users (parents/athletes/scouts) can read messages
-        allow read: if isAuthenticated();
-        
-        // Client-side writes are strictly forbidden. 
-        // All messages MUST be created/updated via the secure Cloud Functions.
-        allow write: if false; 
+        allow read: if isAuthenticated() && (
+          isAdmin() ||
+          resource.data.scoutId == request.auth.uid ||
+          resource.data.senderId == request.auth.uid ||
+          (isVerifiedAuthEmail() && resource.data.guardianEmail is string && resource.data.guardianEmail.lower() == authEmail()) ||
+          (isVerifiedAuthEmail() && resource.data.athleteEmail is string && resource.data.athleteEmail.lower() == authEmail()) ||
+          (exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/athletes/$(request.auth.uid)) &&
+           resource.data.athleteId == get(/databases/$(database)/documents/artifacts/$(appId)/public/data/athletes/$(request.auth.uid)).data.linkedAthleteId) ||
+          (exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/parents/$(request.auth.uid)) &&
+           resource.data.athleteId == get(/databases/$(database)/documents/artifacts/$(appId)/public/data/parents/$(request.auth.uid)).data.linkedAthleteId)
+        );
+        // Client-side writes by non-admins are blocked; Cloud Functions handle message creation/moderation
+        allow write: if isAdmin();
+      }
+
+      // --- 7. CAMPS & CLINICS ---
+      match /camps/{campId} {
+        allow read: if true;
+        allow create, update, delete: if isAdmin();
+      }
+
+      match /pendingCamps/{campId} {
+        allow read, update, delete: if isAdmin();
+        allow create: if isAuthenticated() &&
+                      request.resource.data.keys().hasAll(['title', 'host', 'date']) &&
+                      request.resource.data.title is string &&
+                      request.resource.data.title.size() > 0 &&
+                      request.resource.data.title.size() <= 200;
+      }
+
+      match /pendingCollegeUpdates/{updateId} {
+        allow read, update, delete: if isAdmin();
+        allow create: if isAuthenticated() &&
+                      request.resource.data.title is string &&
+                      request.resource.data.title.size() > 0 &&
+                      request.resource.data.title.size() <= 500;
+      }
+
+      // --- 8. ACCOUNT SETTINGS & ROLE REGISTRIES ---
+      match /families/{uid} {
+        allow read, delete: if isAdmin() || isOwner(uid);
+        allow create, update: if isAdmin() || (
+          isOwner(uid) && (!('role' in request.resource.data) || request.resource.data.role != 'admin')
+        );
+      }
+
+      match /parents/{uid} {
+        allow read, delete: if isAdmin() || isOwner(uid);
+        allow create, update: if isAdmin() || (
+          isOwner(uid) && (!('role' in request.resource.data) || request.resource.data.role != 'admin')
+        );
+      }
+
+      match /athletes/{uid} {
+        allow read, delete: if isAdmin() || isOwner(uid);
+        allow create, update: if isAdmin() || (
+          isOwner(uid) && (!('role' in request.resource.data) || request.resource.data.role != 'admin')
+        );
+      }
+
+      // --- 9. ADMIN ALLOWLIST ---
+      match /admins/{uid} {
+        allow read, write: if isAdmin();
       }
     }
   }

@@ -8,6 +8,7 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+functions/node_modules/
 dist
 dist-ssr
 *.local
@@ -26,3 +27,8 @@ dist-ssr
 .env
 .env.local
 .env.*.local
+
+# Playwright test artifacts
+playwright-report/
+test-results/
+blob-report/

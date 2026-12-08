@@ -290,10 +290,12 @@ const createEmptySeason = (year = String(new Date().getFullYear())) => ({
 });
 
 export const AdminPanel = ({ onBack }) => {
-  const { app, appId, db, storage, isFirebaseActive: dbConfigured, players, scouts } = useApp();
+  const { app, appId, db, functions, storage, isFirebaseActive: dbConfigured, players, scouts } = useApp();
 
   const [activeTab, setActiveTab] = useState('athlete');
   const [savingAthlete, setSavingAthlete] = useState(false);
+  const [deletingAthlete, setDeletingAthlete] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const [exportingCsv, setExportingCsv] = useState(false);
   const [recalculating, setRecalculating] = useState(false);
   const [photoPreview, setPhotoPreview] = useState(null);
@@ -851,14 +853,33 @@ const [newsItems, setNewsItems] = useState([]);
   };
 
   const deleteAthlete = async () => {
-    if (!selectedExistingId) return;
-    if (!window.confirm(`Delete ${metrics.name}?`)) return;
-    if (dbConfigured && db) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'players', selectedExistingId));
-    setMetrics(createDefaultMetrics());
-    setSelectedExistingId("");
-    setPhotoPreview(null);
-    setActiveSeasonIdx(0);
-    setImportStatus(null);
+    if (!selectedExistingId || deletingAthlete) return;
+    if (!window.confirm(`Delete ${metrics.name}? This will permanently remove their profile and linked login account.`)) return;
+    setDeletingAthlete(true);
+    setDeleteError('');
+    try {
+      if (dbConfigured && app) {
+        const targetPlayer = players.find((p) => p.id === selectedExistingId);
+        const fnInstance = functions || getFunctions(app);
+        const callAdminDeleteUser = httpsCallable(fnInstance, 'adminDeleteUser');
+        await callAdminDeleteUser({
+          targetUid: targetPlayer?.athleteUid || '',
+          playerId: selectedExistingId,
+          appId,
+        });
+      }
+      setMetrics(createDefaultMetrics());
+      setSelectedExistingId("");
+      setPhotoPreview(null);
+      setActiveSeasonIdx(0);
+      setImportStatus(null);
+    } catch (err) {
+      const message = err?.message || 'Failed to delete athlete profile and account.';
+      setDeleteError(message);
+      alert('Error deleting athlete: ' + message);
+    } finally {
+      setDeletingAthlete(false);
+    }
   };
 
   const submitNews = async (e) => {
@@ -1445,14 +1466,20 @@ const [newsItems, setNewsItems] = useState([]);
                   </div>
                 </div>
                 
+                {deleteError && (
+                  <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold px-4 py-3 rounded-xl">
+                    {deleteError}
+                  </div>
+                )}
+
                 <div className="flex flex-wrap gap-3 sm:gap-4">
-                  <button type="submit" disabled={savingAthlete} className="flex-1 hover:-translate-y-0.5 transition-all text-white font-bold py-4 rounded-xl shadow-lg" style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}>
+                  <button type="submit" disabled={savingAthlete || deletingAthlete} className="flex-1 hover:-translate-y-0.5 transition-all text-white font-bold py-4 rounded-xl shadow-lg" style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}>
                     {savingAthlete ? 'Saving...' : 'Save Profile'}
                   </button>
                   {selectedPlayerDoc && (
                     <button
                       type="button"
-                      disabled={togglingHideId === selectedPlayerDoc.id}
+                      disabled={togglingHideId === selectedPlayerDoc.id || deletingAthlete}
                       onClick={() => handleToggleHideAthlete(selectedPlayerDoc)}
                       className={`px-6 py-4 hover:-translate-y-0.5 transition-all font-bold rounded-xl border inline-flex items-center justify-center gap-2 ${
                         selectedPlayerDoc.isHidden === true
@@ -1469,7 +1496,16 @@ const [newsItems, setNewsItems] = useState([]);
                       )}
                     </button>
                   )}
-                  {selectedExistingId && <button type="button" onClick={deleteAthlete} className="px-8 hover:-translate-y-0.5 transition-all text-white font-bold rounded-xl shadow-md bg-rose-500 hover:bg-rose-600">Delete</button>}
+                  {selectedExistingId && (
+                    <button
+                      type="button"
+                      disabled={deletingAthlete}
+                      onClick={deleteAthlete}
+                      className="px-8 hover:-translate-y-0.5 disabled:opacity-60 transition-all text-white font-bold rounded-xl shadow-md bg-rose-500 hover:bg-rose-600"
+                    >
+                      {deletingAthlete ? 'Deleting...' : 'Delete'}
+                    </button>
+                  )}
                 </div>
               </form>
            </div>
