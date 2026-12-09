@@ -7,10 +7,15 @@ const {
   isCallerAdmin,
   assertAdmin,
   getVerifiedAuthEmail,
+  isVerifiedEmailMatch,
   isPlayerOwner,
   safeStringEqual,
+  safeCodeEquals,
   sanitizeOptionalString,
   escapeHtml,
+  sanitizeEmailSubject,
+  assertNotRateLimited,
+  recordRateLimitFailure,
   enforceRateLimit,
   isBlockedIp,
   isHostnameAllowed,
@@ -429,10 +434,131 @@ describe('Pass 2 Security Helpers', () => {
     expect(() => sanitizeOptionalString('x'.repeat(41), 'phone', 40)).toThrow(/Invalid phone/);
   });
 
-  it('escapeHtml neutralizes HTML tags and quotes', () => {
+  it('escapeHtml neutralizes HTML tags, event handlers, quotes, ampersands, and null/undefined', () => {
+    expect(escapeHtml('<script>alert(1)</script>')).toBe('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(escapeHtml('<img src=x onerror=alert(1)>')).toBe(
+      '&lt;img src=x onerror=alert(1)&gt;'
+    );
     expect(escapeHtml('<script>alert("x")</script> & \'y\'')).toBe(
       '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &amp; &#39;y&#39;'
     );
+    expect(escapeHtml(null)).toBe('');
+    expect(escapeHtml(undefined)).toBe('');
+  });
+
+  it('sanitizeEmailSubject strips CR/LF header injection chars and caps length at 200', () => {
+    expect(sanitizeEmailSubject('Hello\r\nBcc: evil@attacker.com\nX-Test: 1')).toBe(
+      'HelloBcc: evil@attacker.comX-Test: 1'
+    );
+    expect(sanitizeEmailSubject('A'.repeat(250))).toHaveLength(200);
+    expect(sanitizeEmailSubject(null)).toBe('');
+    expect(sanitizeEmailSubject(undefined)).toBe('');
+  });
+
+  it('isVerifiedEmailMatch requires email_verified === true and case-insensitive match', () => {
+    expect(
+      isVerifiedEmailMatch(
+        { auth: { uid: 'u1', token: { email: 'parent@test.com', email_verified: false } } },
+        'parent@test.com'
+      )
+    ).toBe(false);
+    expect(
+      isVerifiedEmailMatch(
+        { auth: { uid: 'u1', token: { email: 'parent@test.com' } } },
+        'parent@test.com'
+      )
+    ).toBe(false);
+    expect(
+      isVerifiedEmailMatch(
+        { auth: { uid: 'u1', token: { email: '  Parent@Test.com ', email_verified: true } } },
+        'parent@test.com'
+      )
+    ).toBe(true);
+    expect(
+      isVerifiedEmailMatch(
+        { auth: { uid: 'u1', token: { email: 'parent@test.com', email_verified: true } } },
+        'other@test.com'
+      )
+    ).toBe(false);
+    expect(
+      isVerifiedEmailMatch(
+        { auth: { uid: 'u1', token: { email: 'parent@test.com', email_verified: true } } },
+        ''
+      )
+    ).toBe(false);
+    expect(isVerifiedEmailMatch({ auth: null }, 'parent@test.com')).toBe(false);
+  });
+
+  it('safeCodeEquals trims and compares valid codes in constant time while rejecting mismatches/empty/different sizes', () => {
+    expect(safeCodeEquals('DNA123', 'DNA123')).toBe(true);
+    expect(safeCodeEquals('  DNA123  ', 'DNA123')).toBe(true);
+    expect(safeCodeEquals('DNA123', 'DNA124')).toBe(false);
+    expect(safeCodeEquals('DNA123', 'DNA12')).toBe(false);
+    expect(safeCodeEquals('', '')).toBe(false);
+    expect(safeCodeEquals('   ', '   ')).toBe(false);
+    expect(safeCodeEquals(null, 'DNA123')).toBe(false);
+    expect(safeCodeEquals('DNA123', undefined)).toBe(false);
+  });
+
+  it('assertNotRateLimited & recordRateLimitFailure enforce 5 failed attempts per 15-minute window and prune expired entries', async () => {
+    const store = new Map();
+    const mockDb = {
+      doc: (path) => ({
+        path,
+        get: async () => ({
+          exists: store.has(path),
+          data: () => store.get(path),
+        }),
+      }),
+      runTransaction: async (fn) => {
+        const tx = {
+          get: async (ref) => ({
+            exists: store.has(ref.path),
+            data: () => store.get(ref.path),
+          }),
+          set: (ref, val) => {
+            store.set(ref.path, val);
+          },
+        };
+        return fn(tx);
+      },
+    };
+
+    const windowMs = 15 * 60 * 1000;
+    const baseTime = 1_700_000_000_000;
+
+    // 5 failures within window -> 6th check throws resource-exhausted
+    for (let i = 0; i < 5; i++) {
+      await expect(
+        assertNotRateLimited(mockDb, 'linkFamily_u1', {
+          maxAttempts: 5,
+          windowMs,
+          now: baseTime + i * 1000,
+        })
+      ).resolves.toBeUndefined();
+      await recordRateLimitFailure(mockDb, 'linkFamily_u1', {
+        windowMs,
+        now: baseTime + i * 1000,
+        uid: 'u1',
+      });
+    }
+
+    await expect(
+      assertNotRateLimited(mockDb, 'linkFamily_u1', {
+        maxAttempts: 5,
+        windowMs,
+        now: baseTime + 10_000,
+      })
+    ).rejects.toMatchObject({ code: 'resource-exhausted' });
+
+    // After 15 minutes pass, window resets cleanly
+    await expect(
+      assertNotRateLimited(mockDb, 'linkFamily_u1', {
+        maxAttempts: 5,
+        windowMs,
+        now: baseTime + windowMs + 10_000,
+      })
+    ).resolves.toBeUndefined();
   });
 
   it('isCallerAdmin returns true only for admin claim or admins/{uid} doc', async () => {

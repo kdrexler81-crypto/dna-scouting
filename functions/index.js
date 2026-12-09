@@ -12,11 +12,11 @@ const {
   assertSafeId,
   isCallerAdmin,
   assertAdmin,
-  getVerifiedAuthEmail,
-  isPlayerOwner,
-  safeStringEqual,
+  isVerifiedEmailMatch,
+  safeCodeEquals,
   sanitizeOptionalString,
   escapeHtml,
+  sanitizeEmailSubject,
   enforceRateLimit,
   assertSafeExternalUrl,
   safeFetch,
@@ -54,6 +54,8 @@ const SEASON_STATS_ALLOWED_HOSTS = [
 ];
 const SEASON_STATS_RATE_LIMIT_MAX = 10;
 const SEASON_STATS_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
+const LINK_FAMILY_MAX_FAILED_ATTEMPTS = 5;
+const LINK_FAMILY_WINDOW_MS = 15 * 60 * 1000;
 
 if (admin.apps.length === 0) {
   admin.initializeApp();
@@ -217,79 +219,103 @@ exports.linkFamilyAccount = onCall({ maxInstances: 10 }, async (request) => {
     const state = sanitizeOptionalString(data.state, "state", 20);
     const zip = sanitizeOptionalString(data.zip, "zip", 20);
 
-    // Derive caller identity strictly from verified Firebase Auth token
+    // Derive caller identity strictly from Firebase Auth token (never client payload)
     const uid = request.auth.uid;
-    const verifiedEmail = getVerifiedAuthEmail(request);
-    if (!verifiedEmail) {
+    const callerEmail =
+      typeof request.auth.token?.email === "string"
+        ? request.auth.token.email.trim().toLowerCase()
+        : "";
+    if (!callerEmail) {
       throw new HttpsError(
         "failed-precondition",
-        "Email address must be verified before linking a family account."
+        "Authenticated account must have an email address."
       );
     }
 
-    // Per-UID rate limit (max 10 attempts/hour) to block access-code brute forcing
-    await enforceRateLimit(db, `linkFamilyAccount_${uid}`, {
-      maxRequests: 10,
-      windowMs: 60 * 60 * 1000,
-      uid,
-      message: "Too many account link attempts (10/hour). Please try again later.",
-    });
-
+      const rateLimitDocId = assertSafeId(`linkFamily_${uid}`, "rateLimitId");
+    const rateLimitRef = db.doc(`_rateLimits/${rateLimitDocId}`);
     const playerRef = db.doc(`artifacts/${cleanAppId}/public/data/players/${cleanAthleteId}`);
-    const playerSnap = await playerRef.get();
-    if (!playerSnap.exists) throw new HttpsError("not-found", "Athlete profile not found.");
-
-    const player = playerSnap.data() || {};
-
-    // VERIFY THE SECURE ACCESS CODE USING TIMING-SAFE COMPARISON
-    const storedCode = typeof player.accessCode === "string" ? player.accessCode.trim() : "";
-    if (!storedCode || !safeStringEqual(trimmedCode, storedCode)) {
-      throw new HttpsError("permission-denied", "Invalid Access Code. Please contact your coach.");
-    }
-
-    // Prevent account-takeover overwrites of already-linked UIDs unless caller is an allowlisted Admin
-    const callerIsAdmin = await isCallerAdmin(request, db, cleanAppId);
-    if (role === "parent" && player.guardianUid && player.guardianUid !== uid && !callerIsAdmin) {
-      throw new HttpsError(
-        "permission-denied",
-        "This athlete profile is already linked to another parent/guardian account."
-      );
-    }
-    if (role === "athlete" && player.athleteUid && player.athleteUid !== uid && !callerIsAdmin) {
-      throw new HttpsError(
-        "permission-denied",
-        "This athlete profile is already linked to another athlete account."
-      );
-    }
-
-    // Update the player document with verified identities only
-    const updates = {};
-    if (role === "parent") {
-      updates.guardianEmail = verifiedEmail;
-      updates.guardianUid = uid;
-      updates.guardianName = fullName;
-      updates.guardianPhone = phone;
-      updates.familyAddress = { address, city, state, zip };
-    } else {
-      updates.athleteEmail = verifiedEmail;
-      updates.athleteUid = uid;
-      updates.athletePhone = phone;
-    }
-
-    await playerRef.update(updates);
-
-    // Save the structured user data to their dedicated collection (allowlisted schema only)
     const collectionName = role === "parent" ? "parents" : "athletes";
-    await db.doc(`artifacts/${cleanAppId}/public/data/${collectionName}/${uid}`).set({
-      email: verifiedEmail,
-      uid,
-      role,
-      fullName,
-      phone,
-      address: { address, city, state, zip },
-      linkedAthleteId: cleanAthleteId,
-      linkedAt: Date.now(),
+    const userDocRef = db.doc(`artifacts/${cleanAppId}/public/data/${collectionName}/${uid}`);
+
+    const txResult = await db.runTransaction(async (tx) => {
+      const now = Date.now();
+
+      // 1. Check per-UID failed-attempt lockout FIRST (before touching playerRef)
+      const rateSnap = await tx.get(rateLimitRef);
+      const rateData = rateSnap.exists ? rateSnap.data() || {} : {};
+      const recentTimestamps = Array.isArray(rateData.timestamps)
+        ? rateData.timestamps.filter((ts) => typeof ts === "number" && now - ts < LINK_FAMILY_WINDOW_MS)
+        : [];
+
+      if (recentTimestamps.length >= LINK_FAMILY_MAX_FAILED_ATTEMPTS) {
+        return { outcome: "rate-limited" };
+      }
+
+      // 2. Read player doc
+      const playerSnap = await tx.get(playerRef);
+      const player = playerSnap.exists ? playerSnap.data() || {} : null;
+
+      // 3. Verify access code BEFORE checking claim status (prevents enumeration & rate-limit bypass)
+      if (!player || !safeCodeEquals(trimmedCode, player.accessCode)) {
+        recentTimestamps.push(now);
+        tx.set(rateLimitRef, {
+          uid,
+          timestamps: recentTimestamps,
+          updatedAt: now,
+        });
+        return { outcome: "invalid-code" };
+      }
+
+      // 4. Block hijacking an already-claimed slot, even with a valid accessCode
+      const existingUid = role === "parent" ? player.guardianUid : player.athleteUid;
+      if (typeof existingUid === "string" && existingUid.trim() !== "" && existingUid !== uid) {
+        return { outcome: "already-claimed" };
+      }
+
+      // 5. Atomically claim the slot and write the user profile
+      const updates = {};
+      if (role === "parent") {
+        updates.guardianEmail = callerEmail;
+        updates.guardianUid = uid;
+        updates.guardianName = fullName;
+        updates.guardianPhone = phone;
+        updates.familyAddress = { address, city, state, zip };
+      } else {
+        updates.athleteEmail = callerEmail;
+        updates.athleteUid = uid;
+        updates.athletePhone = phone;
+      }
+
+      tx.update(playerRef, updates);
+      tx.set(userDocRef, {
+        email: callerEmail,
+        uid,
+        role,
+        fullName,
+        phone,
+        address: { address, city, state, zip },
+        linkedAthleteId: cleanAthleteId,
+        linkedAt: now,
+      });
+
+      return { outcome: "linked" };
     });
+
+    if (txResult.outcome === "rate-limited") {
+      throw new HttpsError(
+        "resource-exhausted",
+        "Too many failed access code attempts. Please try again later."
+      );
+    }
+
+    if (txResult.outcome === "invalid-code") {
+      throw new HttpsError("permission-denied", "Invalid Access Code");
+    }
+
+    if (txResult.outcome === "already-claimed") {
+      throw new HttpsError("already-exists", "This account role has already been claimed.");
+    }
 
     return { success: true };
   } catch (err) {
@@ -309,6 +335,20 @@ exports.sendMessage = onCall({ maxInstances: 10 }, async (request) => {
     const rawAthleteId = data.athleteId !== undefined ? data.athleteId : data.playerId;
     const cleanAthleteId = assertSafeId(rawAthleteId, "athleteId");
     const cleanScoutId = assertSafeId(data.scoutId, "scoutId");
+
+    let requestedRole = null;
+    if (data.senderRole !== undefined && data.senderRole !== null) {
+      if (
+        typeof data.senderRole !== "string" ||
+        !["scout", "athlete", "parent"].includes(data.senderRole)
+      ) {
+        throw new HttpsError(
+          "invalid-argument",
+          "Invalid senderRole. Expected 'scout', 'athlete', or 'parent'."
+        );
+      }
+      requestedRole = data.senderRole;
+    }
 
     const threadId = `${cleanScoutId}_${cleanAthleteId}`;
     if (data.threadId !== undefined && data.threadId !== null && data.threadId !== "") {
@@ -345,11 +385,15 @@ exports.sendMessage = onCall({ maxInstances: 10 }, async (request) => {
     }
     const scout = scoutSnap.data() || {};
 
-    // Derive sender role & moderation status strictly server-side (never trust client senderRole/status/approved)
+    // Strict sender ownership authorization (never trust unverified email or client role/status)
     const callerIsAdmin = await isCallerAdmin(request, db, cleanAppId);
-    const isApprovedThreadScout =
-      uid === cleanScoutId && scout.role === "recruiter" && scout.approved === true;
-    const ownership = isPlayerOwner(request, athlete);
+    const isApprovedThreadScout = uid === cleanScoutId && scout.approved === true;
+    const isAuthorizedAthlete =
+      (typeof athlete.athleteUid === "string" && athlete.athleteUid === uid) ||
+      (!athlete.athleteUid && isVerifiedEmailMatch(request, athlete.athleteEmail));
+    const isAuthorizedParent =
+      (typeof athlete.guardianUid === "string" && athlete.guardianUid === uid) ||
+      (!athlete.guardianUid && isVerifiedEmailMatch(request, athlete.guardianEmail));
 
     let derivedSenderRole = "";
     let status = "";
@@ -362,21 +406,32 @@ exports.sendMessage = onCall({ maxInstances: 10 }, async (request) => {
     const safeScoutSchool = escapeHtml(scout.school || "College Program");
     const safeAthleteName = escapeHtml(athlete.name || "Athlete");
 
-    if (isApprovedThreadScout) {
+    if (
+      (requestedRole === "scout" && isApprovedThreadScout) ||
+      (requestedRole === null && isApprovedThreadScout) ||
+      (isApprovedThreadScout && !isAuthorizedAthlete && !isAuthorizedParent)
+    ) {
       derivedSenderRole = "scout";
       status = "pending"; // Family moderation enforced server-side
       senderName = scout.name || "College Coach";
       emailTarget = athlete.guardianEmail;
-      emailSubject = `New Recruiting Message for ${athlete.name || "your athlete"}`;
+      emailSubject = sanitizeEmailSubject(
+        `New Recruiting Message for ${athlete.name || "your athlete"}`
+      );
       emailBody = `<strong>Coach ${safeScoutName}</strong> from <strong style="color: #1c7ed6;">${safeScoutSchool}</strong> sent a new message to ${safeAthleteName}. Log in to the Family Dashboard to approve it.`;
-    } else if (ownership.isAthlete) {
+    } else if (
+      (requestedRole === "athlete" && isAuthorizedAthlete) ||
+      (requestedRole !== "parent" && isAuthorizedAthlete)
+    ) {
       derivedSenderRole = "athlete";
       status = "draft"; // Family moderation enforced server-side
       senderName = athlete.name || "Athlete";
       emailTarget = athlete.guardianEmail;
-      emailSubject = `Action Required: ${athlete.name || "Athlete"} drafted a reply to ${scout.school || "a college"}`;
+      emailSubject = sanitizeEmailSubject(
+        `Action Required: ${athlete.name || "Athlete"} drafted a reply to ${scout.school || "a college"}`
+      );
       emailBody = `<strong>${safeAthleteName}</strong> drafted a reply to Coach ${safeScoutName}. Per NCAA compliance guidelines, log in to your Family Dashboard to approve this message before it is released to the college.`;
-    } else if (ownership.isParent) {
+    } else if (isAuthorizedParent) {
       derivedSenderRole = "parent";
       status = "approved";
       senderName = athlete.guardianName || "Parent/Guardian";
@@ -436,11 +491,11 @@ exports.sendMessage = onCall({ maxInstances: 10 }, async (request) => {
 
     if (emailTarget) {
       try {
-        const safePreview = escapeHtml(trimmedContent.substring(0, 100));
+        const safePreview = escapeHtml(trimmedContent.substring(0, 100)).replace(/\r?\n/g, "<br>");
         await db.collection("mail").add({
           to: emailTarget,
           message: {
-            subject: emailSubject,
+            subject: sanitizeEmailSubject(emailSubject),
             html: `
               <div style="font-family: 'Inter', sans-serif; max-width: 500px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px;">
                 <h2 style="color: #0f172a; margin-top: 0; text-transform: uppercase;">Compliance Alert</h2>
@@ -485,7 +540,7 @@ exports.moderateMessage = onCall({ maxInstances: 10 }, async (request) => {
     ) {
       throw new HttpsError(
         "invalid-argument",
-        "Invalid moderation action. Expected 'approved' or 'rejected'."
+        "Invalid moderation action. Expected 'approve', 'approved', 'reject', or 'rejected'."
       );
     }
     const decision = rawAction === "approve" || rawAction === "approved" ? "approved" : "rejected";
@@ -500,28 +555,26 @@ exports.moderateMessage = onCall({ maxInstances: 10 }, async (request) => {
     }
 
     const uid = request.auth.uid;
-    const verifiedEmail = getVerifiedAuthEmail(request);
     const callerIsAdmin = await isCallerAdmin(request, db, cleanAppId);
 
-    // Authorize ONLY owning guardian (guardianUid or verified guardianEmail) or allowlisted Admin
-    let isAuthorizedGuardian = false;
-    if (!callerIsAdmin) {
-      if (typeof msgData.athleteId === "string" && msgData.athleteId.trim()) {
-        const playerSnap = await db
-          .doc(`artifacts/${cleanAppId}/public/data/players/${msgData.athleteId.trim()}`)
-          .get();
-        if (playerSnap.exists) {
-          isAuthorizedGuardian = isPlayerOwner(request, playerSnap.data()).isParent;
-        }
-      }
-      if (!isAuthorizedGuardian) {
-        const msgGuardianEmail =
-          typeof msgData.guardianEmail === "string" ? msgData.guardianEmail.trim().toLowerCase() : "";
-        isAuthorizedGuardian =
-          (typeof msgData.guardianUid === "string" && msgData.guardianUid === uid) ||
-          (verifiedEmail !== null && msgGuardianEmail !== "" && msgGuardianEmail === verifiedEmail);
+    // Fetch player doc after validating msgData.athleteId to prevent path traversal
+    let playerData = null;
+    if (msgData.athleteId !== undefined && msgData.athleteId !== null && msgData.athleteId !== "") {
+      const safeMsgAthleteId = assertSafeId(msgData.athleteId, "message.athleteId");
+      const playerSnap = await db
+        .doc(`artifacts/${cleanAppId}/public/data/players/${safeMsgAthleteId}`)
+        .get();
+      if (playerSnap.exists) {
+        playerData = playerSnap.data() || {};
       }
     }
+
+    // Authorize ONLY owning guardian (UID or verified guardianEmail) or allowlisted Admin
+    const isAuthorizedGuardian =
+      (typeof playerData?.guardianUid === "string" && playerData.guardianUid === uid) ||
+      (typeof msgData.guardianUid === "string" && msgData.guardianUid === uid) ||
+      isVerifiedEmailMatch(request, msgData.guardianEmail) ||
+      isVerifiedEmailMatch(request, playerData?.guardianEmail);
 
     if (!callerIsAdmin && !isAuthorizedGuardian) {
       throw new HttpsError("permission-denied", "Not authorized to moderate this message.");
@@ -534,20 +587,37 @@ exports.moderateMessage = onCall({ maxInstances: 10 }, async (request) => {
       moderatedAt,
     });
 
-    if (decision === "approved" && msgData.senderRole === "athlete" && typeof msgData.scoutId === "string" && msgData.scoutId) {
-      const scoutRef = db.doc(`artifacts/${cleanAppId}/public/data/recruiters/${msgData.scoutId}`);
+    if (
+      decision === "approved" &&
+      msgData.senderRole === "athlete" &&
+      typeof msgData.scoutId === "string" &&
+      msgData.scoutId.trim()
+    ) {
+      const safeScoutId = assertSafeId(msgData.scoutId, "message.scoutId");
+      const scoutRef = db.doc(`artifacts/${cleanAppId}/public/data/recruiters/${safeScoutId}`);
       const scoutSnap = await scoutRef.get();
       if (scoutSnap.exists && scoutSnap.data().email) {
         try {
           const safeAthleteName = escapeHtml(msgData.athleteName || "Prospect");
+          const safeContentPreview = escapeHtml(
+            String(msgData.content || "").substring(0, 200)
+          ).replace(/\r?\n/g, "<br>");
+          const previewHtml = safeContentPreview
+            ? `
+                  <div style="background-color: #f8fafc; padding: 16px; margin: 20px 0; border-radius: 8px; border-left: 4px solid #1c7ed6;">
+                    <p style="color: #334155; margin: 0; font-style: italic;">"${safeContentPreview}"</p>
+                  </div>`
+            : "";
           await db.collection("mail").add({
             to: scoutSnap.data().email,
             message: {
-              subject: `New Message from ${msgData.athleteName || "Prospect"}`,
+              subject: sanitizeEmailSubject(
+                `New Message from ${msgData.athleteName || "Prospect"}`
+              ),
               html: `
                 <div style="font-family: 'Inter', sans-serif; max-width: 500px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px;">
                   <h2 style="color: #0f172a; margin-top: 0; text-transform: uppercase;">New Prospect Message</h2>
-                  <p style="color: #475569; line-height: 1.6;"><strong>${safeAthleteName}</strong> has sent you a secure message.</p>
+                  <p style="color: #475569; line-height: 1.6;"><strong>${safeAthleteName}</strong> has sent you a secure message.</p>${previewHtml}
                   <a href="https://dnaflagratings.com" style="display: inline-block; padding: 14px 24px; background-color: #1c7ed6; color: white; text-decoration: none; font-weight: bold; border-radius: 8px; text-transform: uppercase;">Open Scout Portal</a>
                 </div>
               `,
@@ -589,46 +659,36 @@ exports.markMessageRead = onCall({ maxInstances: 10 }, async (request) => {
     }
 
     const uid = request.auth.uid;
-    const verifiedEmail = getVerifiedAuthEmail(request);
-    const callerIsAdmin = await isCallerAdmin(request, db, cleanAppId);
+    let isIntendedRecipient = false;
 
-    let isParticipant = callerIsAdmin;
-
-    // 1. Thread's approved scout
-    if (!isParticipant && typeof msgData.scoutId === "string" && msgData.scoutId === uid) {
-      const scoutSnap = await db
-        .doc(`artifacts/${cleanAppId}/public/data/recruiters/${uid}`)
-        .get();
-      if (scoutSnap.exists && scoutSnap.data()?.approved === true) {
-        isParticipant = true;
+    if (msgData.senderRole === "athlete" || msgData.senderRole === "parent") {
+      // Sent by athlete/family to scout: ONLY the thread's scout may mark as read
+      isIntendedRecipient = typeof msgData.scoutId === "string" && msgData.scoutId === uid;
+    } else if (msgData.senderRole === "scout") {
+      // Sent by scout to athlete/family: ONLY the linked athlete or guardian may mark as read
+      let playerData = null;
+      if (msgData.athleteId !== undefined && msgData.athleteId !== null && msgData.athleteId !== "") {
+        const safeMsgAthleteId = assertSafeId(msgData.athleteId, "message.athleteId");
+        const playerSnap = await db
+          .doc(`artifacts/${cleanAppId}/public/data/players/${safeMsgAthleteId}`)
+          .get();
+        if (playerSnap.exists) {
+          playerData = playerSnap.data() || {};
+        }
       }
-    }
 
-    // 2. Owning athlete or parent/guardian (UID or verified email match)
-    if (!isParticipant && typeof msgData.athleteId === "string" && msgData.athleteId.trim()) {
-      const playerSnap = await db
-        .doc(`artifacts/${cleanAppId}/public/data/players/${msgData.athleteId.trim()}`)
-        .get();
-      if (playerSnap.exists) {
-        isParticipant = isPlayerOwner(request, playerSnap.data()).isOwner;
-      }
-    }
-
-    // Fallback to message-stored UID/verified-email fields if player doc is absent
-    if (!isParticipant) {
-      const msgAthleteEmail =
-        typeof msgData.athleteEmail === "string" ? msgData.athleteEmail.trim().toLowerCase() : "";
-      const msgGuardianEmail =
-        typeof msgData.guardianEmail === "string" ? msgData.guardianEmail.trim().toLowerCase() : "";
-      isParticipant =
+      isIntendedRecipient =
+        (typeof playerData?.athleteUid === "string" && playerData.athleteUid === uid) ||
+        (typeof playerData?.guardianUid === "string" && playerData.guardianUid === uid) ||
         (typeof msgData.athleteUid === "string" && msgData.athleteUid === uid) ||
         (typeof msgData.guardianUid === "string" && msgData.guardianUid === uid) ||
-        (verifiedEmail !== null &&
-          ((msgAthleteEmail !== "" && msgAthleteEmail === verifiedEmail) ||
-            (msgGuardianEmail !== "" && msgGuardianEmail === verifiedEmail)));
+        isVerifiedEmailMatch(request, playerData?.athleteEmail) ||
+        isVerifiedEmailMatch(request, msgData.athleteEmail) ||
+        isVerifiedEmailMatch(request, playerData?.guardianEmail) ||
+        isVerifiedEmailMatch(request, msgData.guardianEmail);
     }
 
-    if (!isParticipant) {
+    if (!isIntendedRecipient) {
       throw new HttpsError("permission-denied", "Not authorized to mark this message as read.");
     }
 

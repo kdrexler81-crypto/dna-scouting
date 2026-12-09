@@ -82,6 +82,20 @@ function getVerifiedAuthEmail(request) {
 }
 
 /**
+ * Return true ONLY when request.auth.token.email_verified === true,
+ * both the auth email and expectedEmail are non-empty strings,
+ * and their trimmed lowercase values match exactly.
+ */
+function isVerifiedEmailMatch(request, expectedEmail) {
+  const verifiedEmail = getVerifiedAuthEmail(request);
+  if (!verifiedEmail || typeof expectedEmail !== "string") {
+    return false;
+  }
+  const normalizedExpected = expectedEmail.trim().toLowerCase();
+  return normalizedExpected !== "" && verifiedEmail === normalizedExpected;
+}
+
+/**
  * Determine whether the caller owns the given player profile as Athlete or Parent/Guardian.
  * Email fallback matching strictly requires email_verified === true.
  */
@@ -133,6 +147,25 @@ function safeStringEqual(a, b) {
 }
 
 /**
+ * Normalize/trim access codes and compare UTF-8 buffers in constant time.
+ * Returns false if either value is empty/non-string or byte lengths differ.
+ */
+function safeCodeEquals(provided, stored) {
+  if (typeof provided !== "string" || typeof stored !== "string") return false;
+  const normalizedProvided = provided.trim();
+  const normalizedStored = stored.trim();
+  if (!normalizedProvided || !normalizedStored) return false;
+  const bufA = Buffer.from(normalizedProvided, "utf8");
+  const bufB = Buffer.from(normalizedStored, "utf8");
+  if (bufA.length !== bufB.length) {
+    // Perform a dummy equal-length comparison to avoid short-circuit timing delta
+    crypto.timingSafeEqual(bufA, bufA);
+    return false;
+  }
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+/**
  * Validate and trim an optional string field with a strict max length.
  */
 function sanitizeOptionalString(value, fieldName, maxLen = 200) {
@@ -160,6 +193,78 @@ function escapeHtml(value) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+/**
+ * Strip CR/LF characters and cap length (default 200 chars) to prevent email header injection.
+ */
+function sanitizeEmailSubject(value, maxLength = 200) {
+  return String(value ?? "")
+    .replace(/[\r\n]/g, "")
+    .trim()
+    .slice(0, maxLength);
+}
+
+/**
+ * Check a server-only failed-attempt sliding window in _rateLimits/{docId} without incrementing.
+ * Throws resource-exhausted if recent failures >= maxAttempts.
+ */
+async function assertNotRateLimited(
+  db,
+  docId,
+  {
+    maxAttempts = 5,
+    windowMs = 15 * 60 * 1000,
+    now = Date.now(),
+    message = "Too many failed access code attempts. Please try again later.",
+  } = {}
+) {
+  const safeDocId = assertSafeId(docId, "rateLimitId");
+  if (!Number.isInteger(maxAttempts) || maxAttempts < 1) {
+    throw new HttpsError("internal", "Invalid rate limit configuration.");
+  }
+
+  const rateLimitRef = db.doc(`_rateLimits/${safeDocId}`);
+  const snap = await rateLimitRef.get();
+  if (!snap.exists) return;
+
+  const data = snap.data() || {};
+  const recentTimestamps = Array.isArray(data.timestamps)
+    ? data.timestamps.filter((ts) => typeof ts === "number" && now - ts < windowMs)
+    : [];
+
+  if (recentTimestamps.length >= maxAttempts) {
+    throw new HttpsError("resource-exhausted", message);
+  }
+}
+
+/**
+ * Atomically record a failed attempt in _rateLimits/{docId}, pruning expired entries.
+ */
+async function recordRateLimitFailure(
+  db,
+  docId,
+  {
+    windowMs = 15 * 60 * 1000,
+    now = Date.now(),
+    uid = null,
+  } = {}
+) {
+  const safeDocId = assertSafeId(docId, "rateLimitId");
+  const rateLimitRef = db.doc(`_rateLimits/${safeDocId}`);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(rateLimitRef);
+    const data = snap.exists ? snap.data() || {} : {};
+    const recentTimestamps = Array.isArray(data.timestamps)
+      ? data.timestamps.filter((ts) => typeof ts === "number" && now - ts < windowMs)
+      : [];
+    recentTimestamps.push(now);
+    tx.set(rateLimitRef, {
+      ...(uid ? { uid } : {}),
+      timestamps: recentTimestamps,
+      updatedAt: now,
+    });
+  });
 }
 
 /**
@@ -607,10 +712,15 @@ module.exports = {
   isCallerAdmin,
   assertAdmin,
   getVerifiedAuthEmail,
+  isVerifiedEmailMatch,
   isPlayerOwner,
   safeStringEqual,
+  safeCodeEquals,
   sanitizeOptionalString,
   escapeHtml,
+  sanitizeEmailSubject,
+  assertNotRateLimited,
+  recordRateLimitFailure,
   enforceRateLimit,
   isBlockedIp,
   isHostnameAllowed,

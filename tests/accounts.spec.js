@@ -170,6 +170,26 @@ async function getFirestoreDoc(collectionName, docId) {
   return { exists: true, data };
 }
 
+async function listRootFirestoreDocs(collectionName) {
+  const url = `${FIRESTORE_EMULATOR_URL}/v1/projects/${PROJECT_ID}/databases/(default)/documents/${collectionName}`;
+  const res = await fetch(url, {
+    method: 'GET',
+    headers: { Authorization: 'Bearer owner' },
+  });
+  if (res.status === 404) return [];
+  if (!res.ok) {
+    throw new Error(`Failed to list ${collectionName}: ${res.status} ${await res.text()}`);
+  }
+  const body = await res.json();
+  return (body.documents || []).map((docObj) => {
+    const data = {};
+    for (const [k, v] of Object.entries(docObj.fields || {})) {
+      data[k] = fromFirestoreValue(v);
+    }
+    return { name: docObj.name, data };
+  });
+}
+
 async function getOobCodes() {
   const res = await fetch(`${AUTH_EMULATOR_URL}/emulator/v1/projects/${PROJECT_ID}/oobCodes`);
   if (!res.ok) {
@@ -1041,98 +1061,58 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
       expect(res.body?.error?.status, `Expected ${fnName} traversal -> INVALID_ARGUMENT`).toBe('INVALID_ARGUMENT');
     }
 
-    // 3. linkFamilyAccount: unverified email rejected, already-linked UID hijack rejected, verified email links cleanly, rate limit enforced
+    // 3. linkFamilyAccount: invalid role/ID rejected, unclaimed claim works, already-claimed hijack blocked (ALREADY_EXISTS), 5 consecutive wrong guesses -> RESOURCE_EXHAUSTED
     const linkTargetEmail = 'newfamily.athlete@test.com';
+    const linkParentEmail = 'newfamily.parent@test.com';
     await setFirestoreDoc('players', 'player-link-target', {
       name: 'Morgan Linkable',
       primaryPos: 'WR',
       gradYear: 2028,
       accessCode: 'LINK99',
       athleteEmail: linkTargetEmail,
-      guardianEmail: CREDENTIALS.parent.email,
+      guardianEmail: linkParentEmail,
       isHidden: false,
     });
 
-    // 3a. Unverified email matching athleteEmail -> rejected (FAILED_PRECONDITION)
-    const unverifiedLinkCreds = {
-      email: 'unverified.link@test.com',
-      password: 'LinkPass123!',
-      name: 'Unverified Linker',
-      emailVerified: false,
-    };
-    await createAuthUser(unverifiedLinkCreds);
-    const unverifiedLinkSignIn = await signInWithPasswordEmulator(unverifiedLinkCreds);
-    expect(unverifiedLinkSignIn.ok).toBe(true);
-
-    const unverifiedLinkRes = await invokeCallable(
+    // 3a. Invalid role ('admin') and path-traversal athleteId ('a/b') -> INVALID_ARGUMENT
+    const invalidRoleRes = await invokeCallable(
       'linkFamilyAccount',
       {
         appId: APP_ID,
         athleteId: 'player-link-target',
         accessCode: 'LINK99',
-        role: 'athlete',
-        fullName: 'Unverified Linker',
-        phone: '555-0000',
-      },
-      unverifiedLinkSignIn.idToken
-    );
-    expect(unverifiedLinkRes.ok).toBe(false);
-    expect(['FAILED_PRECONDITION', 'PERMISSION_DENIED']).toContain(unverifiedLinkRes.body?.error?.status);
-
-    // 3b. Verified attacker attempting to hijack already-linked athleteUid on player-athlete-1 -> PERMISSION_DENIED
-    await setFirestoreDoc('players', 'player-hijack-test', {
-      name: 'Already Linked',
-      primaryPos: 'QB',
-      gradYear: 2027,
-      accessCode: 'HIJK11',
-      athleteUid: seeded.athleteUser.uid,
-      athleteEmail: CREDENTIALS.athlete.email,
-      guardianUid: seeded.parentUser.uid,
-      guardianEmail: CREDENTIALS.parent.email,
-      isHidden: false,
-    });
-    const hijackAthleteRes = await invokeCallable(
-      'linkFamilyAccount',
-      {
-        appId: APP_ID,
-        athleteId: 'player-hijack-test',
-        accessCode: 'HIJK11',
-        role: 'athlete',
-        fullName: 'Hijacker',
-        phone: '555-9999',
+        role: 'admin',
       },
       outsiderSignIn.idToken
     );
-    expect(hijackAthleteRes.ok).toBe(false);
-    expect(['PERMISSION_DENIED', 'ALREADY_EXISTS']).toContain(hijackAthleteRes.body?.error?.status);
+    expect(invalidRoleRes.ok).toBe(false);
+    expect(invalidRoleRes.body?.error?.status).toBe('INVALID_ARGUMENT');
 
-    const hijackParentRes = await invokeCallable(
+    const traversalAthleteRes = await invokeCallable(
       'linkFamilyAccount',
       {
         appId: APP_ID,
-        athleteId: 'player-hijack-test',
-        accessCode: 'HIJK11',
-        role: 'parent',
-        fullName: 'Hijacker Parent',
-        phone: '555-9999',
+        athleteId: 'a/b',
+        accessCode: 'LINK99',
+        role: 'athlete',
       },
       outsiderSignIn.idToken
     );
-    expect(hijackParentRes.ok).toBe(false);
-    expect(['PERMISSION_DENIED', 'ALREADY_EXISTS']).toContain(hijackParentRes.body?.error?.status);
+    expect(traversalAthleteRes.ok).toBe(false);
+    expect(traversalAthleteRes.body?.error?.status).toBe('INVALID_ARGUMENT');
 
-    // 3c. Verified matching email links cleanly and ignores spoofed client uid/email/isAdmin
-    const verifiedLinkCreds = {
+    // 3b. Unclaimed athleteUid and guardianUid slots can be claimed with the valid accessCode (ignores spoofed client uid/email/isAdmin)
+    const linkAthleteCreds = {
       email: linkTargetEmail,
       password: 'LinkPass123!',
       name: 'Morgan Linkable',
-      emailVerified: true,
+      emailVerified: false, // Mirrors newly created user in src/App.jsx:174
     };
-    const verifiedLinkUser = await createAuthUser(verifiedLinkCreds);
-    const verifiedLinkSignIn = await signInWithPasswordEmulator(verifiedLinkCreds);
-    expect(verifiedLinkSignIn.ok).toBe(true);
+    const linkAthleteUser = await createAuthUser(linkAthleteCreds);
+    const linkAthleteSignIn = await signInWithPasswordEmulator(linkAthleteCreds);
+    expect(linkAthleteSignIn.ok).toBe(true);
 
-    const cleanLinkRes = await invokeCallable(
+    const cleanAthleteLinkRes = await invokeCallable(
       'linkFamilyAccount',
       {
         appId: APP_ID,
@@ -1145,36 +1125,126 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
         email: 'spoofed@evil.com',
         isAdmin: true,
       },
-      verifiedLinkSignIn.idToken
+      linkAthleteSignIn.idToken
     );
-    expect(cleanLinkRes.ok).toBe(true);
-    expect(cleanLinkRes.body?.result?.success).toBe(true);
+    expect(cleanAthleteLinkRes.ok).toBe(true);
+    expect(cleanAthleteLinkRes.body?.result?.success).toBe(true);
+
+    const linkParentCreds = {
+      email: linkParentEmail,
+      password: 'LinkPass123!',
+      name: 'Morgan Parent',
+      emailVerified: false,
+    };
+    const linkParentUser = await createAuthUser(linkParentCreds);
+    const linkParentSignIn = await signInWithPasswordEmulator(linkParentCreds);
+    expect(linkParentSignIn.ok).toBe(true);
+
+    const cleanParentLinkRes = await invokeCallable(
+      'linkFamilyAccount',
+      {
+        appId: APP_ID,
+        athleteId: 'player-link-target',
+        accessCode: 'LINK99',
+        role: 'parent',
+        fullName: 'Morgan Parent',
+        phone: '555-3434',
+      },
+      linkParentSignIn.idToken
+    );
+    expect(cleanParentLinkRes.ok).toBe(true);
 
     const linkedPlayerDoc = await getFirestoreDoc('players', 'player-link-target');
-    expect(linkedPlayerDoc.data.athleteUid).toBe(verifiedLinkUser.uid);
+    expect(linkedPlayerDoc.data.athleteUid).toBe(linkAthleteUser.uid);
     expect(linkedPlayerDoc.data.athleteEmail).toBe(linkTargetEmail);
+    expect(linkedPlayerDoc.data.guardianUid).toBe(linkParentUser.uid);
+    expect(linkedPlayerDoc.data.guardianEmail).toBe(linkParentEmail);
 
-    // 3d. Exceeding 10 attempts/hour on linkFamilyAccount -> RESOURCE_EXHAUSTED
-    const now = Date.now();
-    await setRootFirestoreDoc(`_rateLimits/linkFamilyAccount_${verifiedLinkUser.uid}`, {
-      uid: verifiedLinkUser.uid,
-      timestamps: Array.from({ length: 10 }, (_, idx) => now - idx * 1000),
-      updatedAt: now,
-    });
-    const linkRateLimitedRes = await invokeCallable(
+    // 3c. Second user attempting to hijack already-claimed athleteUid or guardianUid even with valid accessCode -> ALREADY_EXISTS
+    const hijackAthleteRes = await invokeCallable(
       'linkFamilyAccount',
       {
         appId: APP_ID,
         athleteId: 'player-link-target',
         accessCode: 'LINK99',
         role: 'athlete',
+        fullName: 'Hijacker',
+        phone: '555-9999',
       },
-      verifiedLinkSignIn.idToken
+      outsiderSignIn.idToken
     );
-    expect(linkRateLimitedRes.ok).toBe(false);
-    expect(linkRateLimitedRes.body?.error?.status).toBe('RESOURCE_EXHAUSTED');
+    expect(hijackAthleteRes.ok).toBe(false);
+    expect(hijackAthleteRes.body?.error?.status).toBe('ALREADY_EXISTS');
 
-    // 4. sendMessage: outsider blocked, content length enforced, moderation enforced server-side, rate limit enforced
+    const hijackParentRes = await invokeCallable(
+      'linkFamilyAccount',
+      {
+        appId: APP_ID,
+        athleteId: 'player-link-target',
+        accessCode: 'LINK99',
+        role: 'parent',
+        fullName: 'Hijacker Parent',
+        phone: '555-9999',
+      },
+      outsiderSignIn.idToken
+    );
+    expect(hijackParentRes.ok).toBe(false);
+    expect(hijackParentRes.body?.error?.status).toBe('ALREADY_EXISTS');
+
+    // Confirm hijacker did not overwrite existing UIDs
+    const afterHijackDoc = await getFirestoreDoc('players', 'player-link-target');
+    expect(afterHijackDoc.data.athleteUid).toBe(linkAthleteUser.uid);
+    expect(afterHijackDoc.data.guardianUid).toBe(linkParentUser.uid);
+
+    // 3d. 5 consecutive wrong accessCode guesses from the same UID -> 6th attempt returns RESOURCE_EXHAUSTED
+    await setFirestoreDoc('players', 'player-bruteforce-target', {
+      name: 'Bruteforce Target',
+      primaryPos: 'DB',
+      gradYear: 2029,
+      accessCode: 'SECRET77',
+      isHidden: false,
+    });
+    const bruteCreds = {
+      email: 'bruteforce.tester@test.com',
+      password: 'BrutePass123!',
+      name: 'Brute Tester',
+      emailVerified: true,
+    };
+    await createAuthUser(bruteCreds);
+    const bruteSignIn = await signInWithPasswordEmulator(bruteCreds);
+    expect(bruteSignIn.ok).toBe(true);
+
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      const wrongCodeRes = await invokeCallable(
+        'linkFamilyAccount',
+        {
+          appId: APP_ID,
+          athleteId: attempt === 1 ? 'non-existent-athlete-id' : 'player-bruteforce-target',
+          accessCode: `WRONG${attempt}`,
+          role: 'athlete',
+        },
+        bruteSignIn.idToken
+      );
+      expect(wrongCodeRes.ok, `Expected wrong attempt ${attempt} to fail`).toBe(false);
+      expect(wrongCodeRes.body?.error?.status).toBe('PERMISSION_DENIED');
+      expect(wrongCodeRes.body?.error?.message).toBe('Invalid Access Code');
+    }
+
+    const lockedOutRes = await invokeCallable(
+      'linkFamilyAccount',
+      {
+        appId: APP_ID,
+        athleteId: 'player-bruteforce-target',
+        accessCode: 'SECRET77',
+        role: 'athlete',
+      },
+      bruteSignIn.idToken
+    );
+    expect(lockedOutRes.ok).toBe(false);
+    expect(lockedOutRes.body?.error?.status).toBe('RESOURCE_EXHAUSTED');
+
+    // 4. sendMessage: outsider & unverified athleteEmail blocked, content/role validation enforced, HTML escaped in mail doc, rate limit enforced
+    const now = Date.now();
     // 4a. Unrelated authenticated user cannot inject into another family/scout thread -> PERMISSION_DENIED
     const outsiderSendRes = await invokeCallable(
       'sendMessage',
@@ -1190,7 +1260,55 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
     expect(outsiderSendRes.ok).toBe(false);
     expect(outsiderSendRes.body?.error?.status).toBe('PERMISSION_DENIED');
 
-    // 4b. Empty or oversized (>2,000 chars) message -> INVALID_ARGUMENT
+    // 4a-ii. Unverified user matching athleteEmail (with unset athleteUid) -> PERMISSION_DENIED
+    const unverifiedAthEmail = 'unverified.sender@test.com';
+    await setFirestoreDoc('players', 'player-unverified-sender', {
+      name: 'Unverified Sender Athlete',
+      primaryPos: 'WR',
+      gradYear: 2028,
+      athleteEmail: unverifiedAthEmail,
+      guardianEmail: CREDENTIALS.parent.email,
+      isHidden: false,
+    });
+    const unverifiedAthCreds = {
+      email: unverifiedAthEmail,
+      password: 'UnverifiedPass123!',
+      name: 'Spoof Athlete',
+      emailVerified: false,
+    };
+    await createAuthUser(unverifiedAthCreds);
+    const unverifiedAthSignIn = await signInWithPasswordEmulator(unverifiedAthCreds);
+    expect(unverifiedAthSignIn.ok).toBe(true);
+
+    const unverifiedSendRes = await invokeCallable(
+      'sendMessage',
+      {
+        appId: APP_ID,
+        athleteId: 'player-unverified-sender',
+        scoutId: seeded.scoutUser.uid,
+        content: 'Impersonated athlete reply',
+        senderRole: 'athlete',
+      },
+      unverifiedAthSignIn.idToken
+    );
+    expect(unverifiedSendRes.ok).toBe(false);
+    expect(unverifiedSendRes.body?.error?.status).toBe('PERMISSION_DENIED');
+
+    // 4b. Invalid senderRole, empty content, or oversized (>2,000 chars) message -> INVALID_ARGUMENT
+    const invalidSenderRoleRes = await invokeCallable(
+      'sendMessage',
+      {
+        appId: APP_ID,
+        athleteId: 'player-athlete-1',
+        scoutId: seeded.scoutUser.uid,
+        content: 'Valid text',
+        senderRole: 'admin',
+      },
+      scoutSignIn.idToken
+    );
+    expect(invalidSenderRoleRes.ok).toBe(false);
+    expect(invalidSenderRoleRes.body?.error?.status).toBe('INVALID_ARGUMENT');
+
     const emptyMsgRes = await invokeCallable(
       'sendMessage',
       {
@@ -1198,6 +1316,7 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
         athleteId: 'player-athlete-1',
         scoutId: seeded.scoutUser.uid,
         content: '   ',
+        senderRole: 'scout',
       },
       scoutSignIn.idToken
     );
@@ -1211,20 +1330,22 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
         athleteId: 'player-athlete-1',
         scoutId: seeded.scoutUser.uid,
         content: 'A'.repeat(2001),
+        senderRole: 'scout',
       },
       scoutSignIn.idToken
     );
     expect(oversizedMsgRes.ok).toBe(false);
     expect(oversizedMsgRes.body?.error?.status).toBe('INVALID_ARGUMENT');
 
-    // 4c. Scout sending message with spoofed status/approved/senderRole -> server forces scout + pending
+    // 4c. Scout sending message with XSS payload + spoofed status/approved/senderRole -> forced scout + pending & escaped in mail doc
+    const xssScoutContent = 'We loved your tape! <script>alert(1)</script>';
     const scoutSendRes = await invokeCallable(
       'sendMessage',
       {
         appId: APP_ID,
         athleteId: 'player-athlete-1',
         scoutId: seeded.scoutUser.uid,
-        content: 'We loved your combine tape!',
+        content: `  ${xssScoutContent}  `,
         senderRole: 'parent',
         status: 'approved',
         approved: true,
@@ -1241,16 +1362,29 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
     expect(scoutMsgDoc.data.senderRole).toBe('scout');
     expect(scoutMsgDoc.data.senderId).toBe(seeded.scoutUser.uid);
     expect(scoutMsgDoc.data.status).toBe('pending');
+    expect(scoutMsgDoc.data.content).toBe(xssScoutContent);
+    expect(scoutMsgDoc.data.guardianUid).toBe(seeded.parentUser.uid);
+    expect(scoutMsgDoc.data.athleteUid).toBe(seeded.athleteUser.uid);
     expect(scoutMsgDoc.data.maliciousField).toBeUndefined();
 
-    // Athlete reply also forced to draft
+    const mailAfterScoutSend = await listRootFirestoreDocs('mail');
+    const scoutMailDoc = mailAfterScoutSend.find(
+      (docObj) =>
+        docObj.data?.to === CREDENTIALS.parent.email &&
+        String(docObj.data?.message?.html || '').includes('&lt;script&gt;alert(1)&lt;/script&gt;')
+    );
+    expect(scoutMailDoc, 'Expected sendMessage mail doc to escape <script> payload').toBeTruthy();
+    expect(scoutMailDoc.data.message.html).not.toContain('<script>');
+
+    // Athlete reply forced to draft
     const athleteReplyRes = await invokeCallable(
       'sendMessage',
       {
         appId: APP_ID,
         athleteId: 'player-athlete-1',
         scoutId: seeded.scoutUser.uid,
-        content: 'Thank you Coach!',
+        content: 'Thank you Coach! <img src=x onerror=alert(1)>',
+        senderRole: 'athlete',
         status: 'approved',
       },
       athleteSignIn.idToken
@@ -1274,17 +1408,17 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
         athleteId: 'player-athlete-1',
         scoutId: seeded.scoutUser.uid,
         content: 'Message 31 should be rate-limited',
+        senderRole: 'scout',
       },
       scoutSignIn.idToken
     );
     expect(sendRateLimitedRes.ok).toBe(false);
     expect(sendRateLimitedRes.body?.error?.status).toBe('RESOURCE_EXHAUSTED');
 
-    // 5. moderateMessage: Athlete, Scout, unrelated Parent, and unverified guardianEmail rejected; Parent & Admin succeed; invalid action fails
-    // Seed an unverified user whose email matches a second player's guardianEmail
+    // 5. moderateMessage: Athlete, Scout, unrelated outsider, and unverified guardianEmail rejected; Parent & verified guardianEmail succeed; HTML escaped in scout mail doc
     const unverifiedGuardianEmail = 'unverified.guardian@test.com';
     await setFirestoreDoc('players', 'player-unverified-guard', {
-      name: 'Unverified Guard Athlete',
+      name: '<b>XSS Athlete</b>\r\nBcc: evil@attacker.com',
       primaryPos: 'DB',
       gradYear: 2029,
       guardianUid: 'uid-real-guardian',
@@ -1294,13 +1428,14 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
     await setFirestoreDoc('messages', 'msg-unverified-guard', {
       threadId: `${seeded.scoutUser.uid}_player-unverified-guard`,
       athleteId: 'player-unverified-guard',
+      athleteName: '<b>XSS Athlete</b>\r\nBcc: evil@attacker.com',
       scoutId: seeded.scoutUser.uid,
       guardianUid: 'uid-real-guardian',
       guardianEmail: unverifiedGuardianEmail,
-      senderRole: 'scout',
-      senderId: seeded.scoutUser.uid,
-      content: 'Pending guardian check',
-      status: 'pending',
+      senderRole: 'athlete',
+      senderId: 'uid-some-athlete',
+      content: 'Approve me <script>alert(2)</script>',
+      status: 'draft',
       timestamp: now,
       readAt: null,
     });
@@ -1318,7 +1453,7 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
     for (const token of [athleteSignIn.idToken, scoutSignIn.idToken, outsiderSignIn.idToken]) {
       const modDeniedRes = await invokeCallable(
         'moderateMessage',
-        { appId: APP_ID, messageId: scoutMsgId, action: 'approved' },
+        { appId: APP_ID, messageId: scoutMsgId, action: 'approve' },
         token
       );
       expect(modDeniedRes.ok).toBe(false);
@@ -1328,7 +1463,7 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
     // Unverified email matching guardianEmail -> PERMISSION_DENIED
     const unverifiedModRes = await invokeCallable(
       'moderateMessage',
-      { appId: APP_ID, messageId: 'msg-unverified-guard', action: 'approved' },
+      { appId: APP_ID, messageId: 'msg-unverified-guard', action: 'approve' },
       unverifiedGuardSignIn.idToken
     );
     expect(unverifiedModRes.ok).toBe(false);
@@ -1343,10 +1478,10 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
     expect(invalidActionRes.ok).toBe(false);
     expect(invalidActionRes.body?.error?.status).toBe('INVALID_ARGUMENT');
 
-    // 5c. Owning Parent approves scoutMsgId -> succeeds and writes moderatedBy = parentUid
+    // 5c. Owning Parent approves scoutMsgId & athleteMsgId -> succeeds and escapes HTML in outbound scout mail doc
     const parentApproveRes = await invokeCallable(
       'moderateMessage',
-      { appId: APP_ID, messageId: scoutMsgId, action: 'approved' },
+      { appId: APP_ID, messageId: scoutMsgId, action: 'approve' },
       parentSignIn.idToken
     );
     expect(parentApproveRes.ok).toBe(true);
@@ -1355,18 +1490,95 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
     expect(approvedDoc.data.moderatedBy).toBe(seeded.parentUser.uid);
     expect(typeof approvedDoc.data.moderatedAt).toBe('number');
 
-    // 5d. Allowlisted Admin rejects athleteMsgId -> succeeds and writes status='rejected' + moderatedBy = adminUid
+    const parentApproveAthleteMsgRes = await invokeCallable(
+      'moderateMessage',
+      { appId: APP_ID, messageId: athleteMsgId, action: 'approve' },
+      parentSignIn.idToken
+    );
+    expect(parentApproveAthleteMsgRes.ok).toBe(true);
+
+    // Verified guardianEmail (legacy parent without matching guardianUid) can also approve + verify XSS escaping in scout mail
+    const verifiedLegacyGuardEmail = 'verified.legacy.guardian@test.com';
+    const verifiedLegacyGuardCreds = {
+      email: verifiedLegacyGuardEmail,
+      password: 'LegacyGuard123!',
+      name: 'Legacy Verified Guardian',
+      emailVerified: true,
+    };
+    await createAuthUser(verifiedLegacyGuardCreds);
+    const verifiedLegacyGuardSignIn = await signInWithPasswordEmulator(verifiedLegacyGuardCreds);
+    expect(verifiedLegacyGuardSignIn.ok).toBe(true);
+
+    await setFirestoreDoc('messages', 'msg-xss-athlete-reply', {
+      threadId: `${seeded.scoutUser.uid}_player-xss-test`,
+      athleteId: 'player-unverified-guard',
+      athleteName: '<script>evilName()</script>\r\nBcc: evil@attacker.com',
+      scoutId: seeded.scoutUser.uid,
+      guardianEmail: verifiedLegacyGuardEmail,
+      senderRole: 'athlete',
+      senderId: 'uid-xss-athlete',
+      content: 'Hello <script>alert(99)</script>',
+      status: 'draft',
+      timestamp: now,
+      readAt: null,
+    });
+
+    const verifiedGuardApproveRes = await invokeCallable(
+      'moderateMessage',
+      { appId: APP_ID, messageId: 'msg-xss-athlete-reply', action: 'approve' },
+      verifiedLegacyGuardSignIn.idToken
+    );
+    expect(verifiedGuardApproveRes.ok).toBe(true);
+
+    const mailAfterModerate = await listRootFirestoreDocs('mail');
+    const scoutNotificationDoc = mailAfterModerate.find(
+      (docObj) =>
+        docObj.data?.to === CREDENTIALS.scout.email &&
+        String(docObj.data?.message?.html || '').includes('&lt;script&gt;evilName()&lt;/script&gt;')
+    );
+    expect(scoutNotificationDoc, 'Expected moderateMessage scout mail to escape HTML').toBeTruthy();
+    expect(scoutNotificationDoc.data.message.html).toContain('&lt;script&gt;alert(99)&lt;/script&gt;');
+    expect(scoutNotificationDoc.data.message.html).not.toContain('<script>');
+    expect(scoutNotificationDoc.data.message.subject).not.toMatch(/[\r\n]/);
+
+    // 5d. Owning Parent rejects a pending message -> status='rejected'
+    const parentRejectRes = await invokeCallable(
+      'moderateMessage',
+      { appId: APP_ID, messageId: 'msg-pending-1', action: 'reject' },
+      parentSignIn.idToken
+    );
+    expect(parentRejectRes.ok).toBe(true);
+    const rejectedDoc = await getFirestoreDoc('messages', 'msg-pending-1');
+    expect(rejectedDoc.data.status).toBe('rejected');
+    expect(rejectedDoc.data.moderatedBy).toBe(seeded.parentUser.uid);
+
+    // 5e. Allowlisted Admin rejects a pending message -> status='rejected' + moderatedBy = adminUid
+    await setFirestoreDoc('messages', 'msg-admin-mod-test', {
+      threadId: `${seeded.scoutUser.uid}_player-athlete-1`,
+      athleteId: 'player-athlete-1',
+      scoutId: seeded.scoutUser.uid,
+      guardianUid: seeded.parentUser.uid,
+      guardianEmail: CREDENTIALS.parent.email,
+      senderRole: 'scout',
+      senderId: seeded.scoutUser.uid,
+      content: 'Pending message for admin moderation test',
+      status: 'pending',
+      timestamp: now,
+      readAt: null,
+    });
+
     const adminRejectRes = await invokeCallable(
       'moderateMessage',
-      { appId: APP_ID, messageId: athleteMsgId, action: 'rejected' },
+      { appId: APP_ID, messageId: 'msg-admin-mod-test', action: 'reject' },
       adminSignIn.idToken
     );
     expect(adminRejectRes.ok).toBe(true);
-    const rejectedDoc = await getFirestoreDoc('messages', athleteMsgId);
-    expect(rejectedDoc.data.status).toBe('rejected');
-    expect(rejectedDoc.data.moderatedBy).toBe(seeded.adminUser.uid);
-
-    // 6. markMessageRead: unrelated authenticated user fails with PERMISSION_DENIED; participant succeeds with read-only field update
+    const adminRejectedDoc = await getFirestoreDoc('messages', 'msg-admin-mod-test');
+    expect(adminRejectedDoc.data.status).toBe('rejected');
+    expect(adminRejectedDoc.data.moderatedBy).toBe(seeded.adminUser.uid);
+    
+    // 6. markMessageRead: strict recipient-only auth (blocks outsider, sender spoofing read receipt, and unverified email impersonator; allows intended recipient only)
+    // 6a. Unrelated outsider -> PERMISSION_DENIED, readAt remains null
     const outsiderReadRes = await invokeCallable(
       'markMessageRead',
       { appId: APP_ID, messageId: scoutMsgId },
@@ -1375,6 +1587,51 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
     expect(outsiderReadRes.ok).toBe(false);
     expect(outsiderReadRes.body?.error?.status).toBe('PERMISSION_DENIED');
 
+    // 6b. Scout cannot spoof read receipt on their OWN scout-sent message -> PERMISSION_DENIED
+    const scoutSelfReadRes = await invokeCallable(
+      'markMessageRead',
+      { appId: APP_ID, messageId: scoutMsgId },
+      scoutSignIn.idToken
+    );
+    expect(scoutSelfReadRes.ok).toBe(false);
+    expect(scoutSelfReadRes.body?.error?.status).toBe('PERMISSION_DENIED');
+
+    const unreadCheckDoc = await getFirestoreDoc('messages', scoutMsgId);
+    expect(unreadCheckDoc.data.readAt).toBeNull();
+
+    // 6c. Unverified email impersonator matching athleteEmail -> PERMISSION_DENIED, readAt stays null
+    await setFirestoreDoc('messages', 'msg-scout-to-unverified', {
+      threadId: `${seeded.scoutUser.uid}_player-unverified-sender`,
+      athleteId: 'player-unverified-sender',
+      athleteEmail: unverifiedAthEmail,
+      scoutId: seeded.scoutUser.uid,
+      senderRole: 'scout',
+      senderId: seeded.scoutUser.uid,
+      content: 'Scout invite for unverified test',
+      status: 'approved',
+      timestamp: now,
+      readAt: null,
+    });
+    const unverifiedReadRes = await invokeCallable(
+      'markMessageRead',
+      { appId: APP_ID, messageId: 'msg-scout-to-unverified' },
+      unverifiedAthSignIn.idToken
+    );
+    expect(unverifiedReadRes.ok).toBe(false);
+    expect(unverifiedReadRes.body?.error?.status).toBe('PERMISSION_DENIED');
+    const stillUnreadDoc = await getFirestoreDoc('messages', 'msg-scout-to-unverified');
+    expect(stillUnreadDoc.data.readAt).toBeNull();
+
+    // 6d. Athlete cannot mark their OWN athlete-sent message as read -> PERMISSION_DENIED
+    const athleteSelfReadRes = await invokeCallable(
+      'markMessageRead',
+      { appId: APP_ID, messageId: athleteMsgId },
+      athleteSignIn.idToken
+    );
+    expect(athleteSelfReadRes.ok).toBe(false);
+    expect(athleteSelfReadRes.body?.error?.status).toBe('PERMISSION_DENIED');
+
+    // 6e. Intended recipient (linked athlete) marks scout-sent message read (read-only fields only)
     const athleteReadRes = await invokeCallable(
       'markMessageRead',
       {
@@ -1389,8 +1646,19 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
     const readMsgDoc = await getFirestoreDoc('messages', scoutMsgId);
     expect(typeof readMsgDoc.data.readAt).toBe('number');
     expect(readMsgDoc.data.readBy).toBe(seeded.athleteUser.uid);
-    expect(readMsgDoc.data.content).toBe('We loved your combine tape!');
+    expect(readMsgDoc.data.content).toBe(xssScoutContent);
     expect(readMsgDoc.data.status).toBe('approved');
+
+    // 6f. Intended recipient (scoutId) marks athlete-sent message read -> succeeds
+    const scoutReadAthleteMsgRes = await invokeCallable(
+      'markMessageRead',
+      { appId: APP_ID, messageId: athleteMsgId },
+      scoutSignIn.idToken
+    );
+    expect(scoutReadAthleteMsgRes.ok).toBe(true);
+    const readAthleteMsgDoc = await getFirestoreDoc('messages', athleteMsgId);
+    expect(typeof readAthleteMsgDoc.data.readAt).toBe('number');
+    expect(readAthleteMsgDoc.data.readBy).toBe(seeded.scoutUser.uid);
   });
 
   test('Forgot Password & Password Reset: generates PASSWORD_RESET oobCode, invalidates old password, accepts new password', async ({ page }) => {
