@@ -829,7 +829,7 @@ export const FamilyDashboard = ({ viewMode }) => {
                          </div>
                          
                          <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-50/50 flex flex-col gap-4">
-                           {threadMessages.filter(m => m.senderRole === 'athlete' || m.status === 'approved').map(msg => {
+                           {threadMessages.filter(m => m.status !== 'rejected' && (m.senderRole === 'athlete' || m.status === 'approved')).map(msg => {
                               const isAthlete = msg.senderRole === 'athlete';
                               return (
                                 <div key={msg.id} className={`flex flex-col max-w-[85%] md:max-w-[75%] ${isAthlete ? 'self-end items-end' : 'self-start items-start'}`}>

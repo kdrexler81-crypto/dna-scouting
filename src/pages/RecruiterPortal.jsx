@@ -1251,14 +1251,14 @@ export const RecruiterPortal = ({ onSelect }) => {
                    </div>
                    
                    <div className="flex-1 overflow-y-auto p-6 bg-slate-50/50 flex flex-col gap-4">
-                     {threadMessages.filter(m => m.senderRole === 'scout' || m.status === 'approved').length === 0 ? (
+                     {threadMessages.filter(m => m.status !== 'rejected' && (m.senderRole === 'scout' || m.status === 'approved')).length === 0 ? (
                        <div className="m-auto text-center">
                          <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm border border-slate-100"><Shield className="text-emerald-500" size={20} /></div>
                          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">NCAA Compliance Engine Active</p>
                          <p className="text-[11px] text-slate-500 mt-2 max-w-[250px] mx-auto">Messages sent will be routed to the athlete's Parent/Guardian Dashboard for approval before delivery.</p>
                        </div>
                      ) : (
-                       threadMessages.filter(m => m.senderRole === 'scout' || m.status === 'approved').map(msg => {
+                       threadMessages.filter(m => m.status !== 'rejected' && (m.senderRole === 'scout' || m.status === 'approved')).map(msg => {
                           const isScout = msg.senderRole === 'scout';
                           return (
                             <div key={msg.id} className={`flex flex-col max-w-[80%] md:max-w-[70%] ${isScout ? 'self-end items-end' : 'self-start items-start'}`}>

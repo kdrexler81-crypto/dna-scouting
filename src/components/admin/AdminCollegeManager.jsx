@@ -113,7 +113,7 @@ const handleBatchFindLogos = async () => {
   let updatedCount = 0;
 
   try {
-    const batchFn = httpsCallable(getFunctions(), 'batchFindCollegeDomains');
+    const batchFn = httpsCallable(getFunctions(app), 'batchFindCollegeDomains');
     const CHUNK_SIZE = 25;
 
     for (let i = 0; i < missing.length; i += CHUNK_SIZE) {
@@ -121,6 +121,7 @@ const handleBatchFindLogos = async () => {
       setLogoProgress(`Scanning ${Math.min(i + CHUNK_SIZE, missing.length)} / ${missing.length}...`);
 
       const { data } = await batchFn({
+        appId,
         schools: chunk.map((s) => ({ id: s.id, name: s.name, state: s.state || '' })),
       });
 
@@ -196,7 +197,7 @@ const handleRunRadarNow = async () => {
     setStatusMsg(null);
     try {
       const scanFn = httpsCallable(getFunctions(app), 'triggerCollegeScan');
-      const { data } = await scanFn();
+      const { data } = await scanFn({ appId });
       setStatusMsg({
         type: 'success',
         text: data.added > 0

@@ -1,0 +1,619 @@
+// functions/securityHelpers.js
+const crypto = require("node:crypto");
+const dns = require("node:dns");
+const net = require("node:net");
+const { HttpsError } = require("firebase-functions/v2/https");
+
+const MAX_ID_LENGTH = 128;
+const MAX_URL_LENGTH = 2048;
+
+/**
+ * Validate a Firestore document ID or appId to prevent path traversal.
+ */
+function assertSafeId(value, fieldName = "id") {
+  if (typeof value !== "string") {
+    throw new HttpsError("invalid-argument", `Invalid ${fieldName}: must be a string.`);
+  }
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > MAX_ID_LENGTH) {
+    throw new HttpsError(
+      "invalid-argument",
+      `Invalid ${fieldName}: must be 1-${MAX_ID_LENGTH} characters.`
+    );
+  }
+  if (trimmed.includes("/") || trimmed.includes("\\") || trimmed.includes("..")) {
+    throw new HttpsError(
+      "invalid-argument",
+      `Invalid ${fieldName}: contains disallowed path characters.`
+    );
+  }
+  return trimmed;
+}
+
+/**
+ * Return true iff the authenticated caller has admin custom claim (admin === true)
+ * OR exists in artifacts/${cleanAppId}/public/data/admins/${uid}.
+ * Never uses email-domain regex shortcuts.
+ */
+async function isCallerAdmin(request, db, cleanAppId) {
+  if (!request || !request.auth) return false;
+  if (request.auth.token?.admin === true) return true;
+  const adminSnap = await db
+    .doc(`artifacts/${cleanAppId}/public/data/admins/${request.auth.uid}`)
+    .get();
+  return adminSnap.exists;
+}
+
+/**
+ * Strictly authorize Admin callers via custom claim (admin === true)
+ * OR membership in artifacts/${appId}/public/data/admins/${uid}.
+ * Never uses email-domain regex shortcuts.
+ */
+async function assertAdmin(request, db, appId) {
+  if (!request || !request.auth) {
+    throw new HttpsError("unauthenticated", "Authentication required.");
+  }
+
+  const cleanAppId = assertSafeId(appId, "appId");
+  const callerUid = request.auth.uid;
+  const isAdmin = await isCallerAdmin(request, db, cleanAppId);
+
+  if (!isAdmin) {
+    throw new HttpsError("permission-denied", "Admin access required.");
+  }
+
+  return { uid: callerUid, appId: cleanAppId };
+}
+
+/**
+ * Return the caller's normalized lowercase email ONLY if email_verified === true.
+ */
+function getVerifiedAuthEmail(request) {
+  if (
+    !request ||
+    !request.auth ||
+    request.auth.token?.email_verified !== true ||
+    typeof request.auth.token?.email !== "string"
+  ) {
+    return null;
+  }
+  const normalized = request.auth.token.email.trim().toLowerCase();
+  return normalized || null;
+}
+
+/**
+ * Determine whether the caller owns the given player profile as Athlete or Parent/Guardian.
+ * Email fallback matching strictly requires email_verified === true.
+ */
+function isPlayerOwner(request, playerData) {
+  if (!request || !request.auth || !playerData || typeof playerData !== "object") {
+    return { isAthlete: false, isParent: false, isOwner: false };
+  }
+
+  const uid = request.auth.uid;
+  const verifiedEmail = getVerifiedAuthEmail(request);
+
+  const playerAthleteEmail =
+    typeof playerData.athleteEmail === "string"
+      ? playerData.athleteEmail.trim().toLowerCase()
+      : "";
+  const playerGuardianEmail =
+    typeof playerData.guardianEmail === "string"
+      ? playerData.guardianEmail.trim().toLowerCase()
+      : "";
+
+  const isAthlete =
+    (typeof playerData.athleteUid === "string" && playerData.athleteUid === uid) ||
+    (verifiedEmail !== null && playerAthleteEmail !== "" && playerAthleteEmail === verifiedEmail);
+
+  const isParent =
+    (typeof playerData.guardianUid === "string" && playerData.guardianUid === uid) ||
+    (verifiedEmail !== null && playerGuardianEmail !== "" && playerGuardianEmail === verifiedEmail);
+
+  return {
+    isAthlete,
+    isParent,
+    isOwner: isAthlete || isParent,
+  };
+}
+
+/**
+ * Timing-safe string comparison for secrets/access codes.
+ */
+function safeStringEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  const bufA = Buffer.from(a, "utf8");
+  const bufB = Buffer.from(b, "utf8");
+  if (bufA.length !== bufB.length) {
+    // Perform a dummy equal-length comparison to avoid short-circuit timing delta
+    crypto.timingSafeEqual(bufA, bufA);
+    return false;
+  }
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+/**
+ * Validate and trim an optional string field with a strict max length.
+ */
+function sanitizeOptionalString(value, fieldName, maxLen = 200) {
+  if (value === undefined || value === null || value === "") return "";
+  if (typeof value !== "string") {
+    throw new HttpsError("invalid-argument", `Invalid ${fieldName}: must be a string.`);
+  }
+  const trimmed = value.trim();
+  if (trimmed.length > maxLen) {
+    throw new HttpsError(
+      "invalid-argument",
+      `Invalid ${fieldName}: exceeds maximum length of ${maxLen} characters.`
+    );
+  }
+  return trimmed;
+}
+
+/**
+ * Escape HTML special characters before interpolating strings into compliance emails.
+ */
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/**
+ * Transactional per-UID sliding-window rate limiter stored in server-only _rateLimits/{docId}.
+ */
+async function enforceRateLimit(
+  db,
+  docId,
+  {
+    maxRequests,
+    windowMs = 60 * 60 * 1000,
+    now = Date.now(),
+    uid = null,
+    message = "Rate limit exceeded. Please try again later.",
+  } = {}
+) {
+  const safeDocId = assertSafeId(docId, "rateLimitId");
+  if (!Number.isInteger(maxRequests) || maxRequests < 1) {
+    throw new HttpsError("internal", "Invalid rate limit configuration.");
+  }
+
+  const rateLimitRef = db.doc(`_rateLimits/${safeDocId}`);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(rateLimitRef);
+    const data = snap.exists ? snap.data() || {} : {};
+    const recentTimestamps = Array.isArray(data.timestamps)
+      ? data.timestamps.filter((ts) => typeof ts === "number" && now - ts < windowMs)
+      : [];
+
+    if (recentTimestamps.length >= maxRequests) {
+      throw new HttpsError("resource-exhausted", message);
+    }
+
+    recentTimestamps.push(now);
+    tx.set(rateLimitRef, {
+      ...(uid ? { uid } : {}),
+      timestamps: recentTimestamps,
+      updatedAt: now,
+    });
+  });
+}
+
+function ipv4ToInt(ip) {
+  const parts = ip.split(".");
+  if (parts.length !== 4) return null;
+  let num = 0;
+  for (const part of parts) {
+    if (!/^\d{1,3}$/.test(part)) return null;
+    const octet = Number(part);
+    if (octet < 0 || octet > 255) return null;
+    num = ((num << 8) | octet) >>> 0;
+  }
+  return num;
+}
+
+function inIpv4Cidr(ipInt, baseStr, prefixLen) {
+  const baseInt = ipv4ToInt(baseStr);
+  if (baseInt === null) return false;
+  const mask = prefixLen === 0 ? 0 : (0xffffffff << (32 - prefixLen)) >>> 0;
+  return (ipInt & mask) === (baseInt & mask);
+}
+
+function isBlockedIpv4(ip) {
+  const ipInt = ipv4ToInt(ip);
+  if (ipInt === null) return true;
+  return (
+    inIpv4Cidr(ipInt, "0.0.0.0", 8) ||       // Unspecified
+    inIpv4Cidr(ipInt, "10.0.0.0", 8) ||      // RFC1918 private
+    inIpv4Cidr(ipInt, "100.64.0.0", 10) ||   // CGNAT
+    inIpv4Cidr(ipInt, "127.0.0.0", 8) ||     // Loopback
+    inIpv4Cidr(ipInt, "169.254.0.0", 16) ||  // Link-local / Cloud metadata
+    inIpv4Cidr(ipInt, "172.16.0.0", 12) ||   // RFC1918 private
+    inIpv4Cidr(ipInt, "192.0.0.0", 24) ||    // IETF protocol
+    inIpv4Cidr(ipInt, "192.0.2.0", 24) ||    // TEST-NET-1
+    inIpv4Cidr(ipInt, "192.168.0.0", 16) ||  // RFC1918 private
+    inIpv4Cidr(ipInt, "198.18.0.0", 15) ||   // Benchmarking
+    inIpv4Cidr(ipInt, "198.51.100.0", 24) || // TEST-NET-2
+    inIpv4Cidr(ipInt, "203.0.113.0", 24) ||  // TEST-NET-3
+    inIpv4Cidr(ipInt, "224.0.0.0", 4) ||     // Multicast
+    inIpv4Cidr(ipInt, "240.0.0.0", 4)        // Reserved / Broadcast
+  );
+}
+
+function parseIpv6ToGroups(rawIp) {
+  let ip = rawIp.toLowerCase();
+
+  // Convert trailing embedded IPv4 (e.g. ::ffff:169.254.169.254) into two hex groups
+  const lastColon = ip.lastIndexOf(":");
+  const maybeIpv4 = ip.slice(lastColon + 1);
+  if (maybeIpv4.includes(".")) {
+    const v4Int = ipv4ToInt(maybeIpv4);
+    if (v4Int === null) return null;
+    const hi = ((v4Int >>> 16) & 0xffff).toString(16);
+    const lo = (v4Int & 0xffff).toString(16);
+    ip = `${ip.slice(0, lastColon + 1)}${hi}:${lo}`;
+  }
+
+  const halves = ip.split("::");
+  if (halves.length > 2) return null;
+
+  const left = halves[0] ? halves[0].split(":").filter(Boolean) : [];
+  const right = halves.length === 2 && halves[1] ? halves[1].split(":").filter(Boolean) : [];
+
+  if (halves.length === 1 && left.length !== 8) return null;
+  if (halves.length === 2 && left.length + right.length >= 8) return null;
+
+  const missing = halves.length === 2 ? 8 - (left.length + right.length) : 0;
+  const full = [...left, ...Array(missing).fill("0"), ...right];
+  if (full.length !== 8) return null;
+
+  const groups = [];
+  for (const seg of full) {
+    if (!/^[0-9a-f]{1,4}$/.test(seg)) return null;
+    groups.push(parseInt(seg, 16));
+  }
+  return groups;
+}
+
+/**
+ * Return true if an IPv4 or IPv6 address belongs to a private, loopback,
+ * link-local/metadata, CGNAT, unique-local, multicast, or unspecified range.
+ */
+function isBlockedIp(rawIp) {
+  if (typeof rawIp !== "string" || !rawIp.trim()) return true;
+
+  // Strip surrounding brackets and IPv6 zone IDs (e.g. [fe80::1%eth0])
+  const cleaned = rawIp.trim().replace(/^\[|\]$/g, "").split("%")[0];
+  const version = net.isIP(cleaned);
+
+  if (version === 4) {
+    return isBlockedIpv4(cleaned);
+  }
+
+  if (version === 6) {
+    const groups = parseIpv6ToGroups(cleaned);
+    if (!groups) return true;
+
+    const allZero = groups.every((g) => g === 0);
+    if (allZero) return true; // :: unspecified
+
+    const isLoopback =
+      groups[0] === 0 &&
+      groups[1] === 0 &&
+      groups[2] === 0 &&
+      groups[3] === 0 &&
+      groups[4] === 0 &&
+      groups[5] === 0 &&
+      groups[6] === 0 &&
+      groups[7] === 1;
+    if (isLoopback) return true; // ::1
+
+    // IPv4-mapped IPv6 ::ffff:0:0/96
+    const isIpv4Mapped =
+      groups[0] === 0 &&
+      groups[1] === 0 &&
+      groups[2] === 0 &&
+      groups[3] === 0 &&
+      groups[4] === 0 &&
+      groups[5] === 0xffff;
+    if (isIpv4Mapped) {
+      const a = (groups[6] >>> 8) & 0xff;
+      const b = groups[6] & 0xff;
+      const c = (groups[7] >>> 8) & 0xff;
+      const d = groups[7] & 0xff;
+      return isBlockedIpv4(`${a}.${b}.${c}.${d}`);
+    }
+
+    // IPv4-compatible ::/96 or NAT64 64:ff9b::/96
+    const isIpv4Compat =
+      groups[0] === 0 &&
+      groups[1] === 0 &&
+      groups[2] === 0 &&
+      groups[3] === 0 &&
+      groups[4] === 0 &&
+      groups[5] === 0;
+    const isNat64 =
+      groups[0] === 0x0064 &&
+      groups[1] === 0xff9b &&
+      groups[2] === 0 &&
+      groups[3] === 0 &&
+      groups[4] === 0 &&
+      groups[5] === 0;
+    if (isIpv4Compat || isNat64) {
+      const a = (groups[6] >>> 8) & 0xff;
+      const b = groups[6] & 0xff;
+      const c = (groups[7] >>> 8) & 0xff;
+      const d = groups[7] & 0xff;
+      return isBlockedIpv4(`${a}.${b}.${c}.${d}`);
+    }
+
+    // Unique-local fc00::/7
+    if ((groups[0] & 0xfe00) === 0xfc00) return true;
+    // Link-local fe80::/10
+    if ((groups[0] & 0xffc0) === 0xfe80) return true;
+    // Deprecated site-local fec0::/10
+    if ((groups[0] & 0xffc0) === 0xfec0) return true;
+    // Multicast ff00::/8
+    if ((groups[0] & 0xff00) === 0xff00) return true;
+
+    return false;
+  }
+
+  // Fail closed on unrecognized addresses
+  return true;
+}
+
+/**
+ * Strictly match a parsed hostname against exact hostnames or ".domain.tld" suffixes.
+ */
+function isHostnameAllowed(hostname, allowedHosts = []) {
+  if (typeof hostname !== "string" || !hostname || !Array.isArray(allowedHosts)) return false;
+  const host = hostname.toLowerCase().replace(/\.$/, "");
+  if (!host) return false;
+
+  for (const entry of allowedHosts) {
+    if (typeof entry !== "string" || !entry) continue;
+    const rule = entry.toLowerCase().trim();
+    if (rule.startsWith(".")) {
+      const bareDomain = rule.slice(1);
+      if (host === bareDomain || host.endsWith(rule)) {
+        return true;
+      }
+    } else if (host === rule) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Validate an external URL against HTTPS-only, default port, no credentials,
+ * strict hostname allowlist, and resolved DNS IP restrictions.
+ */
+async function assertSafeExternalUrl(
+  rawUrl,
+  allowedHosts,
+  lookupFn = dns.promises.lookup
+) {
+  if (typeof rawUrl !== "string") {
+    throw new HttpsError("invalid-argument", "A valid HTTPS URL is required.");
+  }
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.length > MAX_URL_LENGTH) {
+    throw new HttpsError("invalid-argument", "A valid HTTPS URL is required.");
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new HttpsError("invalid-argument", "Malformed URL.");
+  }
+
+  if (parsed.protocol !== "https:") {
+    throw new HttpsError("invalid-argument", "Only HTTPS URLs are permitted.");
+  }
+
+  if (parsed.username || parsed.password) {
+    throw new HttpsError("invalid-argument", "URL credentials are not permitted.");
+  }
+
+  if (parsed.port && parsed.port !== "443") {
+    throw new HttpsError("invalid-argument", "Non-standard ports are not permitted.");
+  }
+
+  const host = parsed.hostname.toLowerCase().replace(/\.$/, "");
+  if (!isHostnameAllowed(host, allowedHosts)) {
+    throw new HttpsError("invalid-argument", "URL host is not on the allowlist.");
+  }
+
+  if (net.isIP(host.replace(/^\[|\]$/g, ""))) {
+    if (isBlockedIp(host)) {
+      throw new HttpsError("invalid-argument", "Restricted IP address.");
+    }
+    return parsed;
+  }
+
+  let records;
+  try {
+    records = await lookupFn(host, { all: true });
+  } catch {
+    throw new HttpsError("invalid-argument", "Unable to resolve target hostname.");
+  }
+
+  const normalizedRecords = Array.isArray(records)
+    ? records
+    : records && records.address
+    ? [records]
+    : [];
+
+  if (normalizedRecords.length === 0) {
+    throw new HttpsError("invalid-argument", "Target hostname returned no DNS records.");
+  }
+
+  for (const record of normalizedRecords) {
+    const address = typeof record === "string" ? record : record?.address;
+    if (isBlockedIp(address)) {
+      throw new HttpsError(
+        "invalid-argument",
+        "Target hostname resolves to a restricted network address."
+      );
+    }
+  }
+
+  return parsed;
+}
+
+async function readResponseWithLimit(res, maxBytes) {
+  const contentLengthHeader = res.headers?.get?.("content-length");
+  if (contentLengthHeader !== null && contentLengthHeader !== undefined) {
+    const declaredSize = Number(contentLengthHeader);
+    if (Number.isFinite(declaredSize) && declaredSize > maxBytes) {
+      await res.body?.cancel?.().catch(() => {});
+      throw new HttpsError(
+        "invalid-argument",
+        `Response exceeds maximum allowed size (${maxBytes} bytes).`
+      );
+    }
+  }
+
+  if (res.body && typeof res.body.getReader === "function") {
+    const reader = res.body.getReader();
+    const chunks = [];
+    let totalBytes = 0;
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const chunk = Buffer.from(value);
+        totalBytes += chunk.length;
+        if (totalBytes > maxBytes) {
+          await reader.cancel().catch(() => {});
+          throw new HttpsError(
+            "invalid-argument",
+            `Response exceeds maximum allowed size (${maxBytes} bytes).`
+          );
+        }
+        chunks.push(chunk);
+      }
+    } finally {
+      reader.releaseLock?.();
+    }
+
+    return Buffer.concat(chunks, totalBytes);
+  }
+
+  // Fallback for mocked responses without a ReadableStream body
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (buf.length > maxBytes) {
+    throw new HttpsError(
+      "invalid-argument",
+      `Response exceeds maximum allowed size (${maxBytes} bytes).`
+    );
+  }
+  return buf;
+}
+
+/**
+ * Perform an SSRF-safe HTTPS GET request with manual redirect validation,
+ * timeout enforcement, optional Content-Type allowlisting, and streaming byte cap.
+ */
+async function safeFetch(
+  rawUrl,
+  {
+    allowedHosts,
+    maxBytes,
+    timeoutMs = 10000,
+    maxRedirects = 3,
+    allowedContentTypes = null,
+    headers = {},
+    fetchFn = fetch,
+    lookupFn = dns.promises.lookup,
+  }
+) {
+  if (!Number.isFinite(maxBytes) || maxBytes <= 0) {
+    throw new HttpsError("invalid-argument", "maxBytes must be a positive number.");
+  }
+
+  let currentUrl = rawUrl;
+  const deadlineSignal = AbortSignal.timeout(timeoutMs);
+
+  for (let hop = 0; hop <= maxRedirects; hop++) {
+    const validatedUrl = await assertSafeExternalUrl(currentUrl, allowedHosts, lookupFn);
+
+    const res = await fetchFn(validatedUrl.toString(), {
+      method: "GET",
+      headers,
+      redirect: "manual",
+      signal: deadlineSignal,
+    });
+
+    if (res.status >= 300 && res.status < 400) {
+      await res.body?.cancel?.().catch(() => {});
+      const location = res.headers?.get?.("location");
+      if (!location || hop === maxRedirects) {
+        throw new HttpsError("invalid-argument", "Too many redirects or missing redirect target.");
+      }
+      try {
+        currentUrl = new URL(location, validatedUrl).toString();
+      } catch {
+        throw new HttpsError("invalid-argument", "Invalid redirect target.");
+      }
+      continue;
+    }
+
+    if (!res.ok) {
+      await res.body?.cancel?.().catch(() => {});
+      throw new HttpsError(
+        "failed-precondition",
+        `Upstream request failed with status ${res.status}.`
+      );
+    }
+
+    const rawContentType = (res.headers?.get?.("content-type") || "")
+      .split(";")[0]
+      .trim()
+      .toLowerCase();
+
+    if (Array.isArray(allowedContentTypes) && allowedContentTypes.length > 0) {
+      const normalizedAllowed = allowedContentTypes.map((t) => t.toLowerCase());
+      if (!rawContentType || !normalizedAllowed.includes(rawContentType)) {
+        await res.body?.cancel?.().catch(() => {});
+        throw new HttpsError(
+          "invalid-argument",
+          `Disallowed content type: ${rawContentType || "unknown"}.`
+        );
+      }
+    }
+
+    const buffer = await readResponseWithLimit(res, maxBytes);
+    return {
+      buffer,
+      contentType: rawContentType,
+      finalUrl: validatedUrl.toString(),
+      status: res.status,
+    };
+  }
+
+  throw new HttpsError("invalid-argument", "Redirect limit exceeded.");
+}
+
+module.exports = {
+  assertSafeId,
+  isCallerAdmin,
+  assertAdmin,
+  getVerifiedAuthEmail,
+  isPlayerOwner,
+  safeStringEqual,
+  sanitizeOptionalString,
+  escapeHtml,
+  enforceRateLimit,
+  isBlockedIp,
+  isHostnameAllowed,
+  assertSafeExternalUrl,
+  safeFetch,
+};

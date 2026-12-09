@@ -1,6 +1,6 @@
 // functions/index.js
+const { setGlobalOptions } = require("firebase-functions/v2");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
-const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { getFirestore } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
 const logger = require("firebase-functions/logger");
@@ -8,7 +8,53 @@ const admin = require("firebase-admin");
 const Parser = require("rss-parser");
 const { defineSecret } = require("firebase-functions/params");
 const { GoogleGenAI } = require("@google/genai");
+const {
+  assertSafeId,
+  isCallerAdmin,
+  assertAdmin,
+  getVerifiedAuthEmail,
+  isPlayerOwner,
+  safeStringEqual,
+  sanitizeOptionalString,
+  escapeHtml,
+  enforceRateLimit,
+  assertSafeExternalUrl,
+  safeFetch,
+} = require("./securityHelpers");
 const geminiApiKey = defineSecret("GEMINI_API_KEY");
+
+setGlobalOptions({ maxInstances: 10 });
+
+const IMAGE_PROXY_ALLOWED_HOSTS = [
+  "firebasestorage.googleapis.com",
+  "storage.googleapis.com",
+];
+const IMAGE_PROXY_ALLOWED_CONTENT_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+];
+const PROFILE_IMPORT_ALLOWED_HOSTS = [
+  ".hudl.com",
+  ".maxpreps.com",
+  ".ncsasports.org",
+  ".sportsrecruits.com",
+  ".youtube.com",
+  "youtu.be",
+  ".twitter.com",
+  ".x.com",
+  ".instagram.com",
+  ".tiktok.com",
+];
+const SEASON_STATS_ALLOWED_HOSTS = [
+  ".hudl.com",
+  ".maxpreps.com",
+  ".nj.com",
+];
+const SEASON_STATS_RATE_LIMIT_MAX = 10;
+const SEASON_STATS_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
+
 if (admin.apps.length === 0) {
   admin.initializeApp();
 }
@@ -20,108 +66,119 @@ const parser = new Parser({
 });
 
 
-exports.importExternalProfile = onCall({ cors: true }, async (request) => {
-  const rawUrl = (request.data?.url || "").trim();
-
-  if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
-    throw new HttpsError("invalid-argument", "Please paste a valid URL starting with https://");
+exports.importExternalProfile = onCall({ cors: true, maxInstances: 5 }, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Sign in required to import profile links.");
   }
+
+  const rawUrl = (request.data?.url || "").trim();
+  const validatedUrl = await assertSafeExternalUrl(rawUrl, PROFILE_IMPORT_ALLOWED_HOSTS);
+  const safeUrl = validatedUrl.toString();
+  const host = validatedUrl.hostname.toLowerCase();
+  const pathnameLower = validatedUrl.pathname.toLowerCase();
 
   const imported = {};
-  const lowerUrl = rawUrl.toLowerCase();
 
   // 1. Direct URL pattern matching (works even if a site blocks scraping)
-  if (lowerUrl.includes("hudl.com/video/") || lowerUrl.includes("youtube.com/watch") || lowerUrl.includes("youtu.be/")) {
-    imported.hudlLink = rawUrl;
-  } else if (lowerUrl.includes("twitter.com/") || lowerUrl.includes("x.com/")) {
-    imported.twitter = rawUrl;
-  } else if (/instagram\.com\/(reel|reels|p)\//i.test(lowerUrl)) {
-    imported.instagramReelsUrl = rawUrl;
-  } else if (lowerUrl.includes("instagram.com/")) {
-    imported.instagram = rawUrl;
-  } else if (lowerUrl.includes("tiktok.com/")) {
-    imported.tiktok = rawUrl;
-  } else if (lowerUrl.includes("youtube.com/@") || lowerUrl.includes("youtube.com/channel/")) {
-    imported.youtube = rawUrl;
+  if (
+    ((host === "hudl.com" || host.endsWith(".hudl.com")) && pathnameLower.includes("/video/")) ||
+    ((host === "youtube.com" || host.endsWith(".youtube.com")) && pathnameLower.includes("/watch")) ||
+    host === "youtu.be"
+  ) {
+    imported.hudlLink = safeUrl;
+  } else if (host === "twitter.com" || host.endsWith(".twitter.com") || host === "x.com" || host.endsWith(".x.com")) {
+    imported.twitter = safeUrl;
+  } else if ((host === "instagram.com" || host.endsWith(".instagram.com")) && /\/(reel|reels|p)\//i.test(validatedUrl.pathname)) {
+    imported.instagramReelsUrl = safeUrl;
+  } else if (host === "instagram.com" || host.endsWith(".instagram.com")) {
+    imported.instagram = safeUrl;
+  } else if (host === "tiktok.com" || host.endsWith(".tiktok.com")) {
+    imported.tiktok = safeUrl;
+  } else if ((host === "youtube.com" || host.endsWith(".youtube.com")) && (/^\/@|^\/channel\//i.test(validatedUrl.pathname))) {
+    imported.youtube = safeUrl;
   }
 
-  // 2. Fetch public HTML & OpenGraph metadata server-side
+  // 2. Fetch public HTML & OpenGraph metadata server-side with SSRF + byte cap protection
   try {
-    const response = await fetch(rawUrl, {
+    const { buffer } = await safeFetch(safeUrl, {
+      allowedHosts: PROFILE_IMPORT_ALLOWED_HOSTS,
+      maxBytes: 2 * 1024 * 1024,
+      timeoutMs: 8000,
+      maxRedirects: 3,
+      allowedContentTypes: ["text/html", "application/xhtml+xml"],
       headers: {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
         "Accept": "text/html,application/xhtml+xml"
       },
-      redirect: "follow",
-      signal: AbortSignal.timeout(8000)
     });
 
-    if (response.ok) {
-      const html = await response.text();
+    const html = buffer.toString("utf8");
 
-      const getMeta = (prop) => {
-        const match =
-          html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${prop}["'][^>]+content=["']([^"']+)["']`, "i")) ||
-          html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${prop}["']`, "i"));
-        return match ? match[1].replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"').trim() : "";
-      };
+    const getMeta = (prop) => {
+      const match =
+        html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${prop}["'][^>]+content=["']([^"']+)["']`, "i")) ||
+        html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${prop}["']`, "i"));
+      return match ? match[1].replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"').trim() : "";
+    };
 
-      const ogTitle = getMeta("og:title") || (html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1] || "").trim();
-      const ogImage = getMeta("og:image");
-      const ogDesc = getMeta("og:description") || getMeta("description");
+    const ogTitle = getMeta("og:title") || (html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1] || "").trim();
+    const ogImage = getMeta("og:image");
+    const ogDesc = getMeta("og:description") || getMeta("description");
 
-      // Extract Athlete Name from title (strips "- Hudl", "| MaxPreps", etc.)
-      if (ogTitle && !imported.hudlLink) {
-        const cleanName = ogTitle
-          .replace(/\s*[-|•]\s*(Hudl|MaxPreps|NCSA|SportsRecruits|YouTube|Instagram|X|Twitter).*$/i, "")
-          .replace(/'s\s+(Football|Flag Football|Profile|Highlights).*$/i, "")
-          .trim();
-        if (
-          cleanName &&
-          cleanName.length >= 3 &&
-          cleanName.length <= 50 &&
-          !/^(instagram|tiktok|youtube|twitter|x|maxpreps|ncsa|hudl|facebook)$/i.test(cleanName) &&
-          !/hudl|login|sign in|instagram|log in|page not found/i.test(cleanName)
-        ) {
-          imported.name = cleanName;
-        }
+    // Extract Athlete Name from title (strips "- Hudl", "| MaxPreps", etc.)
+    if (ogTitle && !imported.hudlLink) {
+      const cleanName = ogTitle
+        .replace(/\s*[-|•]\s*(Hudl|MaxPreps|NCSA|SportsRecruits|YouTube|Instagram|X|Twitter).*$/i, "")
+        .replace(/'s\s+(Football|Flag Football|Profile|Highlights).*$/i, "")
+        .trim();
+      if (
+        cleanName &&
+        cleanName.length >= 3 &&
+        cleanName.length <= 50 &&
+        !/^(instagram|tiktok|youtube|twitter|x|maxpreps|ncsa|hudl|facebook)$/i.test(cleanName) &&
+        !/hudl|login|sign in|instagram|log in|page not found/i.test(cleanName)
+      ) {
+        imported.name = cleanName;
       }
+    }
 
-      // Extract Profile Photo (skip generic site logos)
-      if (ogImage && /^https?:\/\//i.test(ogImage) && !/default-avatar|hudl-logo|maxpreps-logo/i.test(ogImage)) {
-        imported.avatar = ogImage;
-      }
+    // Extract Profile Photo (skip generic site logos)
+    if (ogImage && /^https:\/\//i.test(ogImage) && !/default-avatar|hudl-logo|maxpreps-logo/i.test(ogImage)) {
+      imported.avatar = ogImage;
+    }
 
-      // Extract Grad Year (e.g., "Class of 2027" or "2028")
-      const combinedText = `${ogTitle} ${ogDesc}`;
-      const gradMatch = combinedText.match(/\b(202[6-9]|203[0-5])\b/);
-      if (gradMatch) {
-        imported.gradYear = gradMatch[1];
-      }
+    // Extract Grad Year (e.g., "Class of 2027" or "2028")
+    const combinedText = `${ogTitle} ${ogDesc}`;
+    const gradMatch = combinedText.match(/\b(202[6-9]|203[0-5])\b/);
+    if (gradMatch) {
+      imported.gradYear = gradMatch[1];
+    }
 
-      // Extract 2-Letter State Code (e.g., ", NJ" or "(NJ)")
-      const stateMatch = combinedText.match(/(?:,\s*|\()([A-Z]{2})(?:\)|\s|\.|,|$)/);
-      if (stateMatch) {
-        imported.state = stateMatch[1];
-      }
+    // Extract 2-Letter State Code (e.g., ", NJ" or "(NJ)")
+    const stateMatch = combinedText.match(/(?:,\s*|\()([A-Z]{2})(?:\)|\s|\.|,|$)/);
+    if (stateMatch) {
+      imported.state = stateMatch[1];
+    }
 
-      // Extract Primary Position
-      const posMatch = combinedText.match(/\b(QB|WR|RB|DB|LB|RUSH|RUSHER|ATH)\b/);
-      if (posMatch) {
-        imported.primaryPos = posMatch[1];
-      }
+    // Extract Primary Position
+    const posMatch = combinedText.match(/\b(QB|WR|RB|DB|LB|RUSH|RUSHER|ATH)\b/);
+    if (posMatch) {
+      imported.primaryPos = posMatch[1];
+    }
 
-      // If it's a Hudl profile page, grab the first public highlight video URL if present
-      if (lowerUrl.includes("hudl.com/profile/") && !imported.hudlLink) {
-        const videoMatch = html.match(/https?:\/\/(?:www\.)?hudl\.com\/video\/[a-zA-Z0-9/_-]+/i);
-        if (videoMatch) {
-          imported.hudlLink = videoMatch[0];
-        }
+    // If it's a Hudl profile page, grab the first public highlight video URL if present
+    if ((host === "hudl.com" || host.endsWith(".hudl.com")) && pathnameLower.includes("/profile/") && !imported.hudlLink) {
+      const videoMatch = html.match(/https:\/\/(?:www\.)?hudl\.com\/video\/[a-zA-Z0-9/_-]+/i);
+      if (videoMatch) {
+        imported.hudlLink = videoMatch[0];
       }
     }
   } catch (err) {
+    if (err instanceof HttpsError && err.code === "invalid-argument") {
+      throw err;
+    }
     // If the external site blocks server fetches, still return any direct link fields we matched above
-    console.warn("External metadata fetch skipped/blocked:", err.message);
+    logger.warn("External metadata fetch skipped/blocked:", err.message);
   }
 
   return {
@@ -129,212 +186,258 @@ exports.importExternalProfile = onCall({ cors: true }, async (request) => {
     foundFields: Object.keys(imported)
   };
 });
-// --- 1. DNA SCORING ENGINE (AGE-SCALED: HIGH SCHOOL vs. MIDDLE SCHOOL/YOUTH) ---
-exports.calculateDNAScore = onCall((request) => {
-  if (!request.auth) throw new HttpsError('unauthenticated', 'Only authorized coaches can calculate scores.');
-
-  const data = request.data;
-  const sprint = Number(data.sprint) || 0;
-  const shuttle = Number(data.shuttle) || 0;
-  const lDrill = Number(data.lDrill) || 0;
-  const mph = Number(data.mph) || 0;
-  const broadInches = Number(data.broadInches) || 0;
-  const vertical = Number(data.vertical) || 0;
-  const catchingPct = Number(data.catchingPct) || 0;
-  const throwingPct = Number(data.throwingPct) || 0;
-  const flagPullingPct = Number(data.flagPullingPct) || 0;
-  const gradYear = Number(data.gradYear) || 0;
-
-  // Auto-detect High School (Grades 9–12) vs. Middle School/Youth (Grades 3–8)
-  // For the 2026-27 school year, freshmen are Class of 2030 (HS = 2027–2030, MS = 2031+)
-  const now = new Date();
-  const hsFreshmanGradYear = now.getMonth() >= 6 ? now.getFullYear() + 4 : now.getFullYear() + 3;
-  const isHighSchool = gradYear > 0 && gradYear <= hsFreshmanGradYear;
-
-  const SCALE = isHighSchool
-    ? {
-        // High School Girls (Grades 9–12)
-        sprint: { floor: 7.2, elite: 4.9 },
-        mph: { floor: 11.0, elite: 18.5 },
-        shuttle: { floor: 6.4, elite: 4.4 },
-        lDrill: { floor: 9.8, elite: 7.0 },
-        broadInches: { floor: 54, elite: 96 },
-        vertical: { floor: 13, elite: 28 },
-      }
-    : {
-        // Middle School / Youth (Locked Original Benchmarks)
-        sprint: { floor: 8.5, elite: 5.4 },
-        mph: { floor: 8.0, elite: 15.5 },
-        shuttle: { floor: 7.5, elite: 4.8 },
-        lDrill: { floor: 11.0, elite: 7.5 },
-        broadInches: { floor: 42, elite: 90 },
-        vertical: { floor: 10, elite: 26 },
-      };
-
-  let earnedPoints = 0;
-  let maxPossiblePoints = 0;
-
-  if (sprint > 0) {
-    maxPossiblePoints += 20;
-    earnedPoints += Math.max(0, Math.min(20, ((SCALE.sprint.floor - sprint) / (SCALE.sprint.floor - SCALE.sprint.elite)) * 20));
-  }
-  if (mph > 0) {
-    maxPossiblePoints += 10;
-    earnedPoints += Math.max(0, Math.min(10, ((mph - SCALE.mph.floor) / (SCALE.mph.elite - SCALE.mph.floor)) * 10));
-  }
-  if (shuttle > 0) {
-    maxPossiblePoints += 15;
-    earnedPoints += Math.max(0, Math.min(15, ((SCALE.shuttle.floor - shuttle) / (SCALE.shuttle.floor - SCALE.shuttle.elite)) * 15));
-  }
-  if (lDrill > 0) {
-    maxPossiblePoints += 15;
-    earnedPoints += Math.max(0, Math.min(15, ((SCALE.lDrill.floor - lDrill) / (SCALE.lDrill.floor - SCALE.lDrill.elite)) * 15));
-  }
-  if (broadInches > 0) {
-    maxPossiblePoints += 10;
-    earnedPoints += Math.max(0, Math.min(10, ((broadInches - SCALE.broadInches.floor) / (SCALE.broadInches.elite - SCALE.broadInches.floor)) * 10));
-  }
-  if (vertical > 0) {
-    maxPossiblePoints += 10;
-    earnedPoints += Math.max(0, Math.min(10, ((vertical - SCALE.vertical.floor) / (SCALE.vertical.elite - SCALE.vertical.floor)) * 10));
-  }
-
-  if (catchingPct > 0 || throwingPct > 0 || flagPullingPct > 0) {
-    maxPossiblePoints += 20;
-    let active = 0, total = 0;
-    if (catchingPct > 0) { total += catchingPct; active++; }
-    if (throwingPct > 0) { total += throwingPct; active++; }
-    if (flagPullingPct > 0) { total += flagPullingPct; active++; }
-    earnedPoints += Math.max(0, Math.min(20, ((total / active) / 100) * 20));
-  }
-
-  if (maxPossiblePoints === 0) return { dnaScore: "0.0", divisionScale: isHighSchool ? "HS" : "MS" };
-  let formattedScore = (Math.round((earnedPoints / maxPossiblePoints) * 100) / 10).toFixed(1);
-  return { dnaScore: formattedScore, divisionScale: isHighSchool ? "HS" : "MS" };
-});
 
 // --- 2. IDENTITY VERIFICATION: LINK ACCOUNTS ---
-exports.linkFamilyAccount = onCall(async (request) => {
+exports.linkFamilyAccount = onCall({ maxInstances: 10 }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Must be logged in to link account.");
-  
-  try {
-    const { athleteId, accessCode, role, phone, address, city, state, zip, fullName, appId } = request.data;
-    const uid = request.auth.uid;
-    const email = request.auth.token?.email || '';
 
-    const playerRef = db.doc(`artifacts/${appId}/public/data/players/${athleteId}`);
+  try {
+    const data = request.data || {};
+    const cleanAppId = assertSafeId(data.appId, "appId");
+    const rawAthleteId = data.athleteId !== undefined ? data.athleteId : data.playerId;
+    const cleanAthleteId = assertSafeId(rawAthleteId, "athleteId");
+
+    const role = data.role;
+    if (role !== "parent" && role !== "athlete") {
+      throw new HttpsError("invalid-argument", "Invalid role. Expected 'parent' or 'athlete'.");
+    }
+
+    if (typeof data.accessCode !== "string") {
+      throw new HttpsError("invalid-argument", "Access code must be a non-empty string.");
+    }
+    const trimmedCode = data.accessCode.trim();
+    if (!trimmedCode || trimmedCode.length > 32) {
+      throw new HttpsError("invalid-argument", "Access code must be 1-32 characters.");
+    }
+
+    const fullName = sanitizeOptionalString(data.fullName, "fullName", 120);
+    const phone = sanitizeOptionalString(data.phone, "phone", 40);
+    const address = sanitizeOptionalString(data.address, "address", 200);
+    const city = sanitizeOptionalString(data.city, "city", 100);
+    const state = sanitizeOptionalString(data.state, "state", 20);
+    const zip = sanitizeOptionalString(data.zip, "zip", 20);
+
+    // Derive caller identity strictly from verified Firebase Auth token
+    const uid = request.auth.uid;
+    const verifiedEmail = getVerifiedAuthEmail(request);
+    if (!verifiedEmail) {
+      throw new HttpsError(
+        "failed-precondition",
+        "Email address must be verified before linking a family account."
+      );
+    }
+
+    // Per-UID rate limit (max 10 attempts/hour) to block access-code brute forcing
+    await enforceRateLimit(db, `linkFamilyAccount_${uid}`, {
+      maxRequests: 10,
+      windowMs: 60 * 60 * 1000,
+      uid,
+      message: "Too many account link attempts (10/hour). Please try again later.",
+    });
+
+    const playerRef = db.doc(`artifacts/${cleanAppId}/public/data/players/${cleanAthleteId}`);
     const playerSnap = await playerRef.get();
-    
     if (!playerSnap.exists) throw new HttpsError("not-found", "Athlete profile not found.");
 
-    const player = playerSnap.data();
-    
-    // VERIFY THE SECURE ACCESS CODE
-    if (!player.accessCode || player.accessCode !== accessCode) {
+    const player = playerSnap.data() || {};
+
+    // VERIFY THE SECURE ACCESS CODE USING TIMING-SAFE COMPARISON
+    const storedCode = typeof player.accessCode === "string" ? player.accessCode.trim() : "";
+    if (!storedCode || !safeStringEqual(trimmedCode, storedCode)) {
       throw new HttpsError("permission-denied", "Invalid Access Code. Please contact your coach.");
     }
 
-    // Update the player document with the verified identities
+    // Prevent account-takeover overwrites of already-linked UIDs unless caller is an allowlisted Admin
+    const callerIsAdmin = await isCallerAdmin(request, db, cleanAppId);
+    if (role === "parent" && player.guardianUid && player.guardianUid !== uid && !callerIsAdmin) {
+      throw new HttpsError(
+        "permission-denied",
+        "This athlete profile is already linked to another parent/guardian account."
+      );
+    }
+    if (role === "athlete" && player.athleteUid && player.athleteUid !== uid && !callerIsAdmin) {
+      throw new HttpsError(
+        "permission-denied",
+        "This athlete profile is already linked to another athlete account."
+      );
+    }
+
+    // Update the player document with verified identities only
     const updates = {};
-    if (role === 'parent') {
-      updates.guardianEmail = email;
+    if (role === "parent") {
+      updates.guardianEmail = verifiedEmail;
       updates.guardianUid = uid;
       updates.guardianName = fullName;
       updates.guardianPhone = phone;
       updates.familyAddress = { address, city, state, zip };
-    } else if (role === 'athlete') {
-      updates.athleteEmail = email;
+    } else {
+      updates.athleteEmail = verifiedEmail;
       updates.athleteUid = uid;
       updates.athletePhone = phone;
     }
 
     await playerRef.update(updates);
 
-    // Save the structured user data to their dedicated collection
-    const collectionName = role === 'parent' ? 'parents' : 'athletes';
-    await db.doc(`artifacts/${appId}/public/data/${collectionName}/${uid}`).set({
-      email, uid, role, fullName, phone,
+    // Save the structured user data to their dedicated collection (allowlisted schema only)
+    const collectionName = role === "parent" ? "parents" : "athletes";
+    await db.doc(`artifacts/${cleanAppId}/public/data/${collectionName}/${uid}`).set({
+      email: verifiedEmail,
+      uid,
+      role,
+      fullName,
+      phone,
       address: { address, city, state, zip },
-      linkedAthleteId: athleteId,
-      linkedAt: Date.now()
+      linkedAthleteId: cleanAthleteId,
+      linkedAt: Date.now(),
     });
 
     return { success: true };
   } catch (err) {
     logger.error("Link Account Error:", err);
     if (err instanceof HttpsError) throw err;
-    throw new HttpsError("internal", `Server error: ${err.message}`);
+    throw new HttpsError("internal", "Unable to link family account.");
   }
 });
 
 // --- 3. SEND TWO-WAY MESSAGE ---
-exports.sendMessage = onCall(async (request) => {
+exports.sendMessage = onCall({ maxInstances: 10 }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "You must be logged in.");
 
   try {
-    const { athleteId, scoutId, content, senderRole, appId } = request.data;
-    const uid = request.auth.uid;
-    const email = request.auth.token?.email || '';
+    const data = request.data || {};
+    const cleanAppId = assertSafeId(data.appId, "appId");
+    const rawAthleteId = data.athleteId !== undefined ? data.athleteId : data.playerId;
+    const cleanAthleteId = assertSafeId(rawAthleteId, "athleteId");
+    const cleanScoutId = assertSafeId(data.scoutId, "scoutId");
 
-    const athleteRef = db.doc(`artifacts/${appId}/public/data/players/${athleteId}`);
+    const threadId = `${cleanScoutId}_${cleanAthleteId}`;
+    if (data.threadId !== undefined && data.threadId !== null && data.threadId !== "") {
+      const cleanThreadId = assertSafeId(data.threadId, "threadId");
+      if (cleanThreadId !== threadId) {
+        throw new HttpsError("invalid-argument", "threadId does not match scoutId and athleteId.");
+      }
+    }
+
+    if (typeof data.content !== "string") {
+      throw new HttpsError("invalid-argument", "Message content must be a string.");
+    }
+    const trimmedContent = data.content.trim();
+    if (!trimmedContent || trimmedContent.length > 2000) {
+      throw new HttpsError(
+        "invalid-argument",
+        "Message content must be a non-empty string of at most 2,000 characters."
+      );
+    }
+
+    const uid = request.auth.uid;
+
+    const athleteRef = db.doc(`artifacts/${cleanAppId}/public/data/players/${cleanAthleteId}`);
     const athleteSnap = await athleteRef.get();
     if (!athleteSnap.exists || !athleteSnap.data().guardianEmail) {
       throw new HttpsError("failed-precondition", "Athlete has no verified Parent/Guardian email to receive messages.");
     }
-    const athlete = athleteSnap.data();
+    const athlete = athleteSnap.data() || {};
 
-    const scoutRef = db.doc(`artifacts/${appId}/public/data/recruiters/${scoutId}`);
+    const scoutRef = db.doc(`artifacts/${cleanAppId}/public/data/recruiters/${cleanScoutId}`);
     const scoutSnap = await scoutRef.get();
     if (!scoutSnap.exists) {
       throw new HttpsError("failed-precondition", "Scout not found.");
     }
-    const scout = scoutSnap.data();
+    const scout = scoutSnap.data() || {};
 
-    const threadId = `${scoutId}_${athleteId}`;
-    const timestamp = Date.now();
-    let status = '';
-    let emailTarget = '';
-    let emailSubject = '';
-    let emailBody = '';
+    // Derive sender role & moderation status strictly server-side (never trust client senderRole/status/approved)
+    const callerIsAdmin = await isCallerAdmin(request, db, cleanAppId);
+    const isApprovedThreadScout =
+      uid === cleanScoutId && scout.role === "recruiter" && scout.approved === true;
+    const ownership = isPlayerOwner(request, athlete);
 
-    if (senderRole === 'scout') {
-      if (uid !== scoutId || scout.approved !== true) throw new HttpsError("permission-denied", "Unauthorized scout account.");
-      status = 'pending';
+    let derivedSenderRole = "";
+    let status = "";
+    let senderName = "";
+    let emailTarget = "";
+    let emailSubject = "";
+    let emailBody = "";
+
+    const safeScoutName = escapeHtml(scout.name || "College Coach");
+    const safeScoutSchool = escapeHtml(scout.school || "College Program");
+    const safeAthleteName = escapeHtml(athlete.name || "Athlete");
+
+    if (isApprovedThreadScout) {
+      derivedSenderRole = "scout";
+      status = "pending"; // Family moderation enforced server-side
+      senderName = scout.name || "College Coach";
       emailTarget = athlete.guardianEmail;
-      emailSubject = `New Recruiting Message for ${athlete.name}`;
-      emailBody = `<strong>Coach ${scout.name}</strong> from <strong style="color: #1c7ed6;">${scout.school}</strong> sent a new message to ${athlete.name}. Log in to the Family Dashboard to approve it.`;
-    } else if (senderRole === 'athlete') {
-      if (athlete.athleteEmail !== email) throw new HttpsError("permission-denied", "You are not authorized for this athlete profile.");
-      status = 'draft';
+      emailSubject = `New Recruiting Message for ${athlete.name || "your athlete"}`;
+      emailBody = `<strong>Coach ${safeScoutName}</strong> from <strong style="color: #1c7ed6;">${safeScoutSchool}</strong> sent a new message to ${safeAthleteName}. Log in to the Family Dashboard to approve it.`;
+    } else if (ownership.isAthlete) {
+      derivedSenderRole = "athlete";
+      status = "draft"; // Family moderation enforced server-side
+      senderName = athlete.name || "Athlete";
       emailTarget = athlete.guardianEmail;
-      emailSubject = `Action Required: ${athlete.name} drafted a reply to ${scout.school}`;
-      emailBody = `<strong>${athlete.name}</strong> drafted a reply to Coach ${scout.name}. Per NCAA compliance guidelines, log in to your Family Dashboard to approve this message before it is released to the college.`;
+      emailSubject = `Action Required: ${athlete.name || "Athlete"} drafted a reply to ${scout.school || "a college"}`;
+      emailBody = `<strong>${safeAthleteName}</strong> drafted a reply to Coach ${safeScoutName}. Per NCAA compliance guidelines, log in to your Family Dashboard to approve this message before it is released to the college.`;
+    } else if (ownership.isParent) {
+      derivedSenderRole = "parent";
+      status = "approved";
+      senderName = athlete.guardianName || "Parent/Guardian";
+    } else if (callerIsAdmin) {
+      derivedSenderRole = "admin";
+      status = "approved";
+      senderName = "DNA Athletics Admin";
     } else {
-      throw new HttpsError("invalid-argument", "Invalid sender role.");
+      throw new HttpsError("permission-denied", "You are not authorized to send messages in this thread.");
     }
 
+    // Per-UID rate limit (max 30 messages/hour) using a Firestore transaction
+    await enforceRateLimit(db, `sendMessage_${uid}`, {
+      maxRequests: 30,
+      windowMs: 60 * 60 * 1000,
+      uid,
+      message: "Hourly message limit reached (30/hour). Please try again later.",
+    });
+
+    const timestamp = Date.now();
     const messageData = {
-      threadId, athleteId, scoutId,
-      athleteName: athlete.name,
+      threadId,
+      athleteId: cleanAthleteId,
+      scoutId: cleanScoutId,
+      athleteName: athlete.name || "",
+      athleteUid: athlete.athleteUid || null,
+      athleteEmail: athlete.athleteEmail || null,
+      guardianUid: athlete.guardianUid || null,
       guardianEmail: athlete.guardianEmail,
-      senderName: senderRole === 'scout' ? scout.name : athlete.name,
-      senderSchool: scout.school,
-      senderId: uid, senderRole, content, status, timestamp, readAt: null
+      senderName,
+      senderSchool: scout.school || "",
+      senderId: uid,
+      senderRole: derivedSenderRole,
+      content: trimmedContent,
+      status,
+      timestamp,
+      readAt: null,
     };
 
-    const msgRef = await db.collection(`artifacts/${appId}/public/data/messages`).add(messageData);
+    const msgRef = await db.collection(`artifacts/${cleanAppId}/public/data/messages`).add(messageData);
 
-    const threadRef = db.doc(`artifacts/${appId}/public/data/threads/${threadId}`);
+    const threadRef = db.doc(`artifacts/${cleanAppId}/public/data/threads/${threadId}`);
     await threadRef.set({
-      threadId, scoutId, athleteId,
-      scoutName: scout.name, scoutSchool: scout.school,
-      athleteName: athlete.name, guardianEmail: athlete.guardianEmail,
-      lastUpdate: timestamp, lastMessagePreview: content.substring(0, 60) + '...',
+      threadId,
+      scoutId: cleanScoutId,
+      athleteId: cleanAthleteId,
+      scoutName: scout.name || "",
+      scoutSchool: scout.school || "",
+      athleteName: athlete.name || "",
+      athleteUid: athlete.athleteUid || null,
+      athleteEmail: athlete.athleteEmail || null,
+      guardianUid: athlete.guardianUid || null,
+      guardianEmail: athlete.guardianEmail,
+      lastUpdate: timestamp,
+      lastMessagePreview: trimmedContent.substring(0, 60) + (trimmedContent.length > 60 ? "..." : ""),
     }, { merge: true });
 
     if (emailTarget) {
       try {
-        await db.collection('mail').add({
+        const safePreview = escapeHtml(trimmedContent.substring(0, 100));
+        await db.collection("mail").add({
           to: emailTarget,
           message: {
             subject: emailSubject,
@@ -343,90 +446,200 @@ exports.sendMessage = onCall(async (request) => {
                 <h2 style="color: #0f172a; margin-top: 0; text-transform: uppercase;">Compliance Alert</h2>
                 <p style="color: #475569; line-height: 1.6;">${emailBody}</p>
                 <div style="background-color: #f8fafc; padding: 16px; margin: 24px 0; border-radius: 8px; border-left: 4px solid #1c7ed6;">
-                  <p style="color: #334155; margin: 0; font-style: italic;">"${content.substring(0, 100)}..."</p>
+                  <p style="color: #334155; margin: 0; font-style: italic;">"${safePreview}..."</p>
                 </div>
                 <a href="https://dnaflagratings.com" style="display: inline-block; padding: 14px 24px; background-color: #059669; color: white; text-decoration: none; font-weight: bold; border-radius: 8px; text-transform: uppercase;">Review in Dashboard</a>
               </div>
-            `
-          }
+            `,
+          },
         });
       } catch (e) { logger.error("Email queue failed:", e); }
     }
 
-    return { success: true, messageId: msgRef.id };
+    return { success: true, messageId: msgRef.id, status, senderRole: derivedSenderRole };
   } catch (err) {
     logger.error("sendMessage Error:", err);
     if (err instanceof HttpsError) throw err;
-    throw new HttpsError("internal", `Server error: ${err.message}`);
+    throw new HttpsError("internal", "Unable to send message.");
   }
 });
 
 // --- 4. TWO-WAY MODERATION ---
-exports.moderateMessage = onCall(async (request) => {
+exports.moderateMessage = onCall({ maxInstances: 10 }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "You must be logged in.");
 
   try {
-    const { messageId, action, appId } = request.data;
-    if (!messageId || !['approve', 'reject'].includes(action)) throw new HttpsError("invalid-argument", "Invalid moderation request.");
+    const data = request.data || {};
+    const cleanAppId = assertSafeId(data.appId, "appId");
+    const cleanMessageId = assertSafeId(data.messageId, "messageId");
 
-    const msgRef = db.doc(`artifacts/${appId}/public/data/messages/${messageId}`);
+    let cleanThreadId = null;
+    if (data.threadId !== undefined && data.threadId !== null && data.threadId !== "") {
+      cleanThreadId = assertSafeId(data.threadId, "threadId");
+    }
+
+    const rawAction = data.action;
+    if (
+      typeof rawAction !== "string" ||
+      !["approve", "approved", "reject", "rejected"].includes(rawAction)
+    ) {
+      throw new HttpsError(
+        "invalid-argument",
+        "Invalid moderation action. Expected 'approved' or 'rejected'."
+      );
+    }
+    const decision = rawAction === "approve" || rawAction === "approved" ? "approved" : "rejected";
+
+    const msgRef = db.doc(`artifacts/${cleanAppId}/public/data/messages/${cleanMessageId}`);
     const msgSnap = await msgRef.get();
     if (!msgSnap.exists) throw new HttpsError("not-found", "Message not found.");
 
-    const msgData = msgSnap.data();
+    const msgData = msgSnap.data() || {};
+    if (cleanThreadId && msgData.threadId !== cleanThreadId) {
+      throw new HttpsError("invalid-argument", "threadId does not match message.");
+    }
 
-    if (msgData.guardianEmail !== request.auth.token?.email) {
+    const uid = request.auth.uid;
+    const verifiedEmail = getVerifiedAuthEmail(request);
+    const callerIsAdmin = await isCallerAdmin(request, db, cleanAppId);
+
+    // Authorize ONLY owning guardian (guardianUid or verified guardianEmail) or allowlisted Admin
+    let isAuthorizedGuardian = false;
+    if (!callerIsAdmin) {
+      if (typeof msgData.athleteId === "string" && msgData.athleteId.trim()) {
+        const playerSnap = await db
+          .doc(`artifacts/${cleanAppId}/public/data/players/${msgData.athleteId.trim()}`)
+          .get();
+        if (playerSnap.exists) {
+          isAuthorizedGuardian = isPlayerOwner(request, playerSnap.data()).isParent;
+        }
+      }
+      if (!isAuthorizedGuardian) {
+        const msgGuardianEmail =
+          typeof msgData.guardianEmail === "string" ? msgData.guardianEmail.trim().toLowerCase() : "";
+        isAuthorizedGuardian =
+          (typeof msgData.guardianUid === "string" && msgData.guardianUid === uid) ||
+          (verifiedEmail !== null && msgGuardianEmail !== "" && msgGuardianEmail === verifiedEmail);
+      }
+    }
+
+    if (!callerIsAdmin && !isAuthorizedGuardian) {
       throw new HttpsError("permission-denied", "Not authorized to moderate this message.");
     }
 
-    if (action === 'approve') {
-      await msgRef.update({ status: 'approved', moderatedAt: Date.now() });
+    const moderatedAt = Date.now();
+    await msgRef.update({
+      status: decision,
+      moderatedBy: uid,
+      moderatedAt,
+    });
 
-      if (msgData.senderRole === 'athlete') {
-        const scoutRef = db.doc(`artifacts/${appId}/public/data/recruiters/${msgData.scoutId}`);
-        const scoutSnap = await scoutRef.get();
-        if (scoutSnap.exists && scoutSnap.data().email) {
-          try {
-            await db.collection('mail').add({
-              to: scoutSnap.data().email,
-              message: {
-                subject: `New Message from ${msgData.athleteName}`,
-                html: `
-                  <div style="font-family: 'Inter', sans-serif; max-width: 500px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px;">
-                    <h2 style="color: #0f172a; margin-top: 0; text-transform: uppercase;">New Prospect Message</h2>
-                    <p style="color: #475569; line-height: 1.6;"><strong>${msgData.athleteName}</strong> has sent you a secure message.</p>
-                    <a href="https://dnaflagratings.com" style="display: inline-block; padding: 14px 24px; background-color: #1c7ed6; color: white; text-decoration: none; font-weight: bold; border-radius: 8px; text-transform: uppercase;">Open Scout Portal</a>
-                  </div>
-                `
-              }
-            });
-          } catch (e) { logger.error("Scout email queue failed:", e); }
-        }
+    if (decision === "approved" && msgData.senderRole === "athlete" && typeof msgData.scoutId === "string" && msgData.scoutId) {
+      const scoutRef = db.doc(`artifacts/${cleanAppId}/public/data/recruiters/${msgData.scoutId}`);
+      const scoutSnap = await scoutRef.get();
+      if (scoutSnap.exists && scoutSnap.data().email) {
+        try {
+          const safeAthleteName = escapeHtml(msgData.athleteName || "Prospect");
+          await db.collection("mail").add({
+            to: scoutSnap.data().email,
+            message: {
+              subject: `New Message from ${msgData.athleteName || "Prospect"}`,
+              html: `
+                <div style="font-family: 'Inter', sans-serif; max-width: 500px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px;">
+                  <h2 style="color: #0f172a; margin-top: 0; text-transform: uppercase;">New Prospect Message</h2>
+                  <p style="color: #475569; line-height: 1.6;"><strong>${safeAthleteName}</strong> has sent you a secure message.</p>
+                  <a href="https://dnaflagratings.com" style="display: inline-block; padding: 14px 24px; background-color: #1c7ed6; color: white; text-decoration: none; font-weight: bold; border-radius: 8px; text-transform: uppercase;">Open Scout Portal</a>
+                </div>
+              `,
+            },
+          });
+        } catch (e) { logger.error("Scout email queue failed:", e); }
       }
-    } else {
-      await msgRef.delete();
     }
-    return { success: true };
+
+    return { success: true, status: decision, moderatedBy: uid, moderatedAt };
   } catch (err) {
     logger.error("moderateMessage Error:", err);
     if (err instanceof HttpsError) throw err;
-    throw new HttpsError("internal", `Server error: ${err.message}`);
+    throw new HttpsError("internal", "Unable to moderate message.");
   }
 });
 
 // --- 5. MARK MESSAGE AS READ ---
-exports.markMessageRead = onCall(async (request) => {
+exports.markMessageRead = onCall({ maxInstances: 10 }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "You must be logged in.");
-  
+
   try {
-    const { messageId, appId } = request.data;
-    const msgRef = db.doc(`artifacts/${appId}/public/data/messages/${messageId}`);
-    await msgRef.update({ readAt: Date.now() });
-    return { success: true };
+    const data = request.data || {};
+    const cleanAppId = assertSafeId(data.appId, "appId");
+    const cleanMessageId = assertSafeId(data.messageId, "messageId");
+
+    let cleanThreadId = null;
+    if (data.threadId !== undefined && data.threadId !== null && data.threadId !== "") {
+      cleanThreadId = assertSafeId(data.threadId, "threadId");
+    }
+
+    const msgRef = db.doc(`artifacts/${cleanAppId}/public/data/messages/${cleanMessageId}`);
+    const msgSnap = await msgRef.get();
+    if (!msgSnap.exists) throw new HttpsError("not-found", "Message not found.");
+
+    const msgData = msgSnap.data() || {};
+    if (cleanThreadId && msgData.threadId !== cleanThreadId) {
+      throw new HttpsError("invalid-argument", "threadId does not match message.");
+    }
+
+    const uid = request.auth.uid;
+    const verifiedEmail = getVerifiedAuthEmail(request);
+    const callerIsAdmin = await isCallerAdmin(request, db, cleanAppId);
+
+    let isParticipant = callerIsAdmin;
+
+    // 1. Thread's approved scout
+    if (!isParticipant && typeof msgData.scoutId === "string" && msgData.scoutId === uid) {
+      const scoutSnap = await db
+        .doc(`artifacts/${cleanAppId}/public/data/recruiters/${uid}`)
+        .get();
+      if (scoutSnap.exists && scoutSnap.data()?.approved === true) {
+        isParticipant = true;
+      }
+    }
+
+    // 2. Owning athlete or parent/guardian (UID or verified email match)
+    if (!isParticipant && typeof msgData.athleteId === "string" && msgData.athleteId.trim()) {
+      const playerSnap = await db
+        .doc(`artifacts/${cleanAppId}/public/data/players/${msgData.athleteId.trim()}`)
+        .get();
+      if (playerSnap.exists) {
+        isParticipant = isPlayerOwner(request, playerSnap.data()).isOwner;
+      }
+    }
+
+    // Fallback to message-stored UID/verified-email fields if player doc is absent
+    if (!isParticipant) {
+      const msgAthleteEmail =
+        typeof msgData.athleteEmail === "string" ? msgData.athleteEmail.trim().toLowerCase() : "";
+      const msgGuardianEmail =
+        typeof msgData.guardianEmail === "string" ? msgData.guardianEmail.trim().toLowerCase() : "";
+      isParticipant =
+        (typeof msgData.athleteUid === "string" && msgData.athleteUid === uid) ||
+        (typeof msgData.guardianUid === "string" && msgData.guardianUid === uid) ||
+        (verifiedEmail !== null &&
+          ((msgAthleteEmail !== "" && msgAthleteEmail === verifiedEmail) ||
+            (msgGuardianEmail !== "" && msgGuardianEmail === verifiedEmail)));
+    }
+
+    if (!isParticipant) {
+      throw new HttpsError("permission-denied", "Not authorized to mark this message as read.");
+    }
+
+    // Strictly restrict Firestore write to read-state fields only
+    const readAt = Date.now();
+    await msgRef.update({ readAt, readBy: uid });
+    return { success: true, readAt };
   } catch (err) {
     logger.error("markMessageRead Error:", err);
     if (err instanceof HttpsError) throw err;
-    throw new HttpsError("internal", `Server error: ${err.message}`);
+    throw new HttpsError("internal", "Unable to mark message as read.");
   }
 });
 
@@ -434,10 +647,10 @@ exports.markMessageRead = onCall(async (request) => {
 // --- 7. AUTOMATED WEEKLY COLLEGE PROGRAM & COACH RADAR ---
 const COLLEGE_APP_ID = "1:1017762631786:web:1663a6a926887b6173fa13";
 
-async function runCollegeUpdateScan() {
+async function runCollegeUpdateScan(targetAppId = COLLEGE_APP_ID) {
   const pendingRef = db
     .collection("artifacts")
-    .doc(COLLEGE_APP_ID)
+    .doc(targetAppId)
     .collection("public")
     .doc("data")
     .collection("pendingCollegeUpdates");
@@ -497,93 +710,42 @@ async function runCollegeUpdateScan() {
   return addedCount;
 }
 
-// Runs automatically every Monday at 9:00 AM Eastern Time
-exports.scanCollegeUpdates = onSchedule(
-  {
-    schedule: "0 9 * * 1",
-    timeZone: "America/New_York",
-  },
-  async () => {
-    const added = await runCollegeUpdateScan();
-    logger.info(`Weekly College Radar complete. Queued ${added} new updates.`);
-  }
-);
-
 // Manual "Scan Now" trigger for the Admin Panel
-exports.triggerCollegeScan = onCall({ cors: true }, async (request) => {
-  if (!request.auth) {
-    throw new HttpsError("unauthenticated", "Admin login required.");
-  }
-  const added = await runCollegeUpdateScan();
+exports.triggerCollegeScan = onCall({ cors: true, maxInstances: 2 }, async (request) => {
+  const targetAppId = request.data?.appId !== undefined ? request.data.appId : COLLEGE_APP_ID;
+  const { appId } = await assertAdmin(request, db, targetAppId);
+  const added = await runCollegeUpdateScan(appId);
   return { success: true, added };
 });
-// --- 8. AI AUTO-FIND SCHOOL INFO (GEMINI + GOOGLE SEARCH) ---
-exports.lookupCollegeInfo = onCall(
-  { cors: true, secrets: [geminiApiKey] },
-  async (request) => {
-    if (!request.auth) {
-      throw new HttpsError("unauthenticated", "Admin login required.");
-    }
-
-    const schoolName = (request.data?.schoolName || "").trim();
-    if (!schoolName) {
-      throw new HttpsError("invalid-argument", "Please enter a school name first.");
-    }
-
-    const ai = new GoogleGenAI({ apiKey: geminiApiKey.value() });
-
-    const prompt = `Search the official athletics website and staff directory for "${schoolName}" women's flag football program.
-Return ONLY a valid JSON object (no markdown, no backticks, no extra text) with these exact keys:
-{
-  "state": "2-letter US state code like NJ, or empty string",
-  "division": "one of: NCAA DI, NCAA DII, NCAA DIII, NAIA, NJCAA, 3C2A, USCAA, Club",
-  "conference": "conference name or empty string",
-  "coach": "head coach full name or TBA",
-  "email": "head coach official school email or empty string",
-  "phone": "office phone number or empty string",
-  "questionnaireUrl": "official recruiting questionnaire URL or empty string"
-}
-If a field cannot be verified from official sources, leave it as an empty string (or "TBA" for coach).`;
-
-    try {
-      const response = await ai.models.generateContent({
-        model: "gemini-3.8-flash",
-        contents: prompt,
-        config: {
-          tools: [{ googleSearch: {} }],
-        },
-      });
-
-      const rawText = (response.text || "").trim();
-      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) {
-        throw new Error("Could not parse school info from search results.");
-      }
-
-      const info = JSON.parse(jsonMatch[0]);
-      return { success: true, info };
-    } catch (err) {
-      logger.error("lookupCollegeInfo error:", err);
-      throw new HttpsError("internal", err.message || "AI lookup failed.");
-    }
-  }
-);
 // --- 9. BATCH AUTO-FIND COLLEGE DOMAINS & LOGOS ---
 exports.batchFindCollegeDomains = onCall(
-  { cors: true, secrets: [geminiApiKey], timeoutSeconds: 120 },
+  { cors: true, secrets: [geminiApiKey], timeoutSeconds: 120, maxInstances: 2 },
   async (request) => {
-    if (!request.auth) {
-      throw new HttpsError("unauthenticated", "Admin login required.");
+    await assertAdmin(request, db, request.data?.appId);
+
+    const rawSchools = request.data?.schools;
+    if (!Array.isArray(rawSchools) || rawSchools.length < 1 || rawSchools.length > 50) {
+      throw new HttpsError(
+        "invalid-argument",
+        "schools must be a non-empty array of at most 50 entries."
+      );
     }
 
-    const schools = Array.isArray(request.data?.schools) ? request.data.schools : [];
-    if (schools.length === 0) {
-      return { success: true, domains: {} };
-    }
+    const sanitizedSchools = rawSchools.map((s) => {
+      const id = assertSafeId(s?.id, "school.id");
+      if (typeof s?.name !== "string" || !s.name.trim() || s.name.trim().length > 150) {
+        throw new HttpsError(
+          "invalid-argument",
+          "Each school name must be a non-empty string of at most 150 characters."
+        );
+      }
+      const state = typeof s?.state === "string" ? s.state.trim().slice(0, 20) : "";
+      return { id, name: s.name.trim(), state };
+    });
 
     const ai = new GoogleGenAI({ apiKey: geminiApiKey.value() });
 
-    const schoolListText = schools
+    const schoolListText = sanitizedSchools
       .map((s) => `${s.id} | ${s.name}${s.state ? ` (${s.state})` : ""}`)
       .join("\n");
 
@@ -614,19 +776,24 @@ ${schoolListText}`;
   }
 );
 // --- 10. CORS-SAFE IMAGE PROXY FOR GRAPHIC STUDIO ---
-exports.fetchImageAsDataUrl = onCall({ cors: true }, async (request) => {
-  const imageUrl = (request.data?.url || "").trim();
-  if (!imageUrl || !/^https?:\/\//i.test(imageUrl)) {
-    throw new HttpsError("invalid-argument", "Valid image URL required.");
+exports.fetchImageAsDataUrl = onCall({ cors: true, maxInstances: 5 }, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Sign in required to proxy profile images.");
   }
 
+  const imageUrl = (request.data?.url || "").trim();
+
   try {
-    const res = await fetch(imageUrl, { redirect: "follow", signal: AbortSignal.timeout(8000) });
-    if (!res.ok) throw new Error(`Image fetch failed (${res.status})`);
-    const contentType = res.headers.get("content-type") || "image/jpeg";
-    const buffer = Buffer.from(await res.arrayBuffer());
+    const { buffer, contentType } = await safeFetch(imageUrl, {
+      allowedHosts: IMAGE_PROXY_ALLOWED_HOSTS,
+      maxBytes: 5 * 1024 * 1024,
+      timeoutMs: 10000,
+      maxRedirects: 3,
+      allowedContentTypes: IMAGE_PROXY_ALLOWED_CONTENT_TYPES,
+    });
     return { dataUrl: `data:${contentType};base64,${buffer.toString("base64")}` };
   } catch (err) {
+    if (err instanceof HttpsError) throw err;
     logger.error("fetchImageAsDataUrl error:", err);
     throw new HttpsError("internal", "Could not load remote image.");
   }
@@ -714,31 +881,14 @@ Only include events with a confirmed future date and a real URL.`;
   return { added, skipped };
 }
 
-exports.scanFlagCamps = onSchedule(
-  {
-    schedule: "every monday 07:00",
-    timeZone: "America/New_York",
-    secrets: ["GEMINI_API_KEY"],
-  },
-  async () => {
-    try {
-      const res = await runFlagCampScan("1:1017762631786:web:1663a6a926887b6173fa13");
-      logger.info("Weekly scanFlagCamps completed:", res);
-    } catch (err) {
-      logger.error("scanFlagCamps failed:", err);
-    }
-  }
-);
-
 exports.triggerCampScan = onCall(
-  { cors: true, timeoutSeconds: 180, memory: "512MiB", secrets: ["GEMINI_API_KEY"] },
+  { cors: true, timeoutSeconds: 180, memory: "512MiB", maxInstances: 1, secrets: ["GEMINI_API_KEY"] },
   async (request) => {
-    if (!request.auth) {
-      throw new HttpsError("unauthenticated", "Sign in required.");
-    }
+    const { appId } = await assertAdmin(request, db, request.data?.appId);
     try {
-      return await runFlagCampScan(request.data?.appId);
+      return await runFlagCampScan(appId);
     } catch (err) {
+      if (err instanceof HttpsError) throw err;
       logger.error("triggerCampScan failed:", err);
       throw new HttpsError("internal", err.message || "Camp scan failed.");
     }
@@ -881,17 +1031,20 @@ Return ONLY a valid JSON object (no markdown fences) with these exact keys. Use 
 
 // On-demand callable for AdminCollegeManager
 exports.enrichMissingColleges = onCall(
-  { cors: true, timeoutSeconds: 300, memory: "512MiB", secrets: ["GEMINI_API_KEY"] },
+  { cors: true, timeoutSeconds: 300, memory: "512MiB", maxInstances: 1, secrets: ["GEMINI_API_KEY"] },
   async (request) => {
-    if (!request.auth) {
-      throw new HttpsError("unauthenticated", "Sign in required.");
-    }
+    const { appId } = await assertAdmin(request, db, request.data?.appId);
+    const requestedBatch = Number(request.data?.batchSize);
+    const batchSize = Number.isFinite(requestedBatch) && requestedBatch > 0
+      ? Math.min(Math.floor(requestedBatch), 12)
+      : 8;
     try {
       return await runCollegeEnrichment({
-        overrideAppId: request.data?.appId,
-        batchSize: request.data?.batchSize || 8,
+        overrideAppId: appId,
+        batchSize,
       });
     } catch (err) {
+      if (err instanceof HttpsError) throw err;
       logger.error("enrichMissingColleges failed:", err);
       throw new HttpsError("failed-precondition", err?.message || "Enrichment failed.");
     }
@@ -900,52 +1053,102 @@ exports.enrichMissingColleges = onCall(
 
 // --- 13. DIRECT URL STAT IMPORTER (MAXPREPS, HUDL, NJ.COM) ---
 exports.importSeasonStats = onCall(
-  { cors: true, timeoutSeconds: 60, memory: "512MiB", secrets: ["GEMINI_API_KEY"] },
+  { cors: true, timeoutSeconds: 60, memory: "512MiB", maxInstances: 3, secrets: ["GEMINI_API_KEY"] },
   async (request) => {
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Sign in required to import stats.");
     }
 
     const rawUrl = (request.data?.url || "").trim();
-    const seasonYear = String(request.data?.seasonYear || new Date().getFullYear()).trim();
-    const athleteName = (request.data?.athleteName || "").trim();
+    const seasonYear = String(request.data?.seasonYear || new Date().getFullYear()).trim().slice(0, 10);
+    const athleteName = (request.data?.athleteName || "").trim().slice(0, 120);
 
-    if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
-      throw new HttpsError("invalid-argument", "Please paste a valid MaxPreps, Hudl, or NJ.com URL.");
+    // Mandatory appId + playerId validation and strict Admin/Owner authorization
+    const cleanAppId = assertSafeId(request.data?.appId, "appId");
+    const cleanPlayerId = assertSafeId(request.data?.playerId, "playerId");
+    const callerUid = request.auth.uid;
+    const hasAdminClaim = request.auth.token?.admin === true;
+    let isAuthorized = hasAdminClaim;
+
+    if (!isAuthorized) {
+      const [adminSnap, playerSnap] = await Promise.all([
+        db.doc(`artifacts/${cleanAppId}/public/data/admins/${callerUid}`).get(),
+        db.doc(`artifacts/${cleanAppId}/public/data/players/${cleanPlayerId}`).get(),
+      ]);
+      if (adminSnap.exists) {
+        isAuthorized = true;
+      } else if (playerSnap.exists) {
+        const p = playerSnap.data() || {};
+        const verifiedEmail =
+          request.auth.token?.email_verified === true && typeof request.auth.token?.email === "string"
+            ? request.auth.token.email.toLowerCase()
+            : "";
+        isAuthorized =
+          p.athleteUid === callerUid ||
+          p.guardianUid === callerUid ||
+          (verifiedEmail !== "" &&
+            (String(p.athleteEmail || "").toLowerCase() === verifiedEmail ||
+              String(p.guardianEmail || "").toLowerCase() === verifiedEmail));
+      }
     }
 
-    const allowedHosts = ["maxpreps.com", "hudl.com", "nj.com"];
-    const lowerUrl = rawUrl.toLowerCase();
-    const matchedSource = allowedHosts.find((h) => lowerUrl.includes(h));
-    if (!matchedSource) {
-      throw new HttpsError(
-        "invalid-argument",
-        "URL must be from MaxPreps, Hudl, or NJ.com (highschoolsports.nj.com)."
-      );
+    if (!isAuthorized) {
+      throw new HttpsError("permission-denied", "Not authorized to import stats for this athlete.");
     }
 
-    // 1. Attempt direct HTML fetch (strips scripts/styles to keep prompt compact)
+    const validatedUrl = await assertSafeExternalUrl(rawUrl, SEASON_STATS_ALLOWED_HOSTS);
+    const safeUrl = validatedUrl.toString();
+    const host = validatedUrl.hostname.toLowerCase();
+
+    // Server-side per-UID rate limit (max 10 calls / hour in server-only _rateLimits)
+    const rateLimitRef = db.doc(`_rateLimits/importSeasonStats_${request.auth.uid}`);
+    const now = Date.now();
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(rateLimitRef);
+      const data = snap.exists ? snap.data() : {};
+      const recentTimestamps = Array.isArray(data.timestamps)
+        ? data.timestamps.filter((ts) => typeof ts === "number" && now - ts < SEASON_STATS_RATE_LIMIT_WINDOW_MS)
+        : [];
+      if (recentTimestamps.length >= SEASON_STATS_RATE_LIMIT_MAX) {
+        throw new HttpsError(
+          "resource-exhausted",
+          "Hourly stat import limit reached (10/hour). Please try again later."
+        );
+      }
+      recentTimestamps.push(now);
+      tx.set(rateLimitRef, {
+        uid: request.auth.uid,
+        timestamps: recentTimestamps,
+        updatedAt: now,
+      });
+    });
+
+    // 1. Attempt direct HTML fetch via SSRF-safe fetcher (strips scripts/styles)
     let pageSnippet = "";
     try {
-      const res = await fetch(rawUrl, {
+      const { buffer } = await safeFetch(safeUrl, {
+        allowedHosts: SEASON_STATS_ALLOWED_HOSTS,
+        maxBytes: 2 * 1024 * 1024,
+        timeoutMs: 10000,
+        maxRedirects: 3,
+        allowedContentTypes: ["text/html", "application/xhtml+xml"],
         headers: {
           "User-Agent":
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
           Accept: "text/html,application/xhtml+xml",
         },
-        redirect: "follow",
-        signal: AbortSignal.timeout(10000),
       });
-      if (res.ok) {
-        const html = await res.text();
-        pageSnippet = html
-          .replace(/<script[\s\S]*?<\/script>/gi, " ")
-          .replace(/<style[\s\S]*?<\/style>/gi, " ")
-          .replace(/<[^>]+>/g, " ")
-          .replace(/\s+/g, " ")
-          .slice(0, 18000);
-      }
+      const html = buffer.toString("utf8");
+      pageSnippet = html
+        .replace(/<script[\s\S]*?<\/script>/gi, " ")
+        .replace(/<style[\s\S]*?<\/style>/gi, " ")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .slice(0, 18000);
     } catch (err) {
+      if (err instanceof HttpsError && err.code === "invalid-argument") {
+        throw err;
+      }
       logger.warn("Direct stat fetch blocked/skipped, falling back to Search:", err.message);
     }
 
@@ -953,7 +1156,7 @@ exports.importSeasonStats = onCall(
 
     const prompt = `Extract girls' flag football statistics for the ${seasonYear} season${
       athleteName ? ` for athlete "${athleteName}"` : ""
-    } from this URL: ${rawUrl}
+    } from this URL: ${safeUrl}
 
 ${pageSnippet ? `PAGE TEXT EXCERPT:\n${pageSnippet}\n` : "Use Google Search to look up the stats on that URL."}
 
@@ -998,9 +1201,9 @@ Return ONLY a valid JSON object (no markdown fences) with these exact numeric ke
 
       const stats = JSON.parse(match[0]);
       const sourceLabel =
-        matchedSource === "maxpreps.com"
+        host === "maxpreps.com" || host.endsWith(".maxpreps.com")
           ? "MaxPreps"
-          : matchedSource === "hudl.com"
+          : host === "hudl.com" || host.endsWith(".hudl.com")
           ? "Hudl"
           : "NJ.com";
 
@@ -1008,10 +1211,11 @@ Return ONLY a valid JSON object (no markdown fences) with these exact numeric ke
         success: true,
         seasonYear,
         source: sourceLabel,
-        sourceUrl: rawUrl,
+        sourceUrl: safeUrl,
         stats,
       };
     } catch (err) {
+      if (err instanceof HttpsError) throw err;
       logger.error("importSeasonStats error:", err);
       throw new HttpsError("internal", err.message || "Stat import failed.");
     }
@@ -1020,36 +1224,20 @@ Return ONLY a valid JSON object (no markdown fences) with these exact numeric ke
 
 // --- ADMIN USER & ATHLETE PROFILE DELETION (CLOSES ORPHAN AUTH GAP) ---
 exports.adminDeleteUser = onCall({ cors: true }, async (request) => {
-  if (!request.auth) {
-    throw new HttpsError("permission-denied", "Admin access required.");
-  }
+  const { uid: callerUid, appId: rawAppId } = await assertAdmin(request, db, request.data?.appId);
 
-  const callerUid = request.auth.uid;
-  const hasAdminClaim = request.auth.token?.admin === true;
+  const hasPlayerId =
+    request.data?.playerId !== undefined &&
+    request.data?.playerId !== null &&
+    request.data?.playerId !== "";
+  const hasTargetUid =
+    request.data?.targetUid !== undefined &&
+    request.data?.targetUid !== null &&
+    request.data?.targetUid !== "";
 
-  const rawAppId = String(request.data?.appId || "").trim();
-  const rawPlayerId = String(request.data?.playerId || "").trim();
-  const rawTargetUid = String(request.data?.targetUid || "").trim();
+  const rawPlayerId = hasPlayerId ? assertSafeId(request.data.playerId, "playerId") : "";
+  const rawTargetUid = hasTargetUid ? assertSafeId(request.data.targetUid, "targetUid") : "";
 
-  // Strict Admin Check matching firestore.rules isAdmin() (runs before payload validation)
-  let isAllowlistedAdmin = false;
-  if (!hasAdminClaim && rawAppId && !rawAppId.includes("/")) {
-    const adminSnap = await db
-      .doc(`artifacts/${rawAppId}/public/data/admins/${callerUid}`)
-      .get();
-    isAllowlistedAdmin = adminSnap.exists;
-  }
-
-  if (!hasAdminClaim && !isAllowlistedAdmin) {
-    throw new HttpsError("permission-denied", "Admin access required.");
-  }
-
-  if (!rawAppId || rawAppId.includes("/")) {
-    throw new HttpsError("invalid-argument", "A valid appId is required.");
-  }
-  if (rawPlayerId.includes("/")) {
-    throw new HttpsError("invalid-argument", "Invalid playerId.");
-  }
   if (!rawPlayerId && !rawTargetUid) {
     throw new HttpsError("invalid-argument", "Either playerId or targetUid must be provided.");
   }

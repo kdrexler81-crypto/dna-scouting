@@ -71,6 +71,8 @@ export const SeasonStatsSection = ({
         url: importUrl.trim(),
         seasonYear: editYear,
         athleteName: player?.name || '',
+        playerId: player?.id || '',
+        appId: appId || '',
       });
 
       const merged = {

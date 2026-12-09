@@ -27,3 +27,8 @@ Before reporting any task complete:
 3. Run `npx playwright test` against `npm run preview` (waiting for Firestore client hydration) if any UI layout, tab, mobile view, or public profile was touched.
 4. Run `npm run test:accounts` whenever `LoginModal`, `AdminPanel`, `firestore.rules`, or account/deletion logic is edited.
 5. Provide a concise summary of files changed, build status, and test results.
+
+## Decisions & Hard Exit Rules
+- Read `../brain/DECISIONS.md` before changing scoring math, theme styling, public profile gating, or `.edu` / admin rules so intentional choices are never undone.
+- **Stop & Report:** If `npm run build`, Vitest, or Playwright fails twice on the same error, stop immediately and report the exact error log instead of rewriting unrelated files or loosening tests.
+

@@ -1,11 +1,72 @@
 rules_version = '2';
+
+// ===============================================================
+// DNA Flag Ratings - Cloud Storage Security Rules
+// ===============================================================
+// Real client upload path in src/:
+//   - src/pages/AdminPanel.jsx: avatars/${Date.now()}_${name}.jpg (Admin-only)
+// Optional appId-scoped path for future namespaced uploads:
+//   - artifacts/{appId}/avatars/{imageId}
+// ===============================================================
+
 service firebase.storage {
   match /b/{bucket}/o {
+
+    // --- HELPER FUNCTIONS (cheap checks always run before Firestore lookups) ---
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isValidImageUpload() {
+      return request.resource != null &&
+             request.resource.size < 5 * 1024 * 1024 &&
+             request.resource.contentType != null &&
+             request.resource.contentType.matches('image/(jpeg|png|webp|gif)');
+    }
+
+    // Strict Admin check matching firestore.rules (NO email-domain regex shortcuts)
+    function hasAdminClaim() {
+      return isAuthenticated() &&
+             'admin' in request.auth.token &&
+             request.auth.token.admin == true;
+    }
+
+    function isAdmin(appId) {
+      return isAuthenticated() && (
+        hasAdminClaim() ||
+        firestore.exists(/databases/(default)/documents/artifacts/$(appId)/public/data/admins/$(request.auth.uid))
+      );
+    }
+
+    function isAvatarAdmin() {
+      return isAuthenticated() && (
+        hasAdminClaim() ||
+        isAdmin('1:1017762631786:web:1663a6a926887b6173fa13')
+      );
+    }
+
+    // Default deny for all unmatched paths
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // Public athlete headshots uploaded via AdminPanel.jsx
     match /avatars/{imageId} {
-      // Anyone can view the player headshots
-      allow read: if true;
-      // Only authenticated coaches (Admins) can upload new photos
-      allow write: if request.auth != null;
+      // Public direct download only; block unauthenticated folder listing
+      allow get: if true;
+      allow list: if isAuthenticated() && isAvatarAdmin();
+      // Cheap auth + size/MIME validation runs before Firestore admin lookup
+      allow create, update: if isAuthenticated() && isValidImageUpload() && isAvatarAdmin();
+      // Separate delete rule (request.resource is null on delete)
+      allow delete: if isAuthenticated() && isAvatarAdmin();
+    }
+
+    // Optional appId-scoped athlete headshot path
+    match /artifacts/{appId}/avatars/{imageId} {
+      allow get: if true;
+      allow list: if isAuthenticated() && isAdmin(appId);
+      allow create, update: if isAuthenticated() && isValidImageUpload() && isAdmin(appId);
+      allow delete: if isAuthenticated() && isAdmin(appId);
     }
   }
 }
