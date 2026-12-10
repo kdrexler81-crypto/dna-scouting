@@ -114,11 +114,22 @@ export const SiteAssistant = ({ userRole }) => {
     setLoading(true);
 
     try {
+      let payloadMessages = updatedMessages
+        .filter((m) => !m.isError)
+        .slice(-8)
+        .map((m) => ({
+          role: m.role,
+          content: String(m.content || '').slice(0, m.role === 'assistant' ? 800 : 1000),
+        }));
+      while (payloadMessages.length > 0 && payloadMessages[0].role !== 'user') {
+        payloadMessages = payloadMessages.slice(1);
+      }
+
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          messages: updatedMessages.slice(-10),
+          messages: payloadMessages,
           userRole: themeKey,
         }),
       });

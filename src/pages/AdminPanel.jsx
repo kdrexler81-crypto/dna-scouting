@@ -14,47 +14,13 @@ import { AdminScoutApproval } from '../components/admin/AdminScoutApproval';
 import { AdminCollegeManager } from '../components/admin/AdminCollegeManager';
 import { AdminCampManager } from '../components/admin/AdminCampManager';
 import { useApp } from '../context/AppContext';
+import { getVideoEmbedUrl, safeHttpUrl } from '../utils/safeUrl';
+import { generateRandomAccessCode } from '../utils/accessCode';
+
+export { generateRandomAccessCode };
 
 const InputLabel = ({ children }) => <label className="text-[10px] font-bold text-slate-500 block mb-2 uppercase tracking-widest">{children}</label>;
 const FormInput = (props) => <input {...props} className={`w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 text-sm font-medium focus:outline-none focus:border-[#1c7ed6] focus:ring-2 focus:ring-[#1c7ed6]/20 transition-all ${props.className || ''}`} />;
-
-// Random code generator for brand-new athletes
-const generateRandomAccessCode = () => Math.random().toString(36).substring(2, 8).toUpperCase();
-
-// Deterministic code generator for existing athletes missing an accessCode in Firestore
-const getStableCodeFromId = (id = '') => {
-  let hash = 0;
-  const str = String(id) + '_DNA_SALT';
-  for (let i = 0; i < str.length; i++) {
-    hash = (hash * 31 + str.charCodeAt(i)) >>> 0;
-  }
-  return hash.toString(36).toUpperCase().padStart(6, '0').slice(0, 6);
-};
-
-// Hudl & YouTube Embed URL Parser
-const getVideoEmbedUrl = (input) => {
-  if (!input || typeof input !== 'string') return null;
-  let url = input.trim();
-
-  const iframeSrcMatch = url.match(/src=["']([^"']+)["']/i);
-  if (iframeSrcMatch) url = iframeSrcMatch[1];
-
-  const ytMatch = url.match(
-    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
-  );
-  if (ytMatch && ytMatch[1]) {
-    return `https://www.youtube.com/embed/${ytMatch[1]}?rel=0`;
-  }
-
-  if (url.includes('hudl.com/embed/video/')) return url;
-
-  const hudlMatch = url.match(/hudl\.com\/video\/(.+)/i);
-  if (hudlMatch && hudlMatch[1]) {
-    return `https://www.hudl.com/embed/video/${hudlMatch[1].split('?')[0]}`;
-  }
-
-  return null;
-};
 
 // --- COPY & PASTE PROFILE TEXT PARSER (HUDL / MAXPREPS / NCSA) ---
 const US_STATES = new Set([
@@ -551,7 +517,7 @@ const [newsItems, setNewsItems] = useState([]);
       const rows = [];
 
       for (const p of sorted) {
-        const finalCode = p.accessCode || getStableCodeFromId(p.id);
+        const finalCode = p.accessCode || generateRandomAccessCode();
 
         if (!p.accessCode && dbConfigured && db && p.id) {
           try {
@@ -620,7 +586,7 @@ const [newsItems, setNewsItems] = useState([]);
 
     const p = adminPlayers.find(player => player.id === playerId);
     if (p) {
-      const lockedAccessCode = p.accessCode || getStableCodeFromId(p.id);
+      const lockedAccessCode = p.accessCode || generateRandomAccessCode();
 
       if (!p.accessCode && dbConfigured && db) {
         try {
@@ -844,8 +810,8 @@ const [newsItems, setNewsItems] = useState([]);
           const storageRef = ref(storage, `avatars/${Date.now()}_${metrics.name.replace(/\s+/g, '_')}.jpg`);
           await uploadString(storageRef, photoPreview, 'data_url');
           finalAvatarUrl = await getDownloadURL(storageRef);
-        } else if (photoPreview && /^https?:\/\//i.test(photoPreview)) {
-          finalAvatarUrl = photoPreview;
+        } else if (safeHttpUrl(photoPreview)) {
+          finalAvatarUrl = safeHttpUrl(photoPreview);
         }
 
         const batch = writeBatch(db);
@@ -932,6 +898,7 @@ const [newsItems, setNewsItems] = useState([]);
   };
 
   const previewEmbedUrl = getVideoEmbedUrl(metrics.hudlLink);
+  const previewSafeUrl = safeHttpUrl(metrics.hudlLink);
 
   return (
     <div className="max-w-4xl mx-auto p-4 py-8 animate-in fade-in">
@@ -1352,9 +1319,22 @@ const [newsItems, setNewsItems] = useState([]);
                             allowFullScreen
                           />
                         </div>
-                      ) : (
+                      ) : previewSafeUrl ? (
                         <p className="text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2">
-                          Unrecognized embed format — this will save as a clickable link, but won't play inline.
+                          Unrecognized embed format — this will save as a clickable{' '}
+                          <a
+                            href={previewSafeUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="underline text-[#1c7ed6]"
+                          >
+                            external link
+                          </a>
+                          , but won't play inline.
+                        </p>
+                      ) : (
+                        <p className="text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2">
+                          Invalid link format — only valid http:// or https:// URLs are allowed.
                         </p>
                       )
                     )}

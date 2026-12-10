@@ -8,6 +8,7 @@ import {
   Zap, CheckCircle2, GraduationCap, Filter, DollarSign, Users
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { safeHttpUrl } from '../utils/safeUrl';
 
 const DIVISIONS = ['All', 'DNA Clinic', 'NCAA D1', 'NCAA D2', 'NCAA D3', 'NAIA', 'NJCAA', 'Showcase'];
 
@@ -312,11 +313,11 @@ export const CampCalendar = () => {
                 </div>
 
                 {/* CTA */}
-                {camp.registrationUrl && (
+                {safeHttpUrl(camp.registrationUrl) && (
                   <a
-                    href={camp.registrationUrl}
+                    href={safeHttpUrl(camp.registrationUrl)}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className={`w-full py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
                       camp.isDnaFeatured
                         ? 'text-white hover:opacity-95'

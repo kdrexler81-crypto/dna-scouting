@@ -745,6 +745,83 @@ async function safeFetch(
   throw new HttpsError("invalid-argument", "Redirect limit exceeded.");
 }
 
+const ALLOWED_STORAGE_BUCKETS = new Set([
+  "dna-ranking-app",
+  "dna-ranking-app.appspot.com",
+  "dna-ranking-app.firebasestorage.app",
+]);
+
+/**
+ * Return canonical href iff rawUrl is a valid http: or https: URL; otherwise "".
+ */
+function sanitizeExternalHttpUrl(rawUrl) {
+  if (typeof rawUrl !== "string") return "";
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.length > MAX_URL_LENGTH) return "";
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return "";
+    }
+    return parsed.href;
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Validate that an image proxy URL belongs strictly to this project's Firebase Storage bucket
+ * (dna-ranking-app / dna-ranking-app.appspot.com / dna-ranking-app.firebasestorage.app).
+ */
+function assertAllowedImageProxyUrl(rawUrl, { allowEmulatorBucket = false } = {}) {
+  if (typeof rawUrl !== "string" || !rawUrl.trim() || rawUrl.trim().length > MAX_URL_LENGTH) {
+    throw new HttpsError("invalid-argument", "A valid HTTPS image URL is required.");
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    throw new HttpsError("invalid-argument", "Malformed image URL.");
+  }
+
+  if (parsed.protocol !== "https:") {
+    throw new HttpsError("invalid-argument", "Only HTTPS URLs are permitted.");
+  }
+  if (parsed.username || parsed.password) {
+    throw new HttpsError("invalid-argument", "URL credentials are not permitted.");
+  }
+  if (parsed.port && parsed.port !== "443") {
+    throw new HttpsError("invalid-argument", "Non-standard ports are not permitted.");
+  }
+
+  const host = parsed.hostname.toLowerCase().replace(/\.$/, "");
+  let bucket = "";
+
+  if (host === "firebasestorage.googleapis.com") {
+    const m = parsed.pathname.match(/^\/v0\/b\/([^/]+)\/o\/.+/);
+    bucket = m ? decodeURIComponent(m[1]).toLowerCase() : "";
+  } else if (host === "storage.googleapis.com") {
+    const m = parsed.pathname.match(/^\/([^/]+)\/.+/);
+    bucket = m ? decodeURIComponent(m[1]).toLowerCase() : "";
+  } else {
+    throw new HttpsError("invalid-argument", "URL host is not on the allowlist.");
+  }
+
+  const isEmulatorAllowed =
+    allowEmulatorBucket &&
+    (bucket === "demo-dna-test.appspot.com" || bucket === "demo-dna-test.firebasestorage.app");
+
+  if (!ALLOWED_STORAGE_BUCKETS.has(bucket) && !isEmulatorAllowed) {
+    throw new HttpsError(
+      "invalid-argument",
+      "Image URL must belong to this application's Firebase Storage bucket."
+    );
+  }
+
+  return parsed;
+}
+
 module.exports = {
   assertSafeId,
   isCallerAdmin,
@@ -765,4 +842,6 @@ module.exports = {
   isHostnameAllowed,
   assertSafeExternalUrl,
   safeFetch,
+  sanitizeExternalHttpUrl,
+  assertAllowedImageProxyUrl,
 };

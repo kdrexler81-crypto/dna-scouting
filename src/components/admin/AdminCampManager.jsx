@@ -9,6 +9,7 @@ import {
   Plus, Loader2, MapPin, Zap
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { safeHttpUrl } from '../../utils/safeUrl';
 
 const DIVISIONS = ['DNA Clinic', 'NCAA D1', 'NCAA D2', 'NCAA D3', 'NAIA', 'NJCAA', 'Showcase'];
 
@@ -92,14 +93,26 @@ export const AdminCampManager = () => {
     }
   };
 
-  // 3. Approve pending camp -> publish to live camps + remove from pending
+  // 3. Approve pending camp -> publish ONLY allowlisted public fields (never contactEmail) + remove from pending
   const handleApprove = async (camp) => {
-    const { id, ...payload } = camp;
-    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'camps'), {
-      ...payload,
+    const safeRegUrl = safeHttpUrl(camp.registrationUrl) || '';
+    const publicCampPayload = {
+      title: String(camp.title || '').trim(),
+      host: String(camp.host || '').trim(),
+      date: String(camp.date || '').trim(),
+      city: String(camp.city || '').trim(),
+      state: String(camp.state || '').trim().toUpperCase().slice(0, 2),
+      division: String(camp.division || 'Showcase').trim(),
+      grades: String(camp.grades || 'Grades 9-12').trim(),
+      cost: String(camp.cost || 'See Link').trim(),
+      registrationUrl: safeRegUrl,
+      source: String(camp.source || 'coach_submission').trim(),
+      isDnaFeatured: false,
+      createdAt: camp.createdAt || Date.now(),
       approvedAt: Date.now(),
-    });
-    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'pendingCamps', id));
+    };
+    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'camps'), publicCampPayload);
+    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'pendingCamps', camp.id));
   };
 
   // 4. Dismiss pending camp
@@ -320,11 +333,11 @@ export const AdminCampManager = () => {
                     <span className="inline-flex items-center gap-0.5">
                       <MapPin size={11} /> {camp.city ? `${camp.city}, ` : ''}{camp.state}
                     </span>
-                    {camp.registrationUrl && (
+                    {safeHttpUrl(camp.registrationUrl) && (
                       <a
-                        href={camp.registrationUrl}
+                        href={safeHttpUrl(camp.registrationUrl)}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="text-[#1c7ed6] inline-flex items-center gap-0.5 hover:underline ml-1"
                       >
                         Link <ExternalLink size={10} />

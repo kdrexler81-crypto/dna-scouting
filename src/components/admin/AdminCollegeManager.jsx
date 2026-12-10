@@ -5,6 +5,7 @@ import {
 } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { useApp } from '../../context/AppContext';
+import { safeHttpUrl } from '../../utils/safeUrl';
 import {
   GraduationCap, Upload, Plus, Search, Trash2, Edit3, Save, X,
   Loader2, Radar, ExternalLink, Database, CheckCircle2, Mail, MapPin
@@ -529,11 +530,11 @@ const handleRunRadarNow = async () => {
                     }`}>
                       {item.type}
                     </span>
-                    {item.link && (
+                    {safeHttpUrl(item.link) && (
                       <a
-                        href={item.link}
+                        href={safeHttpUrl(item.link)}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="text-[10px] font-bold text-[#1c7ed6] hover:underline flex items-center gap-1"
                       >
                         Read Article <ExternalLink size={10} />

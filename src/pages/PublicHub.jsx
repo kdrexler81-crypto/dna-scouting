@@ -12,6 +12,7 @@ import { FeaturedAthleteBanner } from '../components/FeaturedAthleteBanner';
 import { LandingInfoSections } from '../components/LandingInfoSections';
 import { HomepageShowcase } from '../components/HomepageShowcase';
 import { isMiddleSchool, getGradeFromGradYear } from '../utils/dnaScore';
+import { safeHttpUrl } from '../utils/safeUrl';
 
 // HELPER FUNCTIONS
 const getCategoryBadge = (category) => {
@@ -297,11 +298,11 @@ export const PublicHub = ({ onSelect }) => {
                           {news.title}
                         </h3>
 
-                        {news.link && (
+                        {safeHttpUrl(news.link) && (
                           <a
-                            href={news.link}
+                            href={safeHttpUrl(news.link)}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1c7ed6] mt-2.5 hover:underline"
                           >
                             Read Full Article <ExternalLink size={11} />

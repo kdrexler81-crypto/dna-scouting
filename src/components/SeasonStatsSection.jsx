@@ -2,6 +2,7 @@
 import React, { useState, useMemo } from 'react';
 import { doc, updateDoc } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
+import { safeHttpUrl } from '../utils/safeUrl';
 import { BarChart3, Download, Save, Loader2, ExternalLink } from 'lucide-react';
 
 const EMPTY_SEASON = {
@@ -249,16 +250,16 @@ export const SeasonStatsSection = ({
       </div>
 
       <div className="space-y-4">
-        {selectedView !== 'career' && activeStats.sourceUrl && (
+        {selectedView !== 'career' && safeHttpUrl(activeStats.sourceUrl) && (
           <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 bg-slate-50 px-4 py-2 rounded-xl border border-slate-200/80">
             <span>
               Season: <strong className="text-slate-900">{selectedView}</strong>
               {activeStats.team ? ` • ${activeStats.team}` : ''}
             </span>
             <a
-              href={activeStats.sourceUrl}
+              href={safeHttpUrl(activeStats.sourceUrl)}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="text-[#1c7ed6] hover:underline flex items-center gap-1"
             >
               Source: {activeStats.source || 'Link'} <ExternalLink size={11} />

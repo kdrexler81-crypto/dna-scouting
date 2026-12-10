@@ -15,52 +15,30 @@ import { SeasonStatsSection } from '../components/SeasonStatsSection';
 import { useApp } from '../context/AppContext';
 import { calculateDNAScore, getGradeFromGradYear, getTierLabel, isMiddleSchool } from '../utils/dnaScore';
 import { getBestEverMetrics } from '../utils/bestMetrics';
+import { safeHttpUrl, getVideoEmbedUrl } from '../utils/safeUrl';
 
 const EXCLUDED_LDRILL_DATES = new Set(['2026-10-17', '10/17/2026', '10/17/26']);
 const isExcludedLDrillDate = (dateVal) =>
   Boolean(dateVal && EXCLUDED_LDRILL_DATES.has(String(dateVal).trim()));
 
 const ensureHttps = (url = '') => {
-  const clean = url.trim();
-  if (!clean) return '';
-  return /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
+  const clean = String(url || '').trim();
+  if (!clean) return null;
+  if (/^\s*(javascript|data|vbscript):/i.test(clean)) return null;
+  return safeHttpUrl(/^https?:\/\//i.test(clean) ? clean : `https://${clean}`);
 };
 
 const formatSocialUrl = (platform, value) => {
-  if (!value) return '';
-  const clean = value.trim();
-  if (clean.startsWith('http://') || clean.startsWith('https://')) return clean;
+  if (!value) return null;
+  const clean = String(value).trim();
+  if (!clean || /^\s*(javascript|data|vbscript):/i.test(clean)) return null;
+  if (/^https?:\/\//i.test(clean)) return safeHttpUrl(clean);
   const handle = clean.replace(/^@/, '');
-  if (platform === 'twitter') return `https://x.com/${handle}`;
-  if (platform === 'instagram') return `https://instagram.com/${handle}`;
-  if (platform === 'tiktok') return `https://tiktok.com/@${handle}`;
-  if (platform === 'youtube') return `https://youtube.com/@${handle}`;
-  return `https://${clean}`;
-};
-
-const getVideoEmbedUrl = (input) => {
-  if (!input || typeof input !== 'string') return null;
-  let url = input.trim();
-
-  const iframeSrcMatch = url.match(/src=["']([^"']+)["']/i);
-  if (iframeSrcMatch) url = iframeSrcMatch[1];
-
-  const ytMatch = url.match(
-    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
-  );
-  if (ytMatch && ytMatch[1]) {
-    return `https://www.youtube.com/embed/${ytMatch[1]}?rel=0`;
-  }
-
-  if (url.includes('hudl.com/embed/video/')) return url;
-
-  const hudlMatch = url.match(/hudl\.com\/video\/(.+)/i);
-  if (hudlMatch && hudlMatch[1]) {
-    const cleanPath = hudlMatch[1].split('?')[0];
-    return `https://www.hudl.com/embed/video/${cleanPath}`;
-  }
-
-  return null;
+  if (platform === 'twitter') return safeHttpUrl(`https://x.com/${handle}`);
+  if (platform === 'instagram') return safeHttpUrl(`https://instagram.com/${handle}`);
+  if (platform === 'tiktok') return safeHttpUrl(`https://tiktok.com/@${handle}`);
+  if (platform === 'youtube') return safeHttpUrl(`https://youtube.com/@${handle}`);
+  return safeHttpUrl(`https://${clean}`);
 };
 
 const getInstagramReelEmbeds = (input = '') => {
@@ -654,6 +632,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
 
   const highlightUrl = player.hudlLink || player.highlightUrl || player.videoUrl || player.filmLink || '';
   const embedUrl = getVideoEmbedUrl(highlightUrl);
+  const safeHighlightHref = safeHttpUrl(highlightUrl);
   const reelEmbeds = getInstagramReelEmbeds(player.instagramReelsUrl || player.instagram || '');
   const twitterHandle = player.twitter || player.social || '';
   const clinicHistory = Array.isArray(player.combineHistory)
@@ -1022,18 +1001,18 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                       allowFullScreen
                     />
                   </div>
-                ) : highlightUrl ? (
+                ) : safeHighlightHref ? (
                   <a
-                    href={highlightUrl}
+                    href={safeHighlightHref}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="flex items-center justify-between p-5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <PlayCircle size={22} className="text-[#1c7ed6] shrink-0" />
                       <div className="min-w-0">
                         <h4 className="text-sm font-bold text-slate-900">Watch Highlight Film</h4>
-                        <p className="text-xs text-slate-500 truncate">{highlightUrl}</p>
+                        <p className="text-xs text-slate-500 truncate">{safeHighlightHref}</p>
                       </div>
                     </div>
                     <ExternalLink size={16} className="text-[#1c7ed6] shrink-0" />
@@ -1174,16 +1153,16 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                             allowFullScreen
                           />
                         </div>
-                      ) : highlightUrl ? (
+                      ) : safeHighlightHref ? (
                         <a
-                          href={highlightUrl}
+                          href={safeHighlightHref}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="flex items-center justify-between p-4 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors"
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <PlayCircle size={20} className="text-[#1c7ed6] shrink-0" />
-                            <span className="text-xs font-bold text-slate-900 truncate">{highlightUrl}</span>
+                            <span className="text-xs font-bold text-slate-900 truncate">{safeHighlightHref}</span>
                           </div>
                           <ExternalLink size={15} className="text-[#1c7ed6] shrink-0" />
                         </a>
@@ -1341,11 +1320,11 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                     <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2">
                       <PlayCircle size={15} className="text-[#1c7ed6]" /> Primary Highlight Tape (Hudl / YouTube)
                     </h3>
-                    {highlightUrl && (
+                    {(safeHighlightHref || embedUrl) && (
                       <a
-                        href={highlightUrl.includes('<iframe') ? (embedUrl || '#') : highlightUrl}
+                        href={safeHighlightHref || embedUrl}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="text-xs font-bold text-[#1c7ed6] hover:underline flex items-center gap-1"
                       >
                         Open Original <ExternalLink size={12} />
@@ -1363,14 +1342,14 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                         allowFullScreen
                       />
                     </div>
-                  ) : highlightUrl ? (
+                  ) : safeHighlightHref ? (
                     <a
-                      href={highlightUrl}
+                      href={safeHighlightHref}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="flex items-center justify-between p-4 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200"
                     >
-                      <span className="text-xs font-bold text-slate-900 truncate">{highlightUrl}</span>
+                      <span className="text-xs font-bold text-slate-900 truncate">{safeHighlightHref}</span>
                       <ExternalLink size={15} className="text-[#1c7ed6] shrink-0" />
                     </a>
                   ) : (
@@ -1977,40 +1956,48 @@ function OffersSection({ offers }) {
   );
 }
 function SocialLinksRow({ player, twitterHandle }) {
+  const hudlHref = ensureHttps(player.hudlProfileUrl);
+  const maxPrepsHref = ensureHttps(player.maxPrepsUrl);
+  const ncsaHref = ensureHttps(player.ncsaUrl);
+  const twitterHref = formatSocialUrl('twitter', twitterHandle);
+  const instagramHref = formatSocialUrl('instagram', player.instagram);
+  const youtubeHref = formatSocialUrl('youtube', player.youtube);
+  const tiktokHref = formatSocialUrl('tiktok', player.tiktok);
+
   return (
     <div className="flex flex-wrap gap-2">
-      {player.hudlProfileUrl && (
-        <a href={ensureHttps(player.hudlProfileUrl)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
+      {hudlHref && (
+        <a href={hudlHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
           <PlayCircle size={13} className="text-orange-500" /> Hudl <ExternalLink size={10} className="text-slate-400" />
         </a>
       )}
-      {player.maxPrepsUrl && (
-        <a href={ensureHttps(player.maxPrepsUrl)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
+      {maxPrepsHref && (
+        <a href={maxPrepsHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
           <Trophy size={13} className="text-[#1c7ed6]" /> MaxPreps <ExternalLink size={10} className="text-slate-400" />
         </a>
       )}
-      {player.ncsaUrl && (
-        <a href={ensureHttps(player.ncsaUrl)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
+      {ncsaHref && (
+        <a href={ncsaHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
           <GraduationCap size={13} className="text-emerald-600" /> NCSA <ExternalLink size={10} className="text-slate-400" />
         </a>
       )}
-      {twitterHandle && (
-        <a href={formatSocialUrl('twitter', twitterHandle)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
+      {twitterHref && (
+        <a href={twitterHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
           <Share2 size={13} className="text-slate-700" /> X / Twitter <ExternalLink size={10} className="text-slate-400" />
         </a>
       )}
-      {player.instagram && (
-        <a href={formatSocialUrl('instagram', player.instagram)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
+      {instagramHref && (
+        <a href={instagramHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
           <Camera size={13} className="text-[#d6336c]" /> Instagram <ExternalLink size={10} className="text-slate-400" />
         </a>
       )}
-      {player.youtube && (
-        <a href={formatSocialUrl('youtube', player.youtube)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
+      {youtubeHref && (
+        <a href={youtubeHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
           <Video size={13} className="text-rose-600" /> YouTube <ExternalLink size={10} className="text-slate-400" />
         </a>
       )}
-      {player.tiktok && (
-        <a href={formatSocialUrl('tiktok', player.tiktok)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
+      {tiktokHref && (
+        <a href={tiktokHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
           <PlayCircle size={13} className="text-slate-700" /> TikTok <ExternalLink size={10} className="text-slate-400" />
         </a>
       )}

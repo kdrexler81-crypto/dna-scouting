@@ -33,7 +33,7 @@ export const Footer = () => {
     if (!email.trim()) return;
 
     if (MAILERLITE_FORM_URL) {
-      window.open(MAILERLITE_FORM_URL, '_blank', 'noreferrer');
+      window.open(MAILERLITE_FORM_URL, '_blank', 'noopener,noreferrer');
     } else {
       window.location.href = `mailto:info@dnaflagfootball.com?subject=Subscribe%20to%20DNA%20Weekly%20Briefing&body=Please%20add%20${encodeURIComponent(email.trim())}%20to%20the%20weekly%20girls%27%20flag%20football%20mailing%20list.`;
     }

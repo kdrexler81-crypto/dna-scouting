@@ -21,6 +21,8 @@ const {
   enforceRateLimit,
   assertSafeExternalUrl,
   safeFetch,
+  sanitizeExternalHttpUrl,
+  assertAllowedImageProxyUrl,
 } = require("./securityHelpers");
 const geminiApiKey = defineSecret("GEMINI_API_KEY");
 
@@ -57,6 +59,12 @@ const SEASON_STATS_RATE_LIMIT_MAX = 10;
 const SEASON_STATS_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 const LINK_FAMILY_MAX_FAILED_ATTEMPTS = 5;
 const LINK_FAMILY_WINDOW_MS = 15 * 60 * 1000;
+const LINK_FAMILY_ATHLETE_MAX_FAILED_ATTEMPTS = 10;
+const LINK_FAMILY_ATHLETE_WINDOW_MS = 60 * 60 * 1000;
+const MODERATE_RATE_LIMIT_MAX = 30;
+const MODERATE_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
+const PROXY_RATE_LIMIT_MAX = 30;
+const PROXY_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 
 if (admin.apps.length === 0) {
   admin.initializeApp();
@@ -79,6 +87,13 @@ exports.importExternalProfile = onCall({ cors: true, maxInstances: 5 }, async (r
   const rawUrl = (request.data?.url || "").trim();
   const validatedUrl = await assertSafeExternalUrl(rawUrl, PROFILE_IMPORT_ALLOWED_HOSTS);
   const safeUrl = validatedUrl.toString();
+
+  await enforceRateLimit(db, `importExternalProfile_${request.auth.uid}`, {
+    maxRequests: PROXY_RATE_LIMIT_MAX,
+    windowMs: PROXY_RATE_LIMIT_WINDOW_MS,
+    uid: request.auth.uid,
+    message: "Hourly profile import limit reached (30/hour). Please try again later.",
+  });
   const host = validatedUrl.hostname.toLowerCase();
   const pathnameLower = validatedUrl.pathname.toLowerCase();
 
@@ -237,6 +252,8 @@ exports.linkFamilyAccount = onCall({ maxInstances: 10 }, async (request) => {
 
     const rateLimitDocId = assertSafeId(`linkFamily_${uid}`, "rateLimitId");
     const rateLimitRef = db.doc(`_rateLimits/${rateLimitDocId}`);
+    const athleteRateLimitDocId = assertSafeId(`linkFamilyAthlete_${cleanAthleteId}`, "athleteRateLimitId");
+    const athleteRateLimitRef = db.doc(`_rateLimits/${athleteRateLimitDocId}`);
     const playerRef = db.doc(`artifacts/${cleanAppId}/public/data/players/${cleanAthleteId}`);
     const playerPiiRef = getPlayerPiiRef(cleanAppId, cleanAthleteId);
     const collectionName = role === "parent" ? "parents" : "athletes";
@@ -246,8 +263,11 @@ exports.linkFamilyAccount = onCall({ maxInstances: 10 }, async (request) => {
     const txResult = await db.runTransaction(async (tx) => {
       const now = Date.now();
 
-      // 1. Check per-UID failed-attempt lockout FIRST (before touching playerRef/playerPiiRef)
-      const rateSnap = await tx.get(rateLimitRef);
+      // 1. Check BOTH per-UID and per-athlete failed-attempt lockouts FIRST
+      const [rateSnap, athleteRateSnap] = await Promise.all([
+        tx.get(rateLimitRef),
+        tx.get(athleteRateLimitRef),
+      ]);
       const rateData = rateSnap.exists ? rateSnap.data() || {} : {};
       const recentTimestamps = Array.isArray(rateData.timestamps)
         ? rateData.timestamps.filter((ts) => typeof ts === "number" && now - ts < LINK_FAMILY_WINDOW_MS)
@@ -255,6 +275,17 @@ exports.linkFamilyAccount = onCall({ maxInstances: 10 }, async (request) => {
 
       if (recentTimestamps.length >= LINK_FAMILY_MAX_FAILED_ATTEMPTS) {
         return { outcome: "rate-limited" };
+      }
+
+      const athleteRateData = athleteRateSnap.exists ? athleteRateSnap.data() || {} : {};
+      const athleteRecentTimestamps = Array.isArray(athleteRateData.timestamps)
+        ? athleteRateData.timestamps.filter(
+            (ts) => typeof ts === "number" && now - ts < LINK_FAMILY_ATHLETE_WINDOW_MS
+          )
+        : [];
+
+      if (athleteRecentTimestamps.length >= LINK_FAMILY_ATHLETE_MAX_FAILED_ATTEMPTS) {
+        return { outcome: "athlete-rate-limited" };
       }
 
       // 2. Read public player doc and private playerPii doc atomically
@@ -273,9 +304,15 @@ exports.linkFamilyAccount = onCall({ maxInstances: 10 }, async (request) => {
       // 3. Verify access code BEFORE checking claim status (prevents enumeration & rate-limit bypass)
       if (!player || !safeCodeEquals(trimmedCode, storedCode)) {
         recentTimestamps.push(now);
+        athleteRecentTimestamps.push(now);
         tx.set(rateLimitRef, {
           uid,
           timestamps: recentTimestamps,
+          updatedAt: now,
+        });
+        tx.set(athleteRateLimitRef, {
+          athleteId: cleanAthleteId,
+          timestamps: athleteRecentTimestamps,
           updatedAt: now,
         });
         return { outcome: "invalid-code" };
@@ -337,7 +374,7 @@ exports.linkFamilyAccount = onCall({ maxInstances: 10 }, async (request) => {
       return { outcome: "linked" };
     });
 
-    if (txResult.outcome === "rate-limited") {
+    if (txResult.outcome === "rate-limited" || txResult.outcome === "athlete-rate-limited") {
       throw new HttpsError(
         "resource-exhausted",
         "Too many failed access code attempts. Please try again later."
@@ -514,6 +551,10 @@ exports.sendMessage = onCall({ maxInstances: 10 }, async (request) => {
     const msgRef = await db.collection(`artifacts/${cleanAppId}/public/data/messages`).add(messageData);
 
     const threadRef = db.doc(`artifacts/${cleanAppId}/public/data/threads/${threadId}`);
+    const threadPreview =
+      status === "approved"
+        ? trimmedContent.substring(0, 60) + (trimmedContent.length > 60 ? "..." : "")
+        : "Pending parent approval";
     await threadRef.set({
       threadId,
       scoutId: cleanScoutId,
@@ -526,7 +567,7 @@ exports.sendMessage = onCall({ maxInstances: 10 }, async (request) => {
       guardianUid: pii.guardianUid || null,
       guardianEmail: pii.guardianEmail,
       lastUpdate: timestamp,
-      lastMessagePreview: trimmedContent.substring(0, 60) + (trimmedContent.length > 60 ? "..." : ""),
+      lastMessagePreview: threadPreview,
     }, { merge: true });
 
     if (emailTarget) {
@@ -586,92 +627,131 @@ exports.moderateMessage = onCall({ maxInstances: 10 }, async (request) => {
     const decision = rawAction === "approve" || rawAction === "approved" ? "approved" : "rejected";
 
     const msgRef = db.doc(`artifacts/${cleanAppId}/public/data/messages/${cleanMessageId}`);
-    const msgSnap = await msgRef.get();
-    if (!msgSnap.exists) throw new HttpsError("not-found", "Message not found.");
-
-    const msgData = msgSnap.data() || {};
-    if (cleanThreadId && msgData.threadId !== cleanThreadId) {
-      throw new HttpsError("invalid-argument", "threadId does not match message.");
-    }
-
     const uid = request.auth.uid;
     const callerIsAdmin = await isCallerAdmin(request, db, cleanAppId);
 
-    // Fetch player & private playerPii docs after validating msgData.athleteId to prevent path traversal
-    let playerData = null;
-    let playerPiiData = null;
-    if (msgData.athleteId !== undefined && msgData.athleteId !== null && msgData.athleteId !== "") {
-      const safeMsgAthleteId = assertSafeId(msgData.athleteId, "message.athleteId");
-      const [playerSnap, playerPiiSnap] = await Promise.all([
-        db.doc(`artifacts/${cleanAppId}/public/data/players/${safeMsgAthleteId}`).get(),
-        getPlayerPiiRef(cleanAppId, safeMsgAthleteId).get(),
-      ]);
-      if (playerSnap.exists) {
-        playerData = playerSnap.data() || {};
-      }
-      if (playerPiiSnap.exists) {
-        playerPiiData = playerPiiSnap.data() || {};
-      }
-    }
-    const pii = resolvePlayerPii(playerData, playerPiiData);
-
-    // Authorize ONLY owning guardian (UID or verified guardianEmail) or allowlisted Admin
-    const isAuthorizedGuardian =
-      (typeof pii.guardianUid === "string" && pii.guardianUid === uid) ||
-      (typeof msgData.guardianUid === "string" && msgData.guardianUid === uid) ||
-      isVerifiedEmailMatch(request, msgData.guardianEmail) ||
-      isVerifiedEmailMatch(request, pii.guardianEmail);
-
-    if (!callerIsAdmin && !isAuthorizedGuardian) {
-      throw new HttpsError("permission-denied", "Not authorized to moderate this message.");
-    }
-
-    const moderatedAt = Date.now();
-    await msgRef.update({
-      status: decision,
-      moderatedBy: uid,
-      moderatedAt,
+    // Per-UID rate limit on moderation actions (30/hr)
+    await enforceRateLimit(db, `moderateMessage_${uid}`, {
+      maxRequests: MODERATE_RATE_LIMIT_MAX,
+      windowMs: MODERATE_RATE_LIMIT_WINDOW_MS,
+      uid,
+      message: "Hourly moderation limit reached (30/hour). Please try again later.",
     });
 
-    if (
-      decision === "approved" &&
-      msgData.senderRole === "athlete" &&
-      typeof msgData.scoutId === "string" &&
-      msgData.scoutId.trim()
-    ) {
-      const safeScoutId = assertSafeId(msgData.scoutId, "message.scoutId");
-      const scoutRef = db.doc(`artifacts/${cleanAppId}/public/data/recruiters/${safeScoutId}`);
-      const scoutSnap = await scoutRef.get();
-      if (scoutSnap.exists && scoutSnap.data().email) {
-        try {
-          const safeAthleteName = escapeHtml(msgData.athleteName || "Prospect");
-          const safeContentPreview = escapeHtml(
-            String(msgData.content || "").substring(0, 200)
-          ).replace(/\r?\n/g, "<br>");
-          const previewHtml = safeContentPreview
-            ? `
+    const moderatedAt = Date.now();
+    await db.runTransaction(async (tx) => {
+      const msgSnap = await tx.get(msgRef);
+      if (!msgSnap.exists) {
+        throw new HttpsError("not-found", "Message not found.");
+      }
+
+      const msgData = msgSnap.data() || {};
+      if (cleanThreadId && msgData.threadId !== cleanThreadId) {
+        throw new HttpsError("invalid-argument", "threadId does not match message.");
+      }
+
+      // Fetch player & private playerPii docs after validating msgData.athleteId to prevent path traversal
+      let playerData = null;
+      let playerPiiData = null;
+      if (msgData.athleteId !== undefined && msgData.athleteId !== null && msgData.athleteId !== "") {
+        const safeMsgAthleteId = assertSafeId(msgData.athleteId, "message.athleteId");
+        const [playerSnap, playerPiiSnap] = await Promise.all([
+          tx.get(db.doc(`artifacts/${cleanAppId}/public/data/players/${safeMsgAthleteId}`)),
+          tx.get(getPlayerPiiRef(cleanAppId, safeMsgAthleteId)),
+        ]);
+        if (playerSnap.exists) {
+          playerData = playerSnap.data() || {};
+        }
+        if (playerPiiSnap.exists) {
+          playerPiiData = playerPiiSnap.data() || {};
+        }
+      }
+      const pii = resolvePlayerPii(playerData, playerPiiData);
+
+      // Authorize ONLY owning guardian (UID or verified guardianEmail) or allowlisted Admin
+      const isAuthorizedGuardian =
+        (typeof pii.guardianUid === "string" && pii.guardianUid === uid) ||
+        (typeof msgData.guardianUid === "string" && msgData.guardianUid === uid) ||
+        isVerifiedEmailMatch(request, msgData.guardianEmail) ||
+        isVerifiedEmailMatch(request, pii.guardianEmail);
+
+      if (!callerIsAdmin && !isAuthorizedGuardian) {
+        throw new HttpsError("permission-denied", "Not authorized to moderate this message.");
+      }
+
+      // Enforce one-time state transition from draft/pending only (prevents duplicate email bombing)
+      if (msgData.status !== "draft" && msgData.status !== "pending") {
+        throw new HttpsError(
+          "failed-precondition",
+          "Message has already been moderated."
+        );
+      }
+
+      // Read scout doc inside transaction before writes if scout notification email is needed
+      let scoutEmail = "";
+      if (
+        decision === "approved" &&
+        msgData.senderRole === "athlete" &&
+        typeof msgData.scoutId === "string" &&
+        msgData.scoutId.trim()
+      ) {
+        const safeScoutId = assertSafeId(msgData.scoutId, "message.scoutId");
+        const scoutRef = db.doc(`artifacts/${cleanAppId}/public/data/recruiters/${safeScoutId}`);
+        const scoutSnap = await tx.get(scoutRef);
+        if (scoutSnap.exists && typeof scoutSnap.data()?.email === "string") {
+          scoutEmail = scoutSnap.data().email.trim();
+        }
+      }
+
+      tx.update(msgRef, {
+        status: decision,
+        moderatedBy: uid,
+        moderatedAt,
+      });
+
+      if (decision === "approved" && typeof msgData.threadId === "string" && msgData.threadId.trim()) {
+        const safeThreadId = assertSafeId(msgData.threadId, "message.threadId");
+        const rawContent = String(msgData.content || "");
+        const approvedPreview = rawContent.substring(0, 60) + (rawContent.length > 60 ? "..." : "");
+        tx.set(
+          db.doc(`artifacts/${cleanAppId}/public/data/threads/${safeThreadId}`),
+          {
+            lastUpdate: moderatedAt,
+            lastMessagePreview: approvedPreview,
+          },
+          { merge: true }
+        );
+      }
+
+      if (scoutEmail) {
+        const safeAthleteName = escapeHtml(msgData.athleteName || "Prospect");
+        const safeContentPreview = escapeHtml(
+          String(msgData.content || "").substring(0, 200)
+        ).replace(/\r?\n/g, "<br>");
+        const previewHtml = safeContentPreview
+          ? `
                   <div style="background-color: #f8fafc; padding: 16px; margin: 20px 0; border-radius: 8px; border-left: 4px solid #1c7ed6;">
                     <p style="color: #334155; margin: 0; font-style: italic;">"${safeContentPreview}"</p>
                   </div>`
-            : "";
-          await db.collection("mail").add({
-            to: scoutSnap.data().email,
-            message: {
-              subject: sanitizeEmailSubject(
-                `New Message from ${msgData.athleteName || "Prospect"}`
-              ),
-              html: `
+          : "";
+        const mailRef = db.collection("mail").doc();
+        tx.set(mailRef, {
+          to: scoutEmail,
+          message: {
+            subject: sanitizeEmailSubject(
+              `New Message from ${msgData.athleteName || "Prospect"}`
+            ),
+            html: `
                 <div style="font-family: 'Inter', sans-serif; max-width: 500px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px;">
                   <h2 style="color: #0f172a; margin-top: 0; text-transform: uppercase;">New Prospect Message</h2>
                   <p style="color: #475569; line-height: 1.6;"><strong>${safeAthleteName}</strong> has sent you a secure message.</p>${previewHtml}
                   <a href="https://dnaflagratings.com" style="display: inline-block; padding: 14px 24px; background-color: #1c7ed6; color: white; text-decoration: none; font-weight: bold; border-radius: 8px; text-transform: uppercase;">Open Scout Portal</a>
                 </div>
               `,
-            },
-          });
-        } catch (e) { logger.error("Scout email queue failed:", e); }
+          },
+        });
       }
-    }
+    });
 
     return { success: true, status: decision, moderatedBy: uid, moderatedAt };
   } catch (err) {
@@ -708,8 +788,17 @@ exports.markMessageRead = onCall({ maxInstances: 10 }, async (request) => {
     let isIntendedRecipient = false;
 
     if (msgData.senderRole === "athlete" || msgData.senderRole === "parent") {
-      // Sent by athlete/family to scout: ONLY the thread's scout may mark as read
-      isIntendedRecipient = typeof msgData.scoutId === "string" && msgData.scoutId === uid;
+      // Sent by athlete/family to scout: ONLY the thread's APPROVED scout may mark an APPROVED message as read
+      if (
+        typeof msgData.scoutId === "string" &&
+        msgData.scoutId === uid &&
+        msgData.status === "approved"
+      ) {
+        const scoutSnap = await db
+          .doc(`artifacts/${cleanAppId}/public/data/recruiters/${uid}`)
+          .get();
+        isIntendedRecipient = scoutSnap.exists && scoutSnap.data()?.approved === true;
+      }
     } else if (msgData.senderRole === "scout") {
       // Sent by scout to athlete/family: ONLY the linked athlete or guardian may mark as read
       let playerData = null;
@@ -804,7 +893,7 @@ async function runCollegeUpdateScan(targetAppId = COLLEGE_APP_ID) {
         await pendingRef.add({
           title: cleanTitle,
           type: feedConfig.type,
-          link: item.link || "",
+          link: sanitizeExternalHttpUrl(item.link || ""),
           source: item.creator || "College Flag Radar",
           pubDate: item.pubDate || "",
           status: "pending",
@@ -894,9 +983,19 @@ exports.fetchImageAsDataUrl = onCall({ cors: true, maxInstances: 5 }, async (req
   }
 
   const imageUrl = (request.data?.url || "").trim();
+  const validatedImageUrl = assertAllowedImageProxyUrl(imageUrl, {
+    allowEmulatorBucket: process.env.FUNCTIONS_EMULATOR === "true",
+  });
+
+  await enforceRateLimit(db, `fetchImageAsDataUrl_${request.auth.uid}`, {
+    maxRequests: PROXY_RATE_LIMIT_MAX,
+    windowMs: PROXY_RATE_LIMIT_WINDOW_MS,
+    uid: request.auth.uid,
+    message: "Hourly image proxy limit reached (30/hour). Please try again later.",
+  });
 
   try {
-    const { buffer, contentType } = await safeFetch(imageUrl, {
+    const { buffer, contentType } = await safeFetch(validatedImageUrl.toString(), {
       allowedHosts: IMAGE_PROXY_ALLOWED_HOSTS,
       maxBytes: 5 * 1024 * 1024,
       timeoutMs: 10000,
@@ -982,7 +1081,7 @@ Only include events with a confirmed future date and a real URL.`;
       division: String(ev.division || "Showcase").trim(),
       grades: String(ev.grades || "Grades 9-12").trim(),
       cost: String(ev.cost || "See Link").trim(),
-      registrationUrl: String(ev.registrationUrl || "").trim(),
+      registrationUrl: sanitizeExternalHttpUrl(String(ev.registrationUrl || "")),
       source: "ai_radar",
       isDnaFeatured: false,
       createdAt: Date.now(),

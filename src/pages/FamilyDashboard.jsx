@@ -174,27 +174,50 @@ export const FamilyDashboard = ({ viewMode }) => {
 
   // DATA FETCHING: PARENT MODERATION QUEUE
   useEffect(() => {
-    if (viewMode !== 'parent' || !user?.email || !db) return;
-    const q = query(collection(db, 'artifacts', appId, 'public', 'data', 'messages'), where("guardianEmail", "==", user.email));
-    const unsub = onSnapshot(q, (snap) => {
-      const msgs = []; snap.forEach(doc => msgs.push({ id: doc.id, ...doc.data() }));
-      msgs.sort((a,b) => b.timestamp - a.timestamp);
+    if (viewMode !== 'parent' || !activeUid || !db) return;
+    const msgsCol = collection(db, 'artifacts', appId, 'public', 'data', 'messages');
+    const byUid = new Map();
+    const byEmail = new Map();
+
+    const syncMerged = () => {
+      const merged = new Map([...byEmail, ...byUid]);
+      const msgs = Array.from(merged.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
       setParentMessages(msgs);
-    });
-    return () => unsub();
-  }, [viewMode, user, db, appId]);
+    };
+
+    const unsubs = [
+      onSnapshot(query(msgsCol, where("guardianUid", "==", activeUid)), (snap) => {
+        byUid.clear();
+        snap.forEach((d) => byUid.set(d.id, { id: d.id, ...d.data() }));
+        syncMerged();
+      }),
+    ];
+
+    const verifiedEmail = authUser?.emailVerified ? (authUser.email || user?.email) : null;
+    if (verifiedEmail) {
+      unsubs.push(
+        onSnapshot(query(msgsCol, where("guardianEmail", "==", verifiedEmail)), (snap) => {
+          byEmail.clear();
+          snap.forEach((d) => byEmail.set(d.id, { id: d.id, ...d.data() }));
+          syncMerged();
+        })
+      );
+    }
+
+    return () => unsubs.forEach((u) => u());
+  }, [viewMode, activeUid, authUser?.emailVerified, authUser?.email, user?.email, db, appId]);
 
   // DATA FETCHING: ATHLETE THREADS
   useEffect(() => {
-    if (viewMode !== 'athlete' || !activeAthlete || !db) return;
-    const q = query(collection(db, 'artifacts', appId, 'public', 'data', 'threads'), where("athleteId", "==", activeAthlete.id));
+    if (viewMode !== 'athlete' || !activeUid || !db) return;
+    const q = query(collection(db, 'artifacts', appId, 'public', 'data', 'threads'), where("athleteUid", "==", activeUid));
     const unsub = onSnapshot(q, (snap) => {
       const th = []; snap.forEach(doc => th.push({ id: doc.id, ...doc.data() }));
       th.sort((a,b) => b.lastUpdate - a.lastUpdate);
       setThreads(th);
     });
     return () => unsub();
-  }, [viewMode, activeAthlete, db, appId]);
+  }, [viewMode, activeUid, db, appId]);
 
   // DATA FETCHING: ATHLETE ACTIVE THREAD MESSAGES
   useEffect(() => {
@@ -266,7 +289,7 @@ export const FamilyDashboard = ({ viewMode }) => {
 
     if (!college.email) {
       const searchQuery = `${college.name} women's flag football coach email staff directory`;
-      window.open(`https://www.google.com/search?q=${encodeURIComponent(searchQuery)}`, '_blank');
+      window.open(`https://www.google.com/search?q=${encodeURIComponent(searchQuery)}`, '_blank', 'noopener,noreferrer');
       return;
     }
 

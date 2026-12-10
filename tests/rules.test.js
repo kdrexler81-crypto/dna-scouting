@@ -288,7 +288,7 @@ describe('DNA Flag Ratings — Firestore Security Rules Gate', () => {
       );
     });
 
-    it('can read and write own compliance inbox threads', async () => {
+    it('can read own compliance inbox threads and is denied direct thread writes', async () => {
       const db = testEnv
         .authenticatedContext(USERS.athlete.uid, { email: USERS.athlete.email })
         .firestore();
@@ -300,12 +300,13 @@ describe('DNA Flag Ratings — Firestore Security Rules Gate', () => {
         getDocs(
           query(
             collection(db, ...dataPath('threads')),
-            where('athleteId', '==', 'player-1')
+            where('athleteUid', '==', USERS.athlete.uid)
           )
         )
       );
 
-      await assertSucceeds(
+      // Direct client writes to threads are admin/Cloud Functions only
+      await assertFails(
         updateDoc(threadRef, {
           lastMessagePreview: 'Thanks Coach, excited to connect!',
           lastUpdate: Date.now(),
@@ -469,7 +470,7 @@ describe('DNA Flag Ratings — Firestore Security Rules Gate', () => {
   // 3. PARENT ROLE
   // =========================================================================
   describe('Parent Role', () => {
-    it('can read/write linked family inbox threads and view the college directory', async () => {
+    it('can read linked family inbox threads, is denied direct thread writes, and can view the college directory', async () => {
       const db = testEnv
         .authenticatedContext(USERS.parent.uid, { email: USERS.parent.email })
         .firestore();
@@ -477,6 +478,14 @@ describe('DNA Flag Ratings — Firestore Security Rules Gate', () => {
       const threadRef = doc(db, ...dataPath('threads', `${USERS.scoutEdu.uid}_player-1`));
       await assertSucceeds(getDoc(threadRef));
       await assertSucceeds(
+        getDocs(
+          query(
+            collection(db, ...dataPath('threads')),
+            where('guardianUid', '==', USERS.parent.uid)
+          )
+        )
+      );
+      await assertFails(
         updateDoc(threadRef, {
           lastMessagePreview: 'Parent reviewed & approved thread.',
           lastUpdate: Date.now(),
@@ -810,6 +819,358 @@ describe('DNA Flag Ratings — Firestore Security Rules Gate', () => {
       await assertSucceeds(getDocs(collection(unauthDb, ...dataPath('players'))));
       await assertSucceeds(getDoc(doc(scoutDb, ...dataPath('players', 'player-1'))));
       await assertSucceeds(getDocs(collection(scoutDb, ...dataPath('players'))));
+    });
+  });
+
+  // =========================================================================
+  // 7. PASS 4: FULL-SITE AUDIT REMEDIATION (BATCHES 4A–4D)
+  // =========================================================================
+  describe('Pass 4 — Audit Remediation Security Gates', () => {
+    it('C1: blocks fresh unrelated user from writing linkedAthleteId/uid/role to athletes/{uid} or parents/{uid} and reading another athlete threads/messages', async () => {
+      const attackerUid = 'uid-fresh-attacker';
+      const attackerDb = testEnv
+        .authenticatedContext(attackerUid, { email: 'attacker@example.com', email_verified: true })
+        .firestore();
+
+      // Seed a private message for player-1
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await setDoc(doc(ctx.firestore(), ...dataPath('messages', 'msg-secret-1')), {
+          threadId: `${USERS.scoutEdu.uid}_player-1`,
+          athleteId: 'player-1',
+          scoutId: USERS.scoutEdu.uid,
+          athleteUid: USERS.athlete.uid,
+          athleteEmail: USERS.athlete.email,
+          guardianUid: USERS.parent.uid,
+          guardianEmail: USERS.parent.email,
+          senderId: USERS.scoutEdu.uid,
+          senderRole: 'scout',
+          content: 'Confidential recruiting message',
+          status: 'approved',
+          timestamp: Date.now(),
+        });
+      });
+
+      // Cannot create athletes/{uid} or parents/{uid} with linkedAthleteId / uid / role
+      await assertFails(
+        setDoc(doc(attackerDb, ...dataPath('athletes', attackerUid)), {
+          uid: attackerUid,
+          role: 'athlete',
+          linkedAthleteId: 'player-1',
+        })
+      );
+      await assertFails(
+        setDoc(doc(attackerDb, ...dataPath('parents', attackerUid)), {
+          uid: attackerUid,
+          role: 'parent',
+          linkedAthleteId: 'player-1',
+        })
+      );
+
+      // Existing athlete cannot mutate linkedAthleteId, uid, or role on own athletes/{uid} doc
+      const athleteDb = testEnv
+        .authenticatedContext(USERS.athlete.uid, { email: USERS.athlete.email, email_verified: true })
+        .firestore();
+      await assertFails(
+        updateDoc(doc(athleteDb, ...dataPath('athletes', USERS.athlete.uid)), {
+          linkedAthleteId: 'player-2',
+        })
+      );
+      await assertFails(
+        updateDoc(doc(athleteDb, ...dataPath('athletes', USERS.athlete.uid)), {
+          uid: 'spoofed-uid',
+        })
+      );
+      await assertFails(
+        updateDoc(doc(athleteDb, ...dataPath('athletes', USERS.athlete.uid)), {
+          role: 'parent',
+        })
+      );
+
+      // Attacker cannot read player-1 threads or messages
+      await assertFails(getDoc(doc(attackerDb, ...dataPath('threads', `${USERS.scoutEdu.uid}_player-1`))));
+      await assertFails(
+        getDocs(query(collection(attackerDb, ...dataPath('threads')), where('athleteId', '==', 'player-1')))
+      );
+      await assertFails(getDoc(doc(attackerDb, ...dataPath('messages', 'msg-secret-1'))));
+      await assertFails(
+        getDocs(query(collection(attackerDb, ...dataPath('messages')), where('athleteId', '==', 'player-1')))
+      );
+
+      // Even if a legacy/poisoned athletes/{attackerUid} or parents/{attackerUid} doc exists with linkedAthleteId: 'player-1',
+      // attackerUid MUST STILL get permission-denied reading player-1 threads and messages
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await setDoc(doc(ctx.firestore(), ...dataPath('athletes', attackerUid)), {
+          uid: attackerUid,
+          email: 'attacker@example.com',
+          role: 'athlete',
+          linkedAthleteId: 'player-1',
+        });
+        await setDoc(doc(ctx.firestore(), ...dataPath('parents', attackerUid)), {
+          uid: attackerUid,
+          email: 'attacker@example.com',
+          role: 'parent',
+          linkedAthleteId: 'player-1',
+        });
+      });
+
+      await assertFails(getDoc(doc(attackerDb, ...dataPath('threads', `${USERS.scoutEdu.uid}_player-1`))));
+      await assertFails(
+        getDocs(query(collection(attackerDb, ...dataPath('threads')), where('athleteId', '==', 'player-1')))
+      );
+      await assertFails(getDoc(doc(attackerDb, ...dataPath('messages', 'msg-secret-1'))));
+      await assertFails(
+        getDocs(query(collection(attackerDb, ...dataPath('messages')), where('athleteId', '==', 'player-1')))
+      );
+    });
+
+    it('C3: blocks unapproved scout and random user from creating threads or mutating guardianUid/athleteUid/guardianEmail on existing threads', async () => {
+      // Seed an unapproved .edu scout
+      const unapprovedScoutUid = 'uid-unapproved-scout';
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await setDoc(doc(ctx.firestore(), ...dataPath('recruiters', unapprovedScoutUid)), {
+          name: 'Coach Pending',
+          school: 'Pending U',
+          email: 'pending@college.edu',
+          role: 'recruiter',
+          approved: false,
+          createdAt: Date.now(),
+        });
+      });
+
+      const unapprovedDb = testEnv
+        .authenticatedContext(unapprovedScoutUid, { email: 'pending@college.edu', email_verified: true })
+        .firestore();
+      const randomDb = testEnv
+        .authenticatedContext('uid-random-user', { email: 'random@example.com', email_verified: true })
+        .firestore();
+      const approvedScoutDb = testEnv
+        .authenticatedContext(USERS.scoutEdu.uid, { email: USERS.scoutEdu.email, email_verified: true })
+        .firestore();
+
+      // Neither unapproved scout nor random user nor even approved scout can create threads directly from client
+      await assertFails(
+        setDoc(doc(unapprovedDb, ...dataPath('threads', `${unapprovedScoutUid}_player-1`)), {
+          threadId: `${unapprovedScoutUid}_player-1`,
+          scoutId: unapprovedScoutUid,
+          athleteId: 'player-1',
+        })
+      );
+      await assertFails(
+        setDoc(doc(randomDb, ...dataPath('threads', 'hijack_player-1')), {
+          threadId: 'hijack_player-1',
+          scoutId: 'uid-random-user',
+          athleteId: 'player-1',
+          guardianUid: 'uid-random-user',
+        })
+      );
+
+      // Cannot mutate ANY field on an existing thread (even as an approved scout participant)
+      const existingThreadRef = doc(approvedScoutDb, ...dataPath('threads', `${USERS.scoutEdu.uid}_player-1`));
+      await assertFails(updateDoc(existingThreadRef, { guardianUid: 'uid-attacker' }));
+      await assertFails(updateDoc(existingThreadRef, { athleteUid: 'uid-attacker' }));
+      await assertFails(updateDoc(existingThreadRef, { guardianEmail: 'attacker@evil.com' }));
+      await assertFails(updateDoc(existingThreadRef, { lastMessagePreview: 'Tampered scout preview' }));
+      await assertFails(updateDoc(existingThreadRef, { lastUpdate: Date.now() }));
+    });
+
+    it('High #2: enforces parental moderation status on messages reads (scout blocked on draft, athlete blocked on pending/rejected, parent & admin read all)', async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        const db = ctx.firestore();
+        const base = {
+          threadId: `${USERS.scoutEdu.uid}_player-1`,
+          athleteId: 'player-1',
+          scoutId: USERS.scoutEdu.uid,
+          athleteUid: USERS.athlete.uid,
+          athleteEmail: USERS.athlete.email,
+          guardianUid: USERS.parent.uid,
+          guardianEmail: USERS.parent.email,
+          timestamp: Date.now(),
+        };
+
+        await setDoc(doc(db, ...dataPath('messages', 'msg-athlete-draft')), {
+          ...base,
+          senderId: USERS.athlete.uid,
+          senderRole: 'athlete',
+          content: 'Unapproved minor draft reply',
+          status: 'draft',
+        });
+        await setDoc(doc(db, ...dataPath('messages', 'msg-scout-pending')), {
+          ...base,
+          senderId: USERS.scoutEdu.uid,
+          senderRole: 'scout',
+          content: 'Unapproved inbound scout message',
+          status: 'pending',
+        });
+        await setDoc(doc(db, ...dataPath('messages', 'msg-scout-rejected')), {
+          ...base,
+          senderId: USERS.scoutEdu.uid,
+          senderRole: 'scout',
+          content: 'Parent-blocked scout message',
+          status: 'rejected',
+        });
+        await setDoc(doc(db, ...dataPath('messages', 'msg-approved')), {
+          ...base,
+          senderId: USERS.athlete.uid,
+          senderRole: 'athlete',
+          content: 'Parent-approved reply',
+          status: 'approved',
+        });
+      });
+
+      const scoutDb = testEnv
+        .authenticatedContext(USERS.scoutEdu.uid, { email: USERS.scoutEdu.email, email_verified: true })
+        .firestore();
+      const athleteDb = testEnv
+        .authenticatedContext(USERS.athlete.uid, { email: USERS.athlete.email, email_verified: true })
+        .firestore();
+      const parentDb = testEnv
+        .authenticatedContext(USERS.parent.uid, { email: USERS.parent.email, email_verified: true })
+        .firestore();
+      const adminDb = testEnv
+        .authenticatedContext(USERS.admin.uid, { email: USERS.admin.email, email_verified: true })
+        .firestore();
+
+      // Approved scout DENIED on athlete draft, ALLOWED on approved & own sent
+      await assertFails(getDoc(doc(scoutDb, ...dataPath('messages', 'msg-athlete-draft'))));
+      await assertSucceeds(getDoc(doc(scoutDb, ...dataPath('messages', 'msg-approved'))));
+      await assertSucceeds(getDoc(doc(scoutDb, ...dataPath('messages', 'msg-scout-pending'))));
+
+      // Athlete DENIED on scout pending & rejected, ALLOWED on own draft & approved
+      await assertFails(getDoc(doc(athleteDb, ...dataPath('messages', 'msg-scout-pending'))));
+      await assertFails(getDoc(doc(athleteDb, ...dataPath('messages', 'msg-scout-rejected'))));
+      await assertSucceeds(getDoc(doc(athleteDb, ...dataPath('messages', 'msg-athlete-draft'))));
+      await assertSucceeds(getDoc(doc(athleteDb, ...dataPath('messages', 'msg-approved'))));
+
+      // Parent & Admin ALLOWED on all statuses
+      for (const db of [parentDb, adminDb]) {
+        for (const msgId of ['msg-athlete-draft', 'msg-scout-pending', 'msg-scout-rejected', 'msg-approved']) {
+          await assertSucceeds(getDoc(doc(db, ...dataPath('messages', msgId))));
+        }
+      }
+    });
+
+    it('High #3: locks players.views to +1 int and restricts recentViews to approved scouts <= 50 entries', async () => {
+      const unauthDb = testEnv.unauthenticatedContext().firestore();
+      const scoutDb = testEnv
+        .authenticatedContext(USERS.scoutEdu.uid, { email: USERS.scoutEdu.email, email_verified: true })
+        .firestore();
+
+      const unauthPlayerRef = doc(unauthDb, ...dataPath('players', 'player-1'));
+      // Current seeded views is 12 -> +1 (13) succeeds
+      await assertSucceeds(updateDoc(unauthPlayerRef, { views: 13 }));
+
+      // Invalid views mutations fail
+      await assertFails(updateDoc(unauthPlayerRef, { views: -1 }));
+      await assertFails(updateDoc(unauthPlayerRef, { views: '999' }));
+      await assertFails(updateDoc(unauthPlayerRef, { views: 15 })); // +2 skipped
+
+      // Unauthenticated recentViews write fails
+      await assertFails(
+        updateDoc(unauthPlayerRef, {
+          views: 14,
+          recentViews: [{ coach: 'Fake Coach', school: 'Fake U', time: Date.now() }],
+        })
+      );
+
+      // Approved scout succeeds up to 50 entries, denied at 51
+      const scoutPlayerRef = doc(scoutDb, ...dataPath('players', 'player-1'));
+      const fiftyViews = Array.from({ length: 50 }, (_, i) => ({
+        coach: `Coach ${i}`,
+        school: 'Keiser University',
+        time: 1700000000000 + i,
+      }));
+      await assertSucceeds(updateDoc(scoutPlayerRef, { views: 14, recentViews: fiftyViews }));
+
+      const fiftyOneViews = [...fiftyViews, { coach: 'Coach 51', school: 'Keiser', time: Date.now() }];
+      await assertFails(updateDoc(scoutPlayerRef, { views: 15, recentViews: fiftyOneViews }));
+    });
+
+    it('Med #2: blocks recruiter from changing email to a non-.edu address on self-update', async () => {
+      const scoutDb = testEnv
+        .authenticatedContext(USERS.scoutEdu.uid, { email: USERS.scoutEdu.email, email_verified: true })
+        .firestore();
+      const scoutRef = doc(scoutDb, ...dataPath('recruiters', USERS.scoutEdu.uid));
+
+      await assertFails(updateDoc(scoutRef, { email: 'personal@gmail.com' }));
+      await assertFails(updateDoc(scoutRef, { email: 'other@university.edu' }));
+    });
+
+    it('Med #6: enforces schema, size, URL scheme, and isDnaFeatured == false on pendingCamps create', async () => {
+      const athleteDb = testEnv
+        .authenticatedContext(USERS.athlete.uid, { email: USERS.athlete.email, email_verified: true })
+        .firestore();
+
+      // Valid submission succeeds
+      await assertSucceeds(
+        setDoc(doc(athleteDb, ...dataPath('pendingCamps', 'camp-valid-1')), {
+          title: 'Keiser Prospect Day',
+          host: 'Keiser University',
+          date: '2027-08-10',
+          city: 'West Palm Beach',
+          state: 'FL',
+          registrationUrl: 'https://keiseruniversity.edu/flag-camp',
+          isDnaFeatured: false,
+          createdAt: Date.now(),
+        })
+      );
+
+      // Extra unauthorized field denied
+      await assertFails(
+        setDoc(doc(athleteDb, ...dataPath('pendingCamps', 'camp-extra-field')), {
+          title: 'Valid Camp',
+          host: 'Host',
+          date: '2027-08-10',
+          injectedField: 'bad',
+        })
+      );
+
+      // isDnaFeatured: true denied
+      await assertFails(
+        setDoc(doc(athleteDb, ...dataPath('pendingCamps', 'camp-featured-spoof')), {
+          title: 'Spoofed Featured Camp',
+          host: 'Host',
+          date: '2027-08-10',
+          isDnaFeatured: true,
+        })
+      );
+
+      // javascript: URL denied
+      await assertFails(
+        setDoc(doc(athleteDb, ...dataPath('pendingCamps', 'camp-xss-url')), {
+          title: 'XSS Camp',
+          host: 'Host',
+          date: '2027-08-10',
+          registrationUrl: 'javascript:alert(1)',
+        })
+      );
+
+      // Oversized >1000-char field denied
+      await assertFails(
+        setDoc(doc(athleteDb, ...dataPath('pendingCamps', 'camp-oversized')), {
+          title: 'Big Camp',
+          host: 'A'.repeat(1001),
+          date: '2027-08-10',
+        })
+      );
+    });
+
+    it('Med #7: blocks athlete from modifying dnaTier/divisionScale or saving javascript: hudlLink, while allowing valid seasonStats', async () => {
+      const athleteDb = testEnv
+        .authenticatedContext(USERS.athlete.uid, { email: USERS.athlete.email, email_verified: true })
+        .firestore();
+      const playerRef = doc(athleteDb, ...dataPath('players', 'player-1'));
+
+      await assertFails(updateDoc(playerRef, { dnaTier: 'D1 ELITE' }));
+      await assertFails(updateDoc(playerRef, { divisionScale: 'High School' }));
+      await assertFails(updateDoc(playerRef, { hudlLink: 'javascript:alert(1)' }));
+
+      await assertSucceeds(
+        updateDoc(playerRef, {
+          seasonStats: {
+            2026: { team: 'Roxbury HS', gp: 12, passYds: 1850, passTd: 24 },
+          },
+        })
+      );
     });
   });
 });

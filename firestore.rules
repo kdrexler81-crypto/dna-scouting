@@ -221,11 +221,59 @@ service cloud.firestore {
         return !data.keys().hasAny(forbiddenPiiKeys);
       }
 
+      function isValidOptionalHttpUrl(data, field, maxLen) {
+        return !(field in data) ||
+               data[field] == null ||
+               (data[field] is string &&
+                data[field].size() <= maxLen &&
+                (data[field] == '' || data[field].matches('^https?://.*')));
+      }
+
+      function isValidOptionalSafeHandle(data, field, maxLen) {
+        return !(field in data) ||
+               data[field] == null ||
+               (data[field] is string &&
+                data[field].size() <= maxLen &&
+                !data[field].lower().matches('^\\s*(javascript|data|vbscript):.*'));
+      }
+
+      function isValidOptionalList(data, field, maxItems) {
+        return !(field in data) ||
+               data[field] == null ||
+               (data[field] is list && data[field].size() <= maxItems);
+      }
+
+      function isValidOptionalMap(data, field, maxKeys) {
+        return !(field in data) ||
+               data[field] == null ||
+               (data[field] is map && data[field].keys().size() <= maxKeys);
+      }
+
+      function isMessageParent(data) {
+        return isAuthenticated() && (
+          ('guardianUid' in data && data.guardianUid == request.auth.uid) ||
+          (isVerifiedAuthEmail() && 'guardianEmail' in data && data.guardianEmail is string &&
+           (data.guardianEmail == request.auth.token.email ||
+            data.guardianEmail == authEmail() ||
+            data.guardianEmail.lower() == authEmail()))
+        );
+      }
+
+      function isMessageAthlete(data) {
+        return isAuthenticated() && (
+          ('athleteUid' in data && data.athleteUid == request.auth.uid) ||
+          (isVerifiedAuthEmail() && 'athleteEmail' in data && data.athleteEmail is string &&
+           (data.athleteEmail == request.auth.token.email ||
+            data.athleteEmail == authEmail() ||
+            data.athleteEmail.lower() == authEmail()))
+        );
+      }
+
       // --- DOMAIN VALIDATORS ---
       function isValidPlayerSelfUpdate() {
         let protectedFields = [
-          'dnaScore', 'metrics', 'combineHistory', 'combineEvent',
-          'combineLocation', 'combineDate', 'speedVerifications',
+          'dnaScore', 'dnaTier', 'divisionScale', 'metrics', 'combineHistory',
+          'combineEvent', 'combineLocation', 'combineDate', 'speedVerifications',
           'isHidden', 'featured', 'featuredBlurb', 'accessCode',
           'scoutNotes', 'athleteUid', 'guardianUid', 'hasGuardianEmail',
           'athleteEmail', 'guardianEmail', 'parentEmail', 'email',
@@ -237,20 +285,43 @@ service cloud.firestore {
           'city', 'state', 'height', 'weight', 'externalClub',
           'gpa', 'sat', 'satAct', 'twitter', 'instagram', 'youtube', 'tiktok',
           'hudlLink', 'hudlProfileUrl', 'maxPrepsUrl', 'ncsaUrl', 'instagramReelsUrl',
-          'offers', 'coachReferences', 'awards', 'yearlyStats',
-          'targetSchools', 'recruitingChecklist', 'profileHidden',
-          'dnaTier', 'divisionScale', 'updatedAt', 'views', 'recentViews'
+          'offers', 'coachReferences', 'awards', 'yearlyStats', 'seasonStats',
+          'targetSchools', 'recruitingChecklist', 'profileHidden', 'updatedAt'
         ];
         return areImmutableFieldsUnchanged(protectedFields) &&
                request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowedSelfFields) &&
                isValidOptionalString(request.resource.data, 'name', 120) &&
+               isValidOptionalString(request.resource.data, 'primaryPos', 30) &&
+               isValidOptionalString(request.resource.data, 'secondaryPos', 30) &&
                isValidOptionalString(request.resource.data, 'city', 100) &&
                isValidOptionalString(request.resource.data, 'state', 20) &&
+               isValidOptionalString(request.resource.data, 'height', 20) &&
                isValidOptionalString(request.resource.data, 'externalClub', 150) &&
-               isValidOptionalString(request.resource.data, 'hudlLink', 500) &&
-               isValidOptionalString(request.resource.data, 'twitter', 200) &&
-               isValidOptionalString(request.resource.data, 'instagram', 200) &&
-               isValidOptionalString(request.resource.data, 'avatar', 500000);
+               isValidOptionalString(request.resource.data, 'gpa', 20) &&
+               isValidOptionalString(request.resource.data, 'sat', 30) &&
+               isValidOptionalString(request.resource.data, 'satAct', 30) &&
+               isValidOptionalHttpUrl(request.resource.data, 'hudlLink', 500) &&
+               isValidOptionalHttpUrl(request.resource.data, 'hudlProfileUrl', 500) &&
+               isValidOptionalHttpUrl(request.resource.data, 'maxPrepsUrl', 500) &&
+               isValidOptionalHttpUrl(request.resource.data, 'ncsaUrl', 500) &&
+               isValidOptionalHttpUrl(request.resource.data, 'instagramReelsUrl', 1000) &&
+               isValidOptionalSafeHandle(request.resource.data, 'twitter', 200) &&
+               isValidOptionalSafeHandle(request.resource.data, 'instagram', 200) &&
+               isValidOptionalSafeHandle(request.resource.data, 'youtube', 200) &&
+               isValidOptionalSafeHandle(request.resource.data, 'tiktok', 200) &&
+               isValidOptionalString(request.resource.data, 'avatar', 500000) &&
+               (!('profileHidden' in request.resource.data) || request.resource.data.profileHidden is bool) &&
+               (!('gradYear' in request.resource.data) || request.resource.data.gradYear == null || request.resource.data.gradYear is int || (request.resource.data.gradYear is string && request.resource.data.gradYear.size() <= 10)) &&
+               (!('weight' in request.resource.data) || request.resource.data.weight == null || request.resource.data.weight is int || request.resource.data.weight is float || (request.resource.data.weight is string && request.resource.data.weight.size() <= 20)) &&
+               isValidOptionalList(request.resource.data, 'offers', 50) &&
+               isValidOptionalList(request.resource.data, 'awards', 50) &&
+               isValidOptionalList(request.resource.data, 'targetSchools', 100) &&
+               isValidOptionalMap(request.resource.data, 'coachReferences', 15) &&
+               isValidOptionalMap(request.resource.data, 'recruitingChecklist', 50) &&
+               isValidOptionalMap(request.resource.data, 'seasonStats', 20) &&
+               (!('yearlyStats' in request.resource.data) || request.resource.data.yearlyStats == null ||
+                (request.resource.data.yearlyStats is list && request.resource.data.yearlyStats.size() <= 20) ||
+                (request.resource.data.yearlyStats is map && request.resource.data.yearlyStats.keys().size() <= 20));
       }
 
       function isValidNewRecruiter(data) {
@@ -258,22 +329,34 @@ service cloud.firestore {
                data.role == 'recruiter' &&
                data.approved == false &&
                isEduEmail(data.email) &&
-               (authEmail() == '' || isEduEmail(authEmail())) &&
+               isEduEmail(authEmail()) &&
                data.name is string && data.name.size() > 0 && data.name.size() <= 120 &&
-               data.school is string && data.school.size() > 0 && data.school.size() <= 200;
+               data.school is string && data.school.size() > 0 && data.school.size() <= 200 &&
+               isValidOptionalString(data, 'collegeId', 128) &&
+               isValidOptionalString(data, 'phone', 40) &&
+               isValidOptionalString(data, 'staffTitle', 120) &&
+               isValidOptionalString(data, 'division', 50);
       }
 
       function isValidRecruiterSelfUpdate() {
         let allowedFields = [
           'board', 'notes', 'name', 'phone', 'address', 'staffTitle',
-          'division', 'school', 'collegeId', 'email', 'notifications', 'updatedAt'
+          'division', 'school', 'collegeId', 'notifications', 'updatedAt'
         ];
-        return areImmutableFieldsUnchanged(['approved', 'role', 'createdAt']) &&
+        return areImmutableFieldsUnchanged(['approved', 'role', 'createdAt', 'email']) &&
                request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowedFields) &&
                isValidOptionalString(request.resource.data, 'name', 120) &&
                isValidOptionalString(request.resource.data, 'school', 200) &&
                isValidOptionalString(request.resource.data, 'staffTitle', 120) &&
-               isValidOptionalString(request.resource.data, 'division', 50);
+               isValidOptionalString(request.resource.data, 'division', 50) &&
+               isValidOptionalString(request.resource.data, 'phone', 40) &&
+               isValidOptionalString(request.resource.data, 'collegeId', 128) &&
+               (!('address' in request.resource.data) || request.resource.data.address == null ||
+                (request.resource.data.address is string && request.resource.data.address.size() <= 300) ||
+                (request.resource.data.address is map && request.resource.data.address.keys().size() <= 10)) &&
+               isValidOptionalMap(request.resource.data, 'board', 10) &&
+               isValidOptionalMap(request.resource.data, 'notes', 500) &&
+               isValidOptionalMap(request.resource.data, 'notifications', 20);
       }
 
       function isValidScoutCollegeUpdate() {
@@ -299,12 +382,11 @@ service cloud.firestore {
 
       function isThreadParticipant(data) {
         return isAuthenticated() && (
-          ('scoutId' in data && data.scoutId == request.auth.uid) ||
+          ('scoutId' in data && data.scoutId == request.auth.uid && isApprovedScout()) ||
           ('athleteUid' in data && data.athleteUid == request.auth.uid) ||
           ('guardianUid' in data && data.guardianUid == request.auth.uid) ||
           (isVerifiedAuthEmail() && 'athleteEmail' in data && data.athleteEmail is string && data.athleteEmail.lower() == authEmail()) ||
-          (isVerifiedAuthEmail() && 'guardianEmail' in data && data.guardianEmail is string && data.guardianEmail.lower() == authEmail()) ||
-          ('athleteId' in data && isLinkedToPlayerId(data.athleteId))
+          (isVerifiedAuthEmail() && 'guardianEmail' in data && data.guardianEmail is string && data.guardianEmail.lower() == authEmail())
         );
       }
 
@@ -332,7 +414,16 @@ service cloud.firestore {
         // NO writer may ever store PII keys on public players docs
         allow update: if hasNoPublicPlayerPii(request.resource.data) && (
                         isAdmin() ||
-                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views', 'recentViews']) ||
+                        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views']) &&
+                         request.resource.data.views is int &&
+                         request.resource.data.views == resource.data.get('views', 0) + 1) ||
+                        (isApprovedScout() &&
+                         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views', 'recentViews']) &&
+                         request.resource.data.recentViews is list &&
+                         request.resource.data.recentViews.size() <= 50 &&
+                         (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['views']) ||
+                          (request.resource.data.views is int &&
+                           request.resource.data.views == resource.data.get('views', 0) + 1))) ||
                         (isLinkedFamily(resource.data, playerId) && isValidPlayerSelfUpdate())
                       );
       }
@@ -367,38 +458,26 @@ service cloud.firestore {
         allow get: if isAdmin() || isThreadParticipant(resource.data);
         allow list: if isAuthenticated() && (
           isAdmin() ||
-          resource.data.scoutId == request.auth.uid ||
+          (resource.data.scoutId == request.auth.uid && isApprovedScout()) ||
           resource.data.athleteUid == request.auth.uid ||
           resource.data.guardianUid == request.auth.uid ||
           (isVerifiedAuthEmail() && resource.data.athleteEmail is string && resource.data.athleteEmail.lower() == authEmail()) ||
-          (isVerifiedAuthEmail() && resource.data.guardianEmail is string && resource.data.guardianEmail.lower() == authEmail()) ||
-          (exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/athletes/$(request.auth.uid)) &&
-           resource.data.athleteId == get(/databases/$(database)/documents/artifacts/$(appId)/public/data/athletes/$(request.auth.uid)).data.linkedAthleteId) ||
-          (exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/parents/$(request.auth.uid)) &&
-           resource.data.athleteId == get(/databases/$(database)/documents/artifacts/$(appId)/public/data/parents/$(request.auth.uid)).data.linkedAthleteId)
+          (isVerifiedAuthEmail() && resource.data.guardianEmail is string && resource.data.guardianEmail.lower() == authEmail())
         );
-        allow create: if isAdmin() || (isThreadParticipant(request.resource.data) && isValidThread(request.resource.data));
-        allow update: if isAdmin() || (
-          isThreadParticipant(resource.data) &&
-          isThreadParticipant(request.resource.data) &&
-          areImmutableFieldsUnchanged(['threadId', 'athleteId', 'scoutId']) &&
-          isValidThread(request.resource.data)
-        );
-        allow delete: if isAdmin();
+        // Only Admins / Cloud Functions (sendMessage / moderateMessage) can write threads
+        allow create, update, delete: if isAdmin();
       }
 
       // --- 6. MESSAGES COLLECTION (GATEWAY) ---
       match /messages/{messageId} {
         allow read: if isAuthenticated() && (
           isAdmin() ||
-          resource.data.scoutId == request.auth.uid ||
-          resource.data.senderId == request.auth.uid ||
-          (isVerifiedAuthEmail() && resource.data.guardianEmail is string && resource.data.guardianEmail.lower() == authEmail()) ||
-          (isVerifiedAuthEmail() && resource.data.athleteEmail is string && resource.data.athleteEmail.lower() == authEmail()) ||
-          (exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/athletes/$(request.auth.uid)) &&
-           resource.data.athleteId == get(/databases/$(database)/documents/artifacts/$(appId)/public/data/athletes/$(request.auth.uid)).data.linkedAthleteId) ||
-          (exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/parents/$(request.auth.uid)) &&
-           resource.data.athleteId == get(/databases/$(database)/documents/artifacts/$(appId)/public/data/parents/$(request.auth.uid)).data.linkedAthleteId)
+          isMessageParent(resource.data) ||
+          (isApprovedScout() &&
+           resource.data.scoutId == request.auth.uid &&
+           (resource.data.senderRole == 'scout' || resource.data.status == 'approved')) ||
+          (isMessageAthlete(resource.data) &&
+           (resource.data.senderRole == 'athlete' || resource.data.status == 'approved'))
         );
         // Client-side writes by non-admins are blocked; Cloud Functions handle message creation/moderation
         allow write: if isAdmin();
@@ -414,38 +493,85 @@ service cloud.firestore {
         allow read, update, delete: if isAdmin();
         allow create: if isAuthenticated() &&
                       request.resource.data.keys().hasAll(['title', 'host', 'date']) &&
+                      request.resource.data.keys().hasOnly([
+                        'title', 'host', 'date', 'city', 'state', 'division',
+                        'grades', 'cost', 'registrationUrl', 'contactEmail',
+                        'source', 'isDnaFeatured', 'createdAt', 'status'
+                      ]) &&
                       request.resource.data.title is string &&
                       request.resource.data.title.size() > 0 &&
-                      request.resource.data.title.size() <= 200;
+                      request.resource.data.title.size() <= 200 &&
+                      request.resource.data.host is string &&
+                      request.resource.data.host.size() > 0 &&
+                      request.resource.data.host.size() <= 200 &&
+                      request.resource.data.date is string &&
+                      request.resource.data.date.size() > 0 &&
+                      request.resource.data.date.size() <= 30 &&
+                      isValidOptionalString(request.resource.data, 'city', 100) &&
+                      isValidOptionalString(request.resource.data, 'state', 20) &&
+                      isValidOptionalString(request.resource.data, 'division', 50) &&
+                      isValidOptionalString(request.resource.data, 'grades', 100) &&
+                      isValidOptionalString(request.resource.data, 'cost', 100) &&
+                      isValidOptionalHttpUrl(request.resource.data, 'registrationUrl', 500) &&
+                      isValidOptionalString(request.resource.data, 'contactEmail', 254) &&
+                      isValidOptionalString(request.resource.data, 'source', 50) &&
+                      isValidOptionalString(request.resource.data, 'status', 30) &&
+                      (!('isDnaFeatured' in request.resource.data) || request.resource.data.isDnaFeatured == false) &&
+                      (!('createdAt' in request.resource.data) || request.resource.data.createdAt is int || request.resource.data.createdAt is timestamp);
       }
 
       match /pendingCollegeUpdates/{updateId} {
         allow read, update, delete: if isAdmin();
         allow create: if isAuthenticated() &&
+                      request.resource.data.keys().hasAll(['title']) &&
+                      request.resource.data.keys().hasOnly([
+                        'title', 'type', 'link', 'source', 'pubDate', 'status', 'timestamp'
+                      ]) &&
                       request.resource.data.title is string &&
                       request.resource.data.title.size() > 0 &&
-                      request.resource.data.title.size() <= 500;
+                      request.resource.data.title.size() <= 500 &&
+                      isValidOptionalString(request.resource.data, 'type', 50) &&
+                      isValidOptionalHttpUrl(request.resource.data, 'link', 500) &&
+                      isValidOptionalString(request.resource.data, 'source', 200) &&
+                      isValidOptionalString(request.resource.data, 'pubDate', 100) &&
+                      isValidOptionalString(request.resource.data, 'status', 30) &&
+                      (!('timestamp' in request.resource.data) || request.resource.data.timestamp is int || request.resource.data.timestamp is timestamp);
       }
 
       // --- 8. ACCOUNT SETTINGS & ROLE REGISTRIES ---
       match /families/{uid} {
         allow read, delete: if isAdmin() || isOwner(uid);
-        allow create, update: if isAdmin() || (
-          isOwner(uid) && (!('role' in request.resource.data) || request.resource.data.role != 'admin')
+        allow create: if isAdmin() || (
+          isOwner(uid) &&
+          !('linkedAthleteId' in request.resource.data) &&
+          (!('role' in request.resource.data) || request.resource.data.role != 'admin')
+        );
+        allow update: if isAdmin() || (
+          isOwner(uid) &&
+          areImmutableFieldsUnchanged(['linkedAthleteId', 'uid', 'role']) &&
+          (!('role' in request.resource.data) || request.resource.data.role != 'admin')
         );
       }
 
       match /parents/{uid} {
         allow read, delete: if isAdmin() || isOwner(uid);
-        allow create, update: if isAdmin() || (
-          isOwner(uid) && (!('role' in request.resource.data) || request.resource.data.role != 'admin')
+        // Only Admins / linkFamilyAccount Cloud Function can create role link docs
+        allow create: if isAdmin();
+        allow update: if isAdmin() || (
+          isOwner(uid) &&
+          areImmutableFieldsUnchanged(['linkedAthleteId', 'uid', 'role']) &&
+          (!('role' in request.resource.data) || request.resource.data.role != 'admin')
         );
       }
 
       match /athletes/{uid} {
         allow read, delete: if isAdmin() || isOwner(uid);
-        allow create, update: if isAdmin() || (
-          isOwner(uid) && (!('role' in request.resource.data) || request.resource.data.role != 'admin')
+        // Only Admins / linkFamilyAccount Cloud Function can create role link docs
+        allow create: if isAdmin();
+        allow update: if isAdmin() || (
+          isOwner(uid) &&
+          areImmutableFieldsUnchanged(['linkedAthleteId', 'uid', 'role']) &&
+          (!('role' in request.resource.data) || request.resource.data.role != 'admin')
         );
       }
 

@@ -590,7 +590,7 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
     await page.locator('input[placeholder="Enter password"]').fill(CREDENTIALS.scout.password);
     await page.getByRole('button', { name: /Authenticate & Enter/i }).click();
 
-    await expect(page).toHaveURL(/\/scout$/);
+    await expect(page).toHaveURL(/\/scout(\?.*)?$/);
     await dismissTutorialIfOpen(page);
 
     await expect(page.getByText(/Scout Portal: Keiser University/i)).toBeVisible();
@@ -1841,7 +1841,7 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
       email: CREDENTIALS.scout.email,
       password: CREDENTIALS.scout.password,
     });
-    await expect(page).toHaveURL(/\/scout$/);
+    await expect(page).toHaveURL(/\/scout(\?.*)?$/);
     await dismissTutorialIfOpen(page);
     await expect(page.getByText(/Scout Portal: Keiser University/i)).toBeVisible();
 
@@ -1849,5 +1849,260 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
     await expect(page.getByText(CREDENTIALS.athlete.name).first()).toBeVisible({ timeout: 10000 });
 
     expect(permissionErrors, `Unexpected scout permission-denied errors: ${permissionErrors.join(' | ')}`).toEqual([]);
+  });
+
+  test('Pass 4 Cloud Functions Hardening: preview privacy, moderateMessage idempotency, per-athlete lockout, markMessageRead scout check, and bucket-scoped image proxy', async () => {
+    const athleteSignIn = await signInWithPasswordEmulator(CREDENTIALS.athlete);
+    const scoutSignIn = await signInWithPasswordEmulator(CREDENTIALS.scout);
+    const parentSignIn = await signInWithPasswordEmulator(CREDENTIALS.parent);
+    expect(athleteSignIn.ok).toBe(true);
+    expect(scoutSignIn.ok).toBe(true);
+    expect(parentSignIn.ok).toBe(true);
+
+    // 1. sendMessage with draft/pending MUST NOT leak raw message content into threads.lastMessagePreview
+    const secretDraftText = 'PRIVATE_UNAPPROVED_DRAFT_BODY_9911';
+    const draftRes = await invokeCallable(
+      'sendMessage',
+      {
+        appId: APP_ID,
+        athleteId: 'player-athlete-1',
+        scoutId: seeded.scoutUser.uid,
+        content: secretDraftText,
+        senderRole: 'athlete',
+      },
+      athleteSignIn.idToken
+    );
+    expect(draftRes.ok).toBe(true);
+    const draftMsgId = draftRes.body?.result?.messageId;
+    expect(draftMsgId).toBeTruthy();
+
+    const threadDocAfterDraft = await getFirestoreDoc(
+      'threads',
+      `${seeded.scoutUser.uid}_player-athlete-1`
+    );
+    expect(threadDocAfterDraft.data.lastMessagePreview).not.toContain(secretDraftText);
+    expect(threadDocAfterDraft.data.lastMessagePreview).toMatch(/Pending parent approval/i);
+
+    // 2. markMessageRead rejects scout attempting to mark a draft message as read
+    const draftReadByScout = await invokeCallable(
+      'markMessageRead',
+      { appId: APP_ID, messageId: draftMsgId },
+      scoutSignIn.idToken
+    );
+    expect(draftReadByScout.ok).toBe(false);
+    expect(draftReadByScout.body?.error?.status).toBe('PERMISSION_DENIED');
+
+    // 3. moderateMessage approves draft once (queues 1 mail doc) and rejects 2nd approval with FAILED_PRECONDITION
+    const mailBefore = await listRootFirestoreDocs('mail');
+    const firstApprove = await invokeCallable(
+      'moderateMessage',
+      { appId: APP_ID, messageId: draftMsgId, action: 'approve' },
+      parentSignIn.idToken
+    );
+    expect(firstApprove.ok).toBe(true);
+
+    const secondApprove = await invokeCallable(
+      'moderateMessage',
+      { appId: APP_ID, messageId: draftMsgId, action: 'approve' },
+      parentSignIn.idToken
+    );
+    expect(secondApprove.ok).toBe(false);
+    expect(secondApprove.body?.error?.status).toBe('FAILED_PRECONDITION');
+
+    const mailAfter = await listRootFirestoreDocs('mail');
+    expect(mailAfter.length - mailBefore.length).toBe(1);
+
+    // 4. markMessageRead rejects an UNAPPROVED scout even on an approved message
+    const unapprovedScoutCreds = {
+      email: 'unapproved.coach@college.edu',
+      password: 'ScoutPass123!',
+      name: 'Pending Coach',
+      emailVerified: true,
+    };
+    const unapprovedScoutUser = await createAuthUser(unapprovedScoutCreds);
+    await setFirestoreDoc('recruiters', unapprovedScoutUser.uid, {
+      name: 'Pending Coach',
+      school: 'Pending U',
+      email: unapprovedScoutCreds.email,
+      role: 'recruiter',
+      approved: false,
+      createdAt: Date.now(),
+    });
+    await setFirestoreDoc('messages', 'msg-unapproved-scout-read', {
+      threadId: `${unapprovedScoutUser.uid}_player-athlete-1`,
+      athleteId: 'player-athlete-1',
+      scoutId: unapprovedScoutUser.uid,
+      senderRole: 'athlete',
+      senderId: seeded.athleteUser.uid,
+      content: 'Approved reply',
+      status: 'approved',
+      timestamp: Date.now(),
+      readAt: null,
+    });
+    const unapprovedScoutSignIn = await signInWithPasswordEmulator(unapprovedScoutCreds);
+    const unapprovedReadRes = await invokeCallable(
+      'markMessageRead',
+      { appId: APP_ID, messageId: 'msg-unapproved-scout-read' },
+      unapprovedScoutSignIn.idToken
+    );
+    expect(unapprovedReadRes.ok).toBe(false);
+    expect(unapprovedReadRes.body?.error?.status).toBe('PERMISSION_DENIED');
+
+    // 5. linkFamilyAccount per-athlete lockout: 10 failed attempts from 10 distinct UIDs -> 11th UID gets RESOURCE_EXHAUSTED
+    await setFirestoreDoc('players', 'player-distributed-brute', {
+      name: 'Distributed Target',
+      primaryPos: 'QB',
+      gradYear: 2029,
+      isHidden: false,
+    });
+    await setPlayerPiiDoc('player-distributed-brute', {
+      accessCode: 'K7M9P2Q4W8',
+    });
+
+    for (let i = 1; i <= 10; i++) {
+      const creds = {
+        email: `dist.attacker.${i}@test.com`,
+        password: 'AttackerPass123!',
+        name: `Attacker ${i}`,
+        emailVerified: true,
+      };
+      await createAuthUser(creds);
+      const signIn = await signInWithPasswordEmulator(creds);
+      const attemptRes = await invokeCallable(
+        'linkFamilyAccount',
+        {
+          appId: APP_ID,
+          athleteId: 'player-distributed-brute',
+          accessCode: `BADCODE${i}`,
+          role: 'athlete',
+        },
+        signIn.idToken
+      );
+      expect(attemptRes.ok).toBe(false);
+      expect(attemptRes.body?.error?.status).toBe('PERMISSION_DENIED');
+    }
+
+    const eleventhCreds = {
+      email: 'dist.attacker.11@test.com',
+      password: 'AttackerPass123!',
+      name: 'Attacker 11',
+      emailVerified: true,
+    };
+    await createAuthUser(eleventhCreds);
+    const eleventhSignIn = await signInWithPasswordEmulator(eleventhCreds);
+    const lockedRes = await invokeCallable(
+      'linkFamilyAccount',
+      {
+        appId: APP_ID,
+        athleteId: 'player-distributed-brute',
+        accessCode: 'K7M9P2Q4W8',
+        role: 'athlete',
+      },
+      eleventhSignIn.idToken
+    );
+    expect(lockedRes.ok).toBe(false);
+    expect(lockedRes.body?.error?.status).toBe('RESOURCE_EXHAUSTED');
+
+    // 6. fetchImageAsDataUrl rejects other GCS buckets and enforces per-UID rate limiting
+    const foreignBucketRes = await invokeCallable(
+      'fetchImageAsDataUrl',
+      { url: 'https://storage.googleapis.com/other-bucket/img.png' },
+      athleteSignIn.idToken
+    );
+    expect(foreignBucketRes.ok).toBe(false);
+    expect(foreignBucketRes.body?.error?.status).toBe('INVALID_ARGUMENT');
+
+    const now = Date.now();
+    await setRootFirestoreDoc(`_rateLimits/fetchImageAsDataUrl_${seeded.athleteUser.uid}`, {
+      uid: seeded.athleteUser.uid,
+      timestamps: Array.from({ length: 30 }, (_, idx) => now - idx * 1000),
+      updatedAt: now,
+    });
+    const proxyRateLimitedRes = await invokeCallable(
+      'fetchImageAsDataUrl',
+      { url: 'https://storage.googleapis.com/dna-ranking-app/avatars/test.jpg' },
+      athleteSignIn.idToken
+    );
+    expect(proxyRateLimitedRes.ok).toBe(false);
+    expect(proxyRateLimitedRes.body?.error?.status).toBe('RESOURCE_EXHAUSTED');
+  });
+
+  test('Pass 4 Auth Role Integrity: sessionStorage role spoofing, non-admin Admin tab logins, and javascript: URL XSS sinks are blocked', async ({ page }) => {
+    // Seed a player with a malicious javascript: hudlLink and a live camp with a javascript: registrationUrl
+    await setFirestoreDoc('players', 'player-xss-test', {
+      name: 'XSS Safety Test',
+      primaryPos: 'WR',
+      gradYear: 2028,
+      city: 'Dover',
+      state: 'NJ',
+      dnaScore: 8.1,
+      hudlLink: 'javascript:alert(1)//hudl.com/embed/video/123',
+      isHidden: false,
+      views: 1,
+      createdAt: Date.now(),
+    });
+    await setFirestoreDoc('camps', 'camp-xss-test', {
+      title: 'XSS Safety Camp',
+      host: 'Test University',
+      date: '2029-07-15',
+      city: 'Succasunna',
+      state: 'NJ',
+      division: 'NCAA D1',
+      registrationUrl: 'javascript:alert(1)',
+      isDnaFeatured: false,
+    });
+
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText(CREDENTIALS.athlete.name).first()).toBeVisible({ timeout: 15000 });
+
+    // 1. Spoofing sessionStorage while signed out MUST NOT grant /admin or /scout access
+    await page.evaluate(() => {
+      sessionStorage.setItem('dna_auth_role', 'admin');
+    });
+    await page.goto('/admin', { waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('button', { name: /Athlete Entry/i })).toHaveCount(0);
+
+    await page.evaluate(() => {
+      sessionStorage.setItem('dna_auth_role', 'recruiter');
+    });
+    await page.goto('/scout', { waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByText(/Scout Portal:/i)).toHaveCount(0);
+
+    await page.evaluate(() => {
+      sessionStorage.setItem('dna_auth_role', 'admin');
+    });
+    await page.goto('/scout', { waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByText(/Scout Portal:/i)).toHaveCount(0);
+
+    // 2. Malicious javascript: URLs on player profile & live camps MUST NOT render javascript: iframes or anchors
+    await page.goto('/player/player-xss-test', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('XSS Safety Test').first()).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('iframe[src^="javascript:"]')).toHaveCount(0);
+    await expect(page.locator('a[href^="javascript:"]')).toHaveCount(0);
+
+    const filmTabBtn = page.getByRole('button', { name: /Film/i }).first();
+    if (await filmTabBtn.isVisible().catch(() => false)) {
+      await filmTabBtn.click();
+      await expect(page.locator('iframe[src^="javascript:"]')).toHaveCount(0);
+      await expect(page.locator('a[href^="javascript:"]')).toHaveCount(0);
+    }
+
+    await page.goto('/camps', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('XSS Safety Camp').first()).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('iframe[src^="javascript:"]')).toHaveCount(0);
+    await expect(page.locator('a[href^="javascript:"]')).toHaveCount(0);
+
+    // 3. Athlete attempting to sign in via Coach / Admin Login tab MUST be rejected and signed out
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await loginViaModal(page, {
+      roleMenuLabel: 'Coach / Admin Login',
+      email: CREDENTIALS.athlete.email,
+      password: CREDENTIALS.athlete.password,
+    });
+    await expect(page.getByText(/Not authorized as an administrator/i)).toBeVisible({ timeout: 10000 });
+    await expect(page).toHaveURL(/\/$/);
   });
 });

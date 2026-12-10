@@ -22,6 +22,8 @@ const {
   isHostnameAllowed,
   assertSafeExternalUrl,
   safeFetch,
+  sanitizeExternalHttpUrl,
+  assertAllowedImageProxyUrl,
 } = require('../functions/securityHelpers.js');
 const functionsExports = require('../functions/index.js');
 
@@ -688,5 +690,49 @@ describe('Pass 2 Security Helpers', () => {
       athleteUid: 'uid-r1',
       guardianUid: null,
     });
+  });
+});
+
+describe('Pass 4 Cloud Functions Security Helpers', () => {
+  it('assertAllowedImageProxyUrl restricts proxy URLs strictly to dna-ranking-app storage buckets', () => {
+    expect(
+      assertAllowedImageProxyUrl(
+        'https://firebasestorage.googleapis.com/v0/b/dna-ranking-app.appspot.com/o/avatars%2Fplayer.jpg?alt=media'
+      ).hostname
+    ).toBe('firebasestorage.googleapis.com');
+
+    expect(
+      assertAllowedImageProxyUrl(
+        'https://firebasestorage.googleapis.com/v0/b/dna-ranking-app.firebasestorage.app/o/avatars%2Fplayer.jpg?alt=media'
+      ).hostname
+    ).toBe('firebasestorage.googleapis.com');
+
+    expect(
+      assertAllowedImageProxyUrl('https://storage.googleapis.com/dna-ranking-app/avatars/player.jpg')
+        .hostname
+    ).toBe('storage.googleapis.com');
+
+    const rejected = [
+      'https://storage.googleapis.com/other-bucket/img.png',
+      'https://firebasestorage.googleapis.com/v0/b/other-bucket/o/img.png',
+      'https://evil.com/dna-ranking-app/img.png',
+      'http://storage.googleapis.com/dna-ranking-app/img.png',
+      'javascript:alert(1)',
+    ];
+    for (const bad of rejected) {
+      expect(() => assertAllowedImageProxyUrl(bad), `Expected ${bad} to be rejected`).toThrow();
+    }
+  });
+
+  it('sanitizeExternalHttpUrl allows http/https links and discards non-HTTP(S) links', () => {
+    expect(sanitizeExternalHttpUrl('https://news.google.com/articles/123')).toBe(
+      'https://news.google.com/articles/123'
+    );
+    expect(sanitizeExternalHttpUrl('http://example.com/camp')).toBe('http://example.com/camp');
+    expect(sanitizeExternalHttpUrl('javascript:alert(1)')).toBe('');
+    expect(sanitizeExternalHttpUrl('data:text/html,<script>alert(1)</script>')).toBe('');
+    expect(sanitizeExternalHttpUrl('vbscript:msgbox(1)')).toBe('');
+    expect(sanitizeExternalHttpUrl('not-a-url')).toBe('');
+    expect(sanitizeExternalHttpUrl(null)).toBe('');
   });
 });

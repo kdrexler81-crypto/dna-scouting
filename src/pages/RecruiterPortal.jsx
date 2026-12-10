@@ -19,6 +19,7 @@ import { Search, LayoutDashboard, GitCompare, Building, Star, Heart, MessageSqua
 import { useApp } from '../context/AppContext';
 import { TutorialModal } from '../components/TutorialModal';
 import { getBestEverMetrics, parsePositiveNumber } from '../utils/bestMetrics';
+import { safeHttpUrl } from '../utils/safeUrl';
 
 const displayFont = { fontFamily: "'Outfit', sans-serif" };
 const VALID_TABS = ['database', 'inbox', 'board', 'interested', 'compare'];
@@ -36,6 +37,12 @@ const DatabaseRow = ({ player, bestMetrics, onSelect, boardData, onMoveToBoard, 
   else if (boardData.pass.includes(player.id)) currentStatus = 'pass';
 
   const best = bestMetrics || getBestEverMetrics(player);
+  const rawTwitter = String(player.twitter || '').trim();
+  const twitterHref = rawTwitter && !/^(javascript|data|vbscript):/i.test(rawTwitter)
+    ? (/^https?:\/\//i.test(rawTwitter)
+        ? safeHttpUrl(rawTwitter)
+        : safeHttpUrl(`https://x.com/${rawTwitter.replace(/^@/, '')}`))
+    : null;
 
   return (
     <tr
@@ -88,7 +95,7 @@ const DatabaseRow = ({ player, bestMetrics, onSelect, boardData, onMoveToBoard, 
                Coach Refs
              </button>
            )}
-           {player.twitter && <a href={`https://twitter.com/${player.twitter.replace('@', '')}`} target="_blank" rel="noreferrer" className="text-[10px] text-slate-400 hover:text-[#1c7ed6] font-bold transition-colors uppercase tracking-widest flex items-center gap-1"><AtSign size={10}/> Twitter</a>}
+           {twitterHref && <a href={twitterHref} target="_blank" rel="noopener noreferrer" className="text-[10px] text-slate-400 hover:text-[#1c7ed6] font-bold transition-colors uppercase tracking-widest flex items-center gap-1"><AtSign size={10}/> Twitter</a>}
          </div>
       </td>
       <td className="p-4 md:p-5 text-center">
@@ -96,7 +103,7 @@ const DatabaseRow = ({ player, bestMetrics, onSelect, boardData, onMoveToBoard, 
             <option value="">+ Add to Board</option><option value="priority">⭐ Priority</option><option value="interested">👀 Interested</option><option value="pass">🚫 Pass</option>
          </select>
       </td>
-      <td className="p-4 md:p-5 text-center">{player.hudlLink ? <a href={player.hudlLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-white bg-slate-900 px-3 py-1.5 rounded-lg hover:bg-[#1c7ed6] transition-colors uppercase tracking-wide"><Video size={14}/> Film</a> : '-'}</td>
+      <td className="p-4 md:p-5 text-center">{safeHttpUrl(player.hudlLink) ? <a href={safeHttpUrl(player.hudlLink)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-white bg-slate-900 px-3 py-1.5 rounded-lg hover:bg-[#1c7ed6] transition-colors uppercase tracking-wide"><Video size={14}/> Film</a> : '-'}</td>
     </tr>
   );
 };
@@ -1445,11 +1452,11 @@ export const RecruiterPortal = ({ onSelect }) => {
                             <BoardStatusDropdown playerId={p.id} />
                           </td>
                           <td className="p-4 md:p-5 text-center">
-                            {p.hudlLink ? (
+                            {safeHttpUrl(p.hudlLink) ? (
                               <a
-                                href={p.hudlLink}
+                                href={safeHttpUrl(p.hudlLink)}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noopener noreferrer"
                                 className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-white bg-slate-900 px-3 py-1.5 rounded-lg hover:bg-[#1c7ed6] transition-colors uppercase tracking-wide"
                               >
                                 <Video size={14} /> Film
@@ -1728,7 +1735,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                             const p = players.find(player => player.id === id);
                             return (
                               <td key={id} className="p-4 text-center border-r last:border-r-0 border-slate-100">
-                                {p?.hudlLink ? <a href={p.hudlLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-white bg-slate-900 px-4 py-2 rounded-lg hover:bg-[#1c7ed6] transition-colors uppercase tracking-wide shadow-sm"><Video size={14}/> Film</a> : <span className="text-sm font-medium text-slate-400">-</span>}
+                                {safeHttpUrl(p?.hudlLink) ? <a href={safeHttpUrl(p.hudlLink)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-white bg-slate-900 px-4 py-2 rounded-lg hover:bg-[#1c7ed6] transition-colors uppercase tracking-wide shadow-sm"><Video size={14}/> Film</a> : <span className="text-sm font-medium text-slate-400">-</span>}
                               </td>
                             );
                           })}

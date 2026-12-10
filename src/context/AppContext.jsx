@@ -2,7 +2,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator, onAuthStateChanged } from 'firebase/auth';
-import { getFirestore, collection, doc, query, where, onSnapshot, connectFirestoreEmulator } from 'firebase/firestore';
+import { getFirestore, collection, doc, getDoc, getDocs, query, where, onSnapshot, connectFirestoreEmulator } from 'firebase/firestore';
 import { getFunctions, connectFunctionsEmulator } from 'firebase/functions';
 import { getStorage, connectStorageEmulator } from 'firebase/storage';
 
@@ -88,19 +88,175 @@ export const AppProvider = ({ children }) => {
   const [scouts, setScouts] = useState([]);
   const [dbStatus, setDbStatus] = useState("OFFLINE");
   const [authUser, setAuthUser] = useState(() => firebase.auth?.currentUser || null);
+  const [authLoading, setAuthLoading] = useState(() => Boolean(firebase.isFirebaseActive && firebase.auth));
 
-  const [authRole, setAuthRole] = useState(() => sessionStorage.getItem('dna_auth_role') || null);
-  const [recruiterData, setRecruiterData] = useState(() => JSON.parse(sessionStorage.getItem('dna_recruiter_data')) || null);
-  const [familyData, setFamilyData] = useState(() => JSON.parse(sessionStorage.getItem('dna_family_data')) || null);
+  // Never trust sessionStorage for authorization roles — derive exclusively from live Firebase Auth + Firestore
+  const [authRole, setAuthRole] = useState(null);
+  const [recruiterData, setRecruiterData] = useState(null);
+  const [familyData, setFamilyData] = useState(null);
 
-  // Track live Firebase Auth state
+  // Track live Firebase Auth state & derive verified role from claims + Firestore
   useEffect(() => {
-    const { auth, isFirebaseActive } = firebase;
-    if (!isFirebaseActive || !auth) return undefined;
-    const unsub = onAuthStateChanged(auth, (u) => {
+    const { auth, db, appId, isFirebaseActive } = firebase;
+    if (!isFirebaseActive || !auth) {
+      setAuthLoading(false);
+      return undefined;
+    }
+
+    let cancelled = false;
+    let seq = 0;
+
+    const clearSessionAuth = () => {
+      setAuthRole(null);
+      setRecruiterData(null);
+      setFamilyData(null);
+      try {
+        sessionStorage.removeItem('dna_auth_role');
+        sessionStorage.removeItem('dna_recruiter_data');
+        sessionStorage.removeItem('dna_family_data');
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
+    const unsub = onAuthStateChanged(auth, async (u) => {
+      const currentSeq = ++seq;
       setAuthUser(u || null);
+
+      if (!u) {
+        clearSessionAuth();
+        if (!cancelled && currentSeq === seq) setAuthLoading(false);
+        return;
+      }
+
+      try {
+        const tokenResult = await u.getIdTokenResult();
+        if (cancelled || currentSeq !== seq) return;
+
+        // 1. Custom admin claim
+        if (tokenResult?.claims?.admin === true) {
+          setAuthRole('admin');
+          setRecruiterData(null);
+          setFamilyData(null);
+          setAuthLoading(false);
+          return;
+        }
+
+        if (db && appId) {
+          // 2. Explicit Firestore admin allowlist doc (checked before recruiter/family docs
+          //    so an allowlisted admin who also has a parent/recruiter doc is never downgraded)
+          try {
+            const adminSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'admins', u.uid));
+            if (cancelled || currentSeq !== seq) return;
+            if (adminSnap.exists()) {
+              setAuthRole('admin');
+              setRecruiterData(null);
+              setFamilyData(null);
+              setAuthLoading(false);
+              return;
+            }
+          } catch {
+            // Non-admin user: ignore permission-denied on admins/{uid}
+          }
+
+          // 3. Owner-readable role docs
+          const [recSnap, parentSnap, athleteSnap] = await Promise.all([
+            getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'recruiters', u.uid)).catch(() => null),
+            getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'parents', u.uid)).catch(() => null),
+            getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'athletes', u.uid)).catch(() => null),
+          ]);
+          if (cancelled || currentSeq !== seq) return;
+
+          if (recSnap?.exists() && recSnap.data()?.role === 'recruiter' && recSnap.data()?.approved === true) {
+            setAuthRole('recruiter');
+            setRecruiterData({ ...recSnap.data(), uid: u.uid });
+            setFamilyData(null);
+            setAuthLoading(false);
+            return;
+          }
+
+          if (parentSnap?.exists()) {
+            const pData = parentSnap.data() || {};
+            setAuthRole('parent');
+            setRecruiterData(null);
+            setFamilyData({
+              email: u.email || pData.email || '',
+              uid: u.uid,
+              athleteId: pData.linkedAthleteId || null,
+              ...pData,
+            });
+            setAuthLoading(false);
+            return;
+          }
+
+          if (athleteSnap?.exists()) {
+            const aData = athleteSnap.data() || {};
+            setAuthRole('athlete');
+            setRecruiterData(null);
+            setFamilyData({
+              email: u.email || aData.email || '',
+              uid: u.uid,
+              athleteId: aData.linkedAthleteId || null,
+              ...aData,
+            });
+            setAuthLoading(false);
+            return;
+          }
+
+          // 4. Verified players UID linkage fallback (public collection)
+          const playersCol = collection(db, 'artifacts', appId, 'public', 'data', 'players');
+          const [guardianPlayersSnap, athletePlayersSnap] = await Promise.all([
+            getDocs(query(playersCol, where('guardianUid', '==', u.uid))).catch(() => null),
+            getDocs(query(playersCol, where('athleteUid', '==', u.uid))).catch(() => null),
+          ]);
+          if (cancelled || currentSeq !== seq) return;
+
+          if (guardianPlayersSnap && !guardianPlayersSnap.empty) {
+            setAuthRole('parent');
+            setRecruiterData(null);
+            setFamilyData({
+              email: u.email || '',
+              uid: u.uid,
+              athleteId: guardianPlayersSnap.docs[0].id,
+            });
+            setAuthLoading(false);
+            return;
+          }
+
+          if (athletePlayersSnap && !athletePlayersSnap.empty) {
+            setAuthRole('athlete');
+            setRecruiterData(null);
+            setFamilyData({
+              email: u.email || '',
+              uid: u.uid,
+              athleteId: athletePlayersSnap.docs[0].id,
+            });
+            setAuthLoading(false);
+            return;
+          }
+        }
+
+        // Signed in but no verified role (e.g., pending unapproved scout or unlinked user)
+        if (!cancelled && currentSeq === seq) {
+          setAuthRole(null);
+          setRecruiterData(null);
+          setFamilyData(null);
+          setAuthLoading(false);
+        }
+      } catch {
+        if (!cancelled && currentSeq === seq) {
+          setAuthRole(null);
+          setRecruiterData(null);
+          setFamilyData(null);
+          setAuthLoading(false);
+        }
+      }
     });
-    return () => unsub();
+
+    return () => {
+      cancelled = true;
+      unsub();
+    };
   }, [firebase]);
 
   // Live Sync Public Collections (players, news)
@@ -238,7 +394,7 @@ export const AppProvider = ({ children }) => {
   const value = {
     ...firebase,
     players, playerPiiById, news, scouts, dbStatus,
-    authUser,
+    authUser, authLoading,
     authRole, setAuthRole,
     recruiterData, setRecruiterData,
     familyData, setFamilyData

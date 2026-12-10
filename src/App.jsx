@@ -201,7 +201,22 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
             onLoginSuccess('recruiter', { ...docSnap.data(), uid: userCred.user.uid });
           } else { await signOut(auth); throw new Error("Not authorized as a recruiter."); }
         } else {
-           onLoginSuccess('admin', null);
+          // Strict Admin verification: require admin === true custom claim or admins/{uid} allowlist doc
+          const tokenResult = await userCred.user.getIdTokenResult();
+          let isAuthorizedAdmin = tokenResult?.claims?.admin === true;
+          if (!isAuthorizedAdmin) {
+            try {
+              const adminSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'admins', userCred.user.uid));
+              isAuthorizedAdmin = adminSnap.exists();
+            } catch {
+              isAuthorizedAdmin = false;
+            }
+          }
+          if (!isAuthorizedAdmin) {
+            await signOut(auth);
+            throw new Error("Not authorized as an administrator.");
+          }
+          onLoginSuccess('admin', null);
         }
       }
     } catch (err) { setError(err.message || 'Authentication failed. Please verify your credentials.'); }
@@ -368,8 +383,8 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
                       </select>
                     </div>
                     <div>
-                      <InputLabel>6-Digit Access Code</InputLabel>
-                      <input required type="text" maxLength="6" placeholder="e.g. A1B2C3" className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold tracking-widest uppercase focus:outline-none focus:ring-2 transition-all" style={{ '--tw-ring-color': getActiveColor() }} value={accessCode} onChange={e => setAccessCode(e.target.value.toUpperCase())} />
+                      <InputLabel>Family Access Code</InputLabel>
+                      <input required type="text" maxLength="32" placeholder="e.g. K7M9P2Q4W8" className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold tracking-widest uppercase focus:outline-none focus:ring-2 transition-all" style={{ '--tw-ring-color': getActiveColor() }} value={accessCode} onChange={e => setAccessCode(e.target.value.toUpperCase())} />
                       <p className="text-[9px] font-bold text-slate-400 mt-1.5 uppercase tracking-wider">Provided by your coach to secure this profile.</p>
                     </div>
                   </div>
@@ -403,6 +418,7 @@ export default function App() {
   const { 
     auth, db, appId, isFirebaseActive,
     dbStatus,
+    authUser, authLoading,
     authRole, setAuthRole,
     recruiterData, setRecruiterData,
     setFamilyData
@@ -421,27 +437,28 @@ export default function App() {
     }
   }, [navigate]);
 
-  const handleLoginSuccess = (role, data) => { 
-    setAuthRole(role); sessionStorage.setItem('dna_auth_role', role);
-    if (role === 'recruiter') { setRecruiterData(data); sessionStorage.setItem('dna_recruiter_data', JSON.stringify(data)); }
-    if (role === 'parent' || role === 'athlete') { setFamilyData(data); sessionStorage.setItem('dna_family_data', JSON.stringify(data)); }
-    
-    setIsLoginModalOpen(false); 
-    
+  const handleLoginSuccess = (role, data) => {
+    setAuthRole(role);
+    if (role === 'recruiter') { setRecruiterData(data); setFamilyData(null); }
+    if (role === 'parent' || role === 'athlete') { setFamilyData(data); setRecruiterData(null); }
+    if (role === 'admin') { setRecruiterData(null); setFamilyData(null); }
+
+    setIsLoginModalOpen(false);
+
     if (role === 'admin') navigate('/admin');
     else if (role === 'recruiter') navigate('/scout');
     else if (role === 'parent') navigate('/parent');
     else if (role === 'athlete') navigate('/athlete');
-    
-    window.scrollTo(0, 0); 
+
+    window.scrollTo(0, 0);
   };
   
-  const handleLogout = async () => { 
-    if (auth) await signOut(auth); 
+  const handleLogout = async () => {
+    if (auth) await signOut(auth);
     setAuthRole(null); setRecruiterData(null); setFamilyData(null);
-    sessionStorage.clear(); 
-    navigate('/'); 
-    window.scrollTo(0, 0); 
+    sessionStorage.clear();
+    navigate('/');
+    window.scrollTo(0, 0);
   };
 
   const handlePlayerSelect = async (p) => {
@@ -497,11 +514,11 @@ export default function App() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/player/:id" element={<ProfilePage onBack={() => navigate(-1)} />} />
           <Route path="/profile/:id" element={<ProfilePage onBack={() => navigate(-1)} />} />
-          <Route path="/admin" element={authRole === 'admin' ? <AdminPanel onLogout={handleLogout} onBack={() => navigate('/')} /> : <Navigate to="/" replace />} />
-          <Route path="/scout" element={(authRole === 'recruiter' || authRole === 'scout') ? <RecruiterPortal onSelect={handlePlayerSelect} onLogout={handleLogout} onBack={() => navigate('/')} /> : <Navigate to="/" replace />} />
-          <Route path="/parent" element={authRole === 'parent' ? <FamilyDashboard viewMode="parent" onLogout={handleLogout} /> : <Navigate to="/" replace />} />
-          <Route path="/athlete" element={authRole === 'athlete' ? <FamilyDashboard viewMode="athlete" onLogout={handleLogout} /> : <Navigate to="/" replace />} />
-          <Route path="/account" element={authRole ? <AccountManagement onLogout={handleLogout} /> : <Navigate to="/" replace />} />
+          <Route path="/admin" element={authLoading ? <div className="py-24 flex justify-center"><Loader2 className="animate-spin text-slate-400" size={28} /></div> : (authUser && authRole === 'admin' ? <AdminPanel onLogout={handleLogout} onBack={() => navigate('/')} /> : <Navigate to="/" replace />)} />
+          <Route path="/scout" element={authLoading ? <div className="py-24 flex justify-center"><Loader2 className="animate-spin text-slate-400" size={28} /></div> : (authUser && (authRole === 'recruiter' || authRole === 'scout') ? <RecruiterPortal onSelect={handlePlayerSelect} onLogout={handleLogout} onBack={() => navigate('/')} /> : <Navigate to="/" replace />)} />
+          <Route path="/parent" element={authLoading ? <div className="py-24 flex justify-center"><Loader2 className="animate-spin text-slate-400" size={28} /></div> : (authUser && authRole === 'parent' ? <FamilyDashboard viewMode="parent" onLogout={handleLogout} /> : <Navigate to="/" replace />)} />
+          <Route path="/athlete" element={authLoading ? <div className="py-24 flex justify-center"><Loader2 className="animate-spin text-slate-400" size={28} /></div> : (authUser && authRole === 'athlete' ? <FamilyDashboard viewMode="athlete" onLogout={handleLogout} /> : <Navigate to="/" replace />)} />
+          <Route path="/account" element={authLoading ? <div className="py-24 flex justify-center"><Loader2 className="animate-spin text-slate-400" size={28} /></div> : (authUser && authRole ? <AccountManagement onLogout={handleLogout} /> : <Navigate to="/" replace />)} />
           <Route path="/colleges" element={<CollegeDirectory />} />
           <Route path="/camps" element={<CampCalendar />} />
         </Routes>
