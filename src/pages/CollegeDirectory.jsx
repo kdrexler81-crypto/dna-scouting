@@ -33,21 +33,25 @@ const ensureHttps = (url = '') => {
 
 export const CollegeDirectory = ({ onBack }) => {
   const navigate = useNavigate();
-  const { db, appId, isFirebaseActive, authRole, players, familyData, user } = useApp();
+  const { db, appId, isFirebaseActive, authUser, authRole, players, playerPiiById, familyData, user } = useApp();
   const { colleges: COLLEGES_DB } = useColleges(db, appId, isFirebaseActive);
 
   // Find the logged-in family/athlete's linked player profile (for Target Schools & Email Template)
-  const activeEmail = (familyData?.email || user?.email || '').toLowerCase();
+  const activeEmail = (familyData?.email || authUser?.email || user?.email || '').toLowerCase();
+  const activeUid = authUser?.uid || familyData?.uid || null;
   const linkedPlayer = useMemo(() => {
-    if (!activeEmail || !Array.isArray(players)) return null;
-    return (
+    if (!['parent', 'athlete'].includes(authRole) || !Array.isArray(players)) return null;
+    const matched =
       players.find(
         (p) =>
-          (p.guardianEmail || '').toLowerCase() === activeEmail ||
-          (p.athleteEmail || '').toLowerCase() === activeEmail
-      ) || null
-    );
-  }, [players, activeEmail]);
+          (activeUid && (p.athleteUid === activeUid || p.guardianUid === activeUid)) ||
+          (familyData?.athleteId && p.id === familyData.athleteId) ||
+          Boolean(playerPiiById?.[p.id])
+      ) || null;
+    if (!matched) return null;
+    const pii = playerPiiById?.[matched.id];
+    return pii ? { ...matched, ...pii } : matched;
+  }, [authRole, players, activeUid, familyData?.athleteId, playerPiiById]);
 
   const {
     targetSchools,

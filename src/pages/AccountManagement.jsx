@@ -100,6 +100,7 @@ export const AccountManagement = ({ onLogout }) => {
     recruiterData,
     setRecruiterData,
     players,
+    playerPiiById,
   } = useApp();
 
   const isScout = authRole === 'recruiter' || authRole === 'scout';
@@ -132,17 +133,18 @@ export const AccountManagement = ({ onLogout }) => {
 
   const linkedAthlete = useMemo(() => {
     if (!isFamily || !Array.isArray(players) || players.length === 0) return null;
-    const emailLower = (familyData?.email || primaryEmail || '').toLowerCase();
-    return (
+    const matched =
       players.find(
         (p) =>
+          (uid && (p.athleteUid === uid || p.guardianUid === uid)) ||
           (familyData?.athleteId && p.id === familyData.athleteId) ||
           (familyData?.linkedAthleteId && p.id === familyData.linkedAthleteId) ||
-          (emailLower && p.athleteEmail?.toLowerCase() === emailLower) ||
-          (emailLower && p.guardianEmail?.toLowerCase() === emailLower)
-      ) || null
-    );
-  }, [isFamily, players, familyData, primaryEmail]);
+          Boolean(playerPiiById?.[p.id])
+      ) || null;
+    if (!matched) return null;
+    const pii = playerPiiById?.[matched.id];
+    return pii ? { ...matched, ...pii } : matched;
+  }, [isFamily, players, uid, familyData, playerPiiById]);
 
   // --- SECTION 1: CONTACT INFORMATION STATE ---
   const [loadingProfile, setLoadingProfile] = useState(true);
@@ -696,7 +698,7 @@ export const AccountManagement = ({ onLogout }) => {
         p.metrics?.throwing || '',
         p.metrics?.flag || p.metrics?.flagPullingPct || '',
         p.hudlLink || p.youtubeLink || p.instagramReelsUrl || '',
-        p.guardianEmail || '',
+        'Protected via Compliance Inbox',
         p.twitter || '',
         [
           p.coachReferences?.hsName,

@@ -181,7 +181,7 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
             role: userRole,
             phone, address, city, state: stateCode, zip, fullName, appId
           });
-          onLoginSuccess(userRole, { email: trimmedEmail, uid: userCred.user.uid });
+          onLoginSuccess(userRole, { email: trimmedEmail, uid: userCred.user.uid, athleteId: selectedAthleteId });
         } catch (linkErr) {
           await userCred.user.delete();
           throw new Error(linkErr.message || "Failed to verify Access Code.");

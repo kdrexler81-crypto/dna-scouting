@@ -29,7 +29,7 @@ export const SocialBioToolkit = ({ player, profileUrl }) => {
     player.gradYear && player.primaryPos && player.gpa && (schoolName || player.state)
   );
   const hasFilm = Boolean(player.hudlLink && player.hudlLink.trim());
-  const hasGuardianEmail = Boolean(player.guardianEmail && player.guardianEmail.trim());
+  const hasGuardianEmail = Boolean(player.hasGuardianEmail || (player.guardianEmail && player.guardianEmail.trim()));
   const hasSocials = Boolean(
     player.twitter || player.instagram || player.tiktok || player.youtube
   );

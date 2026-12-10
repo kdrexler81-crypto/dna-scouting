@@ -147,6 +147,44 @@ function safeStringEqual(a, b) {
 }
 
 /**
+ * Resolve private player PII fields from artifacts/{appId}/private/data/playerPii/{playerId},
+ * falling back to legacy public player fields ONLY when playerPii is missing/unset during rollout.
+ */
+function resolvePlayerPii(playerData = null, piiData = null) {
+  const pii = piiData && typeof piiData === "object" ? piiData : null;
+  const pub = playerData && typeof playerData === "object" ? playerData : {};
+
+  const pickStr = (key, ...legacyKeys) => {
+    if (pii && typeof pii[key] === "string" && pii[key].trim()) {
+      return pii[key].trim();
+    }
+    if (!pii) {
+      for (const k of [key, ...legacyKeys]) {
+        if (typeof pub[k] === "string" && pub[k].trim()) {
+          return pub[k].trim();
+        }
+      }
+    }
+    return "";
+  };
+
+  return {
+    accessCode: pickStr("accessCode"),
+    athleteEmail: pickStr("athleteEmail", "email"),
+    guardianEmail: pickStr("guardianEmail", "parentEmail"),
+    guardianName: pickStr("guardianName"),
+    athleteUid:
+      (typeof pub.athleteUid === "string" && pub.athleteUid.trim()) ||
+      (typeof pii?.athleteUid === "string" && pii.athleteUid.trim()) ||
+      null,
+    guardianUid:
+      (typeof pub.guardianUid === "string" && pub.guardianUid.trim()) ||
+      (typeof pii?.guardianUid === "string" && pii.guardianUid.trim()) ||
+      null,
+  };
+}
+
+/**
  * Normalize/trim access codes and compare UTF-8 buffers in constant time.
  * Returns false if either value is empty/non-string or byte lengths differ.
  */
@@ -714,6 +752,7 @@ module.exports = {
   getVerifiedAuthEmail,
   isVerifiedEmailMatch,
   isPlayerOwner,
+  resolvePlayerPii,
   safeStringEqual,
   safeCodeEquals,
   sanitizeOptionalString,

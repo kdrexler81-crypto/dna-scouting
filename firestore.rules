@@ -1,10 +1,10 @@
 rules_version = '2';
 
 // ===============================================================
-// Assumed Data Model (under /artifacts/{appId}/public/data)
+// Assumed Data Model (under /artifacts/{appId})
 // ===============================================================
 //
-// Collection: players
+// Public Collection: /artifacts/{appId}/public/data/players
 // Document ID: {playerId}
 // Fields:
 //   - name, primaryPos, secondaryPos, gradYear, city, state, height, weight
@@ -12,11 +12,25 @@ rules_version = '2';
 //   - awards, yearlyStats, targetSchools, recruitingChecklist, profileHidden
 //   - Admin-only verified/linking fields: dnaScore, metrics, combineHistory,
 //     combineEvent, combineLocation, combineDate, speedVerifications,
-//     isHidden, featured, featuredBlurb, accessCode, scoutNotes,
-//     athleteUid, guardianUid, athleteEmail, guardianEmail, createdAt
+//     isHidden, featured, featuredBlurb, scoutNotes,
+//     athleteUid, guardianUid, hasGuardianEmail, createdAt
 //   - Public tracking fields: views, recentViews
+//   - FORBIDDEN PII KEYS (never allowed on public players docs):
+//     accessCode, athleteEmail, guardianEmail, parentEmail, email,
+//     athletePhone, guardianPhone, parentPhone, guardianName, familyAddress
 //
-// Collection: recruiters
+// Private Collection: /artifacts/{appId}/private/data/playerPii
+// Document ID: {playerId}
+// Fields:
+//   - accessCode (string, <=32), athleteEmail (string, <=254),
+//     guardianEmail (string, <=254), parentEmail (string, <=254), email (string, <=254)
+//   - athletePhone (string, <=40), guardianPhone (string, <=40), parentPhone (string, <=40)
+//   - guardianName (string, <=120), familyAddress (map)
+//   - Mirrored linking UIDs: athleteUid (string, <=128), guardianUid (string, <=128)
+//   - Metadata: updatedAt, migratedAt
+//   - Access: Admin read/write; owning Athlete/Parent (by UID or verified email) read-only.
+//
+// Collection: /artifacts/{appId}/public/data/recruiters
 // Document ID: {scoutId} (Firebase Auth UID)
 // Fields:
 //   - name (string), school (string), collegeId (string), email (string)
@@ -54,10 +68,10 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Target the specific document path used in the React app
-    match /artifacts/{appId}/public/data {
+    // Target the specific app root used in the React app
+    match /artifacts/{appId} {
 
-      // --- HELPER FUNCTIONS ---
+      // --- SHARED AUTH & VALIDATION HELPERS ---
       function isAuthenticated() {
         return request.auth != null;
       }
@@ -78,59 +92,11 @@ service cloud.firestore {
                request.auth.token.email is string;
       }
 
-      function isEduEmail(email) {
-        return email is string &&
-               email.size() >= 6 &&
-               email.size() <= 254 &&
-               email.lower().matches('^[^\\s@]+@[^\\s@]+\\.edu$');
-      }
-
       function isAdmin() {
         return isAuthenticated() && (
           request.auth.token.admin == true ||
           exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/admins/$(request.auth.uid))
         );
-      }
-
-      function isApprovedScout() {
-        return isAuthenticated() &&
-               exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/recruiters/$(request.auth.uid)) &&
-               get(/databases/$(database)/documents/artifacts/$(appId)/public/data/recruiters/$(request.auth.uid)).data.approved == true;
-      }
-
-      function isLinkedAthlete(playerData) {
-        return isAuthenticated() && (
-          ('athleteUid' in playerData && playerData.athleteUid == request.auth.uid) ||
-          (isVerifiedAuthEmail() &&
-           'athleteEmail' in playerData &&
-           playerData.athleteEmail is string &&
-           playerData.athleteEmail.lower() == authEmail())
-        );
-      }
-
-      function isLinkedParent(playerData) {
-        return isAuthenticated() && (
-          ('guardianUid' in playerData && playerData.guardianUid == request.auth.uid) ||
-          (isVerifiedAuthEmail() &&
-           'guardianEmail' in playerData &&
-           playerData.guardianEmail is string &&
-           playerData.guardianEmail.lower() == authEmail())
-        );
-      }
-
-      function isLinkedFamily(playerData) {
-        return isLinkedAthlete(playerData) || isLinkedParent(playerData);
-      }
-
-      function isLinkedToPlayerId(playerId) {
-        return isAuthenticated() &&
-               playerId is string &&
-               exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/players/$(playerId)) &&
-               isLinkedFamily(get(/databases/$(database)/documents/artifacts/$(appId)/public/data/players/$(playerId)).data);
-      }
-
-      function areImmutableFieldsUnchanged(fields) {
-        return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
       }
 
       function isValidOptionalString(data, field, maxLen) {
@@ -139,14 +105,132 @@ service cloud.firestore {
                (data[field] is string && data[field].size() <= maxLen);
       }
 
+      function isValidPlayerPii(data) {
+        let allowedKeys = [
+          'accessCode', 'athleteEmail', 'guardianEmail', 'parentEmail', 'email',
+          'athletePhone', 'guardianPhone', 'parentPhone', 'guardianName',
+          'familyAddress', 'athleteUid', 'guardianUid', 'updatedAt', 'migratedAt'
+        ];
+        return data.keys().hasOnly(allowedKeys) &&
+               isValidOptionalString(data, 'accessCode', 32) &&
+               isValidOptionalString(data, 'athleteEmail', 254) &&
+               isValidOptionalString(data, 'guardianEmail', 254) &&
+               isValidOptionalString(data, 'parentEmail', 254) &&
+               isValidOptionalString(data, 'email', 254) &&
+               isValidOptionalString(data, 'athletePhone', 40) &&
+               isValidOptionalString(data, 'guardianPhone', 40) &&
+               isValidOptionalString(data, 'parentPhone', 40) &&
+               isValidOptionalString(data, 'guardianName', 120) &&
+               isValidOptionalString(data, 'athleteUid', 128) &&
+               isValidOptionalString(data, 'guardianUid', 128) &&
+               (!('familyAddress' in data) || data.familyAddress == null || data.familyAddress is map);
+      }
+
+      // --- PRIVATE MINOR PII & ACCESS CODES COLLECTION ---
+      match /private/data/playerPii/{playerId} {
+        allow get: if isAdmin() || (
+          isAuthenticated() && (
+            resource.data.get('athleteUid', '') == request.auth.uid ||
+            resource.data.get('guardianUid', '') == request.auth.uid ||
+            (isVerifiedAuthEmail() && (
+              (resource.data.get('athleteEmail', '') is string && resource.data.get('athleteEmail', '').lower() == authEmail()) ||
+              (resource.data.get('guardianEmail', '') is string && resource.data.get('guardianEmail', '').lower() == authEmail())
+            ))
+          )
+        );
+        allow list: if isAdmin() || (
+          isAuthenticated() && (
+            resource.data.athleteUid == request.auth.uid ||
+            resource.data.guardianUid == request.auth.uid ||
+            (isVerifiedAuthEmail() && (
+              resource.data.athleteEmail == request.auth.token.email ||
+              resource.data.guardianEmail == request.auth.token.email ||
+              resource.data.athleteEmail == authEmail() ||
+              resource.data.guardianEmail == authEmail()
+            ))
+          )
+        );
+        allow create, update: if isAdmin() && isValidPlayerPii(request.resource.data);
+        allow delete: if isAdmin();
+      }
+
+      // --- PUBLIC DATA COLLECTIONS ---
+      match /public/data {
+
+      function isEduEmail(email) {
+        return email is string &&
+               email.size() >= 6 &&
+               email.size() <= 254 &&
+               email.lower().matches('^[^\\s@]+@[^\\s@]+\\.edu$');
+      }
+
+      function isApprovedScout() {
+        return isAuthenticated() &&
+               exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/recruiters/$(request.auth.uid)) &&
+               get(/databases/$(database)/documents/artifacts/$(appId)/public/data/recruiters/$(request.auth.uid)).data.approved == true;
+      }
+
+      function isLinkedAthlete(playerData, playerId) {
+        return isAuthenticated() && (
+          ('athleteUid' in playerData && playerData.athleteUid == request.auth.uid) ||
+          (isVerifiedAuthEmail() && (
+            ('athleteEmail' in playerData &&
+             playerData.athleteEmail is string &&
+             playerData.athleteEmail.lower() == authEmail()) ||
+            (exists(/databases/$(database)/documents/artifacts/$(appId)/private/data/playerPii/$(playerId)) &&
+             get(/databases/$(database)/documents/artifacts/$(appId)/private/data/playerPii/$(playerId)).data.get('athleteEmail', '') is string &&
+             get(/databases/$(database)/documents/artifacts/$(appId)/private/data/playerPii/$(playerId)).data.get('athleteEmail', '').lower() == authEmail())
+          ))
+        );
+      }
+
+      function isLinkedParent(playerData, playerId) {
+        return isAuthenticated() && (
+          ('guardianUid' in playerData && playerData.guardianUid == request.auth.uid) ||
+          (isVerifiedAuthEmail() && (
+            ('guardianEmail' in playerData &&
+             playerData.guardianEmail is string &&
+             playerData.guardianEmail.lower() == authEmail()) ||
+            (exists(/databases/$(database)/documents/artifacts/$(appId)/private/data/playerPii/$(playerId)) &&
+             get(/databases/$(database)/documents/artifacts/$(appId)/private/data/playerPii/$(playerId)).data.get('guardianEmail', '') is string &&
+             get(/databases/$(database)/documents/artifacts/$(appId)/private/data/playerPii/$(playerId)).data.get('guardianEmail', '').lower() == authEmail())
+          ))
+        );
+      }
+
+      function isLinkedFamily(playerData, playerId) {
+        return isLinkedAthlete(playerData, playerId) || isLinkedParent(playerData, playerId);
+      }
+
+      function isLinkedToPlayerId(playerId) {
+        return isAuthenticated() &&
+               playerId is string &&
+               exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/players/$(playerId)) &&
+               isLinkedFamily(get(/databases/$(database)/documents/artifacts/$(appId)/public/data/players/$(playerId)).data, playerId);
+      }
+
+      function areImmutableFieldsUnchanged(fields) {
+        return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+      }
+
+      function hasNoPublicPlayerPii(data) {
+        let forbiddenPiiKeys = [
+          'accessCode', 'athleteEmail', 'guardianEmail', 'parentEmail', 'email',
+          'athletePhone', 'guardianPhone', 'parentPhone', 'guardianName', 'familyAddress'
+        ];
+        return !data.keys().hasAny(forbiddenPiiKeys);
+      }
+
       // --- DOMAIN VALIDATORS ---
       function isValidPlayerSelfUpdate() {
         let protectedFields = [
           'dnaScore', 'metrics', 'combineHistory', 'combineEvent',
           'combineLocation', 'combineDate', 'speedVerifications',
           'isHidden', 'featured', 'featuredBlurb', 'accessCode',
-          'scoutNotes', 'athleteUid', 'guardianUid',
-          'athleteEmail', 'guardianEmail', 'createdAt'
+          'scoutNotes', 'athleteUid', 'guardianUid', 'hasGuardianEmail',
+          'athleteEmail', 'guardianEmail', 'parentEmail', 'email',
+          'athletePhone', 'guardianPhone', 'parentPhone',
+          'guardianName', 'familyAddress', 'createdAt'
         ];
         let allowedSelfFields = [
           'name', 'avatar', 'primaryPos', 'secondaryPos', 'gradYear',
@@ -235,19 +319,22 @@ service cloud.firestore {
                isValidOptionalString(data, 'scoutSchool', 200);
       }
 
-      // --- 1. ATHLETES COLLECTION ---
+      // --- 1. ATHLETES COLLECTION (PUBLIC NON-PII ONLY) ---
       match /players/{playerId} {
-        // Anyone can view the public leaderboard & profiles
+        // Anyone can view the public leaderboard & non-PII profiles
         allow read: if true;
-        // Only Admins can add new athletes
-        allow create: if isAdmin();
+        // Only Admins can add new athletes; public players docs must never contain PII/accessCode
+        allow create: if isAdmin() && hasNoPublicPlayerPii(request.resource.data);
         // Admins or linked family/athlete owners can delete a profile
-        allow delete: if isAdmin() || isLinkedFamily(resource.data);
-        // Admins can edit anything; public/scouts can log views;
-        // linked athletes/parents can edit non-verified profile fields only
-        allow update: if isAdmin() ||
-                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views', 'recentViews']) ||
-                      (isLinkedFamily(resource.data) && isValidPlayerSelfUpdate());
+        allow delete: if isAdmin() || isLinkedFamily(resource.data, playerId);
+        // Admins can edit public fields; public/scouts can log views;
+        // linked athletes/parents can edit non-verified profile fields only;
+        // NO writer may ever store PII keys on public players docs
+        allow update: if hasNoPublicPlayerPii(request.resource.data) && (
+                        isAdmin() ||
+                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views', 'recentViews']) ||
+                        (isLinkedFamily(resource.data, playerId) && isValidPlayerSelfUpdate())
+                      );
       }
 
       // --- 2. NEWS COLLECTION ---
@@ -365,6 +452,7 @@ service cloud.firestore {
       // --- 9. ADMIN ALLOWLIST ---
       match /admins/{uid} {
         allow read, write: if isAdmin();
+      }
       }
     }
   }

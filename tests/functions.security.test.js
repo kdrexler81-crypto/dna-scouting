@@ -9,6 +9,7 @@ const {
   getVerifiedAuthEmail,
   isVerifiedEmailMatch,
   isPlayerOwner,
+  resolvePlayerPii,
   safeStringEqual,
   safeCodeEquals,
   sanitizeOptionalString,
@@ -630,5 +631,62 @@ describe('Pass 2 Security Helpers', () => {
     await expect(
       enforceRateLimit(mockDb, '../escape', { maxRequests: 5, now: baseTime })
     ).rejects.toMatchObject({ code: 'invalid-argument' });
+  });
+
+  it('resolvePlayerPii prefers private playerPii and only falls back to public player doc when playerPii is missing', () => {
+    expect(
+      resolvePlayerPii(
+        {
+          athleteUid: 'uid-ath',
+          guardianUid: 'uid-par',
+          accessCode: 'LEGACY',
+          athleteEmail: 'old@test.com',
+          guardianEmail: 'oldpar@test.com',
+        },
+        {
+          accessCode: '  PRIV99  ',
+          athleteEmail: 'priv.ath@test.com',
+          guardianEmail: 'priv.par@test.com',
+          guardianName: 'Pat Private',
+        }
+      )
+    ).toEqual({
+      accessCode: 'PRIV99',
+      athleteEmail: 'priv.ath@test.com',
+      guardianEmail: 'priv.par@test.com',
+      guardianName: 'Pat Private',
+      athleteUid: 'uid-ath',
+      guardianUid: 'uid-par',
+    });
+
+    expect(
+      resolvePlayerPii(
+        { accessCode: 'LEGACY', guardianEmail: 'legacy@test.com' },
+        { guardianEmail: 'priv@test.com' }
+      )
+    ).toMatchObject({
+      accessCode: '',
+      guardianEmail: 'priv@test.com',
+    });
+
+    expect(
+      resolvePlayerPii(
+        {
+          accessCode: 'ROLL01',
+          athleteEmail: 'roll.ath@test.com',
+          guardianEmail: 'roll.par@test.com',
+          guardianName: 'Rollout Parent',
+          athleteUid: 'uid-r1',
+        },
+        null
+      )
+    ).toEqual({
+      accessCode: 'ROLL01',
+      athleteEmail: 'roll.ath@test.com',
+      guardianEmail: 'roll.par@test.com',
+      guardianName: 'Rollout Parent',
+      athleteUid: 'uid-r1',
+      guardianUid: null,
+    });
   });
 });

@@ -1,8 +1,8 @@
 // src/context/AppContext.jsx
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getAuth, connectAuthEmulator } from 'firebase/auth';
-import { getFirestore, collection, onSnapshot, connectFirestoreEmulator } from 'firebase/firestore';
+import { getAuth, connectAuthEmulator, onAuthStateChanged } from 'firebase/auth';
+import { getFirestore, collection, doc, query, where, onSnapshot, connectFirestoreEmulator } from 'firebase/firestore';
 import { getFunctions, connectFunctionsEmulator } from 'firebase/functions';
 import { getStorage, connectStorageEmulator } from 'firebase/storage';
 
@@ -83,15 +83,27 @@ const initFirebaseSync = () => {
 export const AppProvider = ({ children }) => {
   const [firebase] = useState(initFirebaseSync);
   const [players, setPlayers] = useState([]);
+  const [playerPiiById, setPlayerPiiById] = useState({});
   const [news, setNews] = useState([]);
   const [scouts, setScouts] = useState([]);
   const [dbStatus, setDbStatus] = useState("OFFLINE");
+  const [authUser, setAuthUser] = useState(() => firebase.auth?.currentUser || null);
 
   const [authRole, setAuthRole] = useState(() => sessionStorage.getItem('dna_auth_role') || null);
   const [recruiterData, setRecruiterData] = useState(() => JSON.parse(sessionStorage.getItem('dna_recruiter_data')) || null);
   const [familyData, setFamilyData] = useState(() => JSON.parse(sessionStorage.getItem('dna_family_data')) || null);
 
-  // Live Sync the Database
+  // Track live Firebase Auth state
+  useEffect(() => {
+    const { auth, isFirebaseActive } = firebase;
+    if (!isFirebaseActive || !auth) return undefined;
+    const unsub = onAuthStateChanged(auth, (u) => {
+      setAuthUser(u || null);
+    });
+    return () => unsub();
+  }, [firebase]);
+
+  // Live Sync Public Collections (players, news)
   useEffect(() => {
     const { db, appId, isFirebaseActive } = firebase;
     if (!isFirebaseActive || !db) return;
@@ -100,7 +112,7 @@ export const AppProvider = ({ children }) => {
     const unsubPlayers = onSnapshot(
       collection(db, 'artifacts', appId, 'public', 'data', 'players'),
       snap => {
-        setPlayers(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        setPlayers(snap.docs.map(d => ({ id: d.id, ...d.data() })));
       },
       err => {
         console.error("Players listener error:", err?.code, err?.message, err);
@@ -109,30 +121,124 @@ export const AppProvider = ({ children }) => {
     const unsubNews = onSnapshot(
       collection(db, 'artifacts', appId, 'public', 'data', 'news'),
       snap => {
-        setNews(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        setNews(snap.docs.map(d => ({ id: d.id, ...d.data() })));
         setDbStatus("LIVE SYNC");
       },
       err => {
         console.error("News listener error:", err?.code, err?.message, err);
       }
     );
+
+    return () => { unsubPlayers(); unsubNews(); };
+  }, [firebase]);
+
+  // Live Sync Admin-Only Recruiters List (never subscribe for guests, scouts, or families)
+  useEffect(() => {
+    const { db, appId, isFirebaseActive } = firebase;
+    if (!isFirebaseActive || !db || authRole !== 'admin' || !authUser) {
+      setScouts([]);
+      return undefined;
+    }
+
     const unsubScouts = onSnapshot(
       collection(db, 'artifacts', appId, 'public', 'data', 'recruiters'),
       snap => {
-        setScouts(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        setScouts(snap.docs.map(d => ({ id: d.id, ...d.data() })));
       },
       err => {
         console.error("Scouts listener error:", err?.code, err?.message, err);
       }
     );
 
-    return () => { unsubPlayers(); unsubNews(); unsubScouts(); };
-  }, [firebase]);
+    return () => unsubScouts();
+  }, [firebase, authRole, authUser]);
+
+  // Live Sync Private Player PII (Admin: all docs; Owning Athlete/Parent: own doc only; Guests/Scouts: never)
+  useEffect(() => {
+    const { db, appId, isFirebaseActive } = firebase;
+    if (!isFirebaseActive || !db || !authUser || !authRole) {
+      setPlayerPiiById({});
+      return undefined;
+    }
+
+    if (authRole === 'admin') {
+      const unsubPii = onSnapshot(
+        collection(db, 'artifacts', appId, 'private', 'data', 'playerPii'),
+        snap => {
+          const map = {};
+          snap.docs.forEach(d => { map[d.id] = d.data(); });
+          setPlayerPiiById(map);
+        },
+        err => {
+          console.error("Admin playerPii listener error:", err?.code, err?.message, err);
+        }
+      );
+      return () => unsubPii();
+    }
+
+    if (authRole === 'parent' || authRole === 'athlete') {
+      const uid = authUser.uid;
+      const matchedByUid = players.filter(
+        p =>
+          p.athleteUid === uid ||
+          p.guardianUid === uid ||
+          (familyData?.athleteId && p.id === familyData.athleteId)
+      );
+
+      if (matchedByUid.length > 0) {
+        const unsubs = matchedByUid.map(p =>
+          onSnapshot(
+            doc(db, 'artifacts', appId, 'private', 'data', 'playerPii', p.id),
+            snap => {
+              setPlayerPiiById(prev => {
+                if (!snap.exists()) {
+                  if (!(p.id in prev)) return prev;
+                  const next = { ...prev };
+                  delete next[p.id];
+                  return next;
+                }
+                return { ...prev, [p.id]: snap.data() };
+              });
+            },
+            err => {
+              console.error("Family playerPii doc error:", err?.code, err?.message, err);
+            }
+          )
+        );
+        return () => unsubs.forEach(u => u());
+      }
+
+      // Legacy fallback: only query playerPii when email is verified
+      if (authUser.emailVerified && authUser.email) {
+        const emailField = authRole === 'parent' ? 'guardianEmail' : 'athleteEmail';
+        const q = query(
+          collection(db, 'artifacts', appId, 'private', 'data', 'playerPii'),
+          where(emailField, '==', authUser.email.toLowerCase())
+        );
+        const unsubQuery = onSnapshot(
+          q,
+          snap => {
+            const map = {};
+            snap.docs.forEach(d => { map[d.id] = d.data(); });
+            setPlayerPiiById(map);
+          },
+          err => {
+            console.error("Family playerPii query error:", err?.code, err?.message, err);
+          }
+        );
+        return () => unsubQuery();
+      }
+    }
+
+    setPlayerPiiById({});
+    return undefined;
+  }, [firebase, authRole, authUser, players, familyData?.athleteId]);
 
   // Bundle all the data and functions we want to share globally
   const value = {
     ...firebase,
-    players, news, scouts, dbStatus,
+    players, playerPiiById, news, scouts, dbStatus,
+    authUser,
     authRole, setAuthRole,
     recruiterData, setRecruiterData,
     familyData, setFamilyData

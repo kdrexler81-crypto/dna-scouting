@@ -41,22 +41,38 @@ const getRegion = (stateCode) => {
 };
 
 export const FamilyDashboard = ({ viewMode }) => {
-  const { app, appId, db, isFirebaseActive, familyData: user, players } = useApp();
+  const { app, appId, db, isFirebaseActive, authUser, familyData: user, players, playerPiiById } = useApp();
   const { colleges: COLLEGES_DB } = useColleges(db, appId, isFirebaseActive);
   const navigate = useNavigate();
 
-  const myLinkedAthlete = players.find(p => 
-    p.athleteEmail?.toLowerCase() === user?.email?.toLowerCase() ||
-    p.guardianEmail?.toLowerCase() === user?.email?.toLowerCase() ||
-    p.id === user?.athleteId
-  );
+  const activeUid = authUser?.uid || user?.uid || null;
+  const myLinkedAthlete = useMemo(() => {
+    const matched = players.find((p) =>
+      (activeUid && (p.athleteUid === activeUid || p.guardianUid === activeUid)) ||
+      (user?.athleteId && p.id === user.athleteId) ||
+      Boolean(playerPiiById?.[p.id])
+    );
+    if (!matched) return undefined;
+    const pii = playerPiiById?.[matched.id];
+    return pii ? { ...matched, ...pii } : matched;
+  }, [players, activeUid, user?.athleteId, playerPiiById]);
   
   // --- PARENT STATE ---
   const [parentMessages, setParentMessages] = useState([]);
   const [loadingAction, setLoadingAction] = useState(null);
 
   // --- ATHLETE STATE ---
-  const activeAthlete = players.find(p => p.athleteEmail?.toLowerCase() === user?.email?.toLowerCase()) || myLinkedAthlete;
+  const activeAthlete = useMemo(() => {
+    const direct = players.find((p) =>
+      (activeUid && p.athleteUid === activeUid) ||
+      (user?.athleteId && p.id === user.athleteId)
+    );
+    if (direct) {
+      const pii = playerPiiById?.[direct.id];
+      return pii ? { ...direct, ...pii } : direct;
+    }
+    return myLinkedAthlete;
+  }, [players, activeUid, user?.athleteId, playerPiiById, myLinkedAthlete]);
   const headerAthlete = viewMode === 'athlete' ? (activeAthlete || myLinkedAthlete) : myLinkedAthlete;
   const getPublicProfileUrl = (athleteId) => {
     if (!athleteId) return '';

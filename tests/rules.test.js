@@ -26,6 +26,7 @@ const PROJECT_ID = 'demo-dna-test';
 const APP_ID = 'demo-dna-app';
 
 const dataPath = (...segments) => ['artifacts', APP_ID, 'public', 'data', ...segments];
+const piiPath = (...segments) => ['artifacts', APP_ID, 'private', 'data', 'playerPii', ...segments];
 
 const USERS = {
   athlete: { uid: 'uid-athlete-1', email: 'athlete@test.com' },
@@ -77,7 +78,7 @@ describe('DNA Flag Ratings — Firestore Security Rules Gate', () => {
         role: 'admin',
       });
 
-      // Seed primary athlete profile (linked to athlete@test.com and parent@test.com)
+      // Seed primary athlete public profile (ZERO PII on public players doc)
       await setDoc(doc(db, ...dataPath('players', 'player-1')), {
         name: 'Taylor Test',
         primaryPos: 'QB',
@@ -109,16 +110,24 @@ describe('DNA Flag Ratings — Firestore Security Rules Gate', () => {
           },
         ],
         athleteUid: USERS.athlete.uid,
-        athleteEmail: USERS.athlete.email,
         guardianUid: USERS.parent.uid,
-        guardianEmail: USERS.parent.email,
-        accessCode: 'DNA123',
+        hasGuardianEmail: true,
         isHidden: false,
         views: 12,
         createdAt: 1700000000000,
       });
 
-      // Seed a second athlete owned by someone else
+      // Seed private PII doc for player-1
+      await setDoc(doc(db, ...piiPath('player-1')), {
+        athleteUid: USERS.athlete.uid,
+        athleteEmail: USERS.athlete.email,
+        guardianUid: USERS.parent.uid,
+        guardianEmail: USERS.parent.email,
+        accessCode: 'DNA123',
+        updatedAt: 1700000000000,
+      });
+
+      // Seed a second athlete owned by someone else (public doc has zero PII)
       await setDoc(doc(db, ...dataPath('players', 'player-2')), {
         name: 'Jordan Rival',
         primaryPos: 'WR',
@@ -129,12 +138,20 @@ describe('DNA Flag Ratings — Firestore Security Rules Gate', () => {
         dnaScore: 8.9,
         metrics: { sprint: '4.80s' },
         athleteUid: USERS.otherAthlete.uid,
-        athleteEmail: USERS.otherAthlete.email,
         guardianUid: 'uid-other-parent',
-        guardianEmail: 'other.parent@test.com',
+        hasGuardianEmail: true,
         isHidden: false,
         views: 5,
         createdAt: 1700000000000,
+      });
+
+      await setDoc(doc(db, ...piiPath('player-2')), {
+        athleteUid: USERS.otherAthlete.uid,
+        athleteEmail: USERS.otherAthlete.email,
+        guardianUid: 'uid-other-parent',
+        guardianEmail: 'other.parent@test.com',
+        accessCode: 'RIV456',
+        updatedAt: 1700000000000,
       });
 
       // Seed role link docs (used for list queries)
@@ -628,6 +645,171 @@ describe('DNA Flag Ratings — Firestore Security Rules Gate', () => {
           lastMessagePreview: 'Spoofed message',
         })
       );
+    });
+  });
+
+  // =========================================================================
+  // 6. PASS 3: PRIVATE playerPii & PUBLIC players PII LOCKDOWN
+  // =========================================================================
+  describe('Pass 3 — Private playerPii & Public players PII Split', () => {
+    it('REJECTS unauthenticated visitor, approved Scout, unrelated Athlete/Parent, and unverified email impersonator on get and list of playerPii', async () => {
+      const unauthDb = testEnv.unauthenticatedContext().firestore();
+      const scoutDb = testEnv
+        .authenticatedContext(USERS.scoutEdu.uid, { email: USERS.scoutEdu.email, email_verified: true })
+        .firestore();
+      const otherAthleteDb = testEnv
+        .authenticatedContext(USERS.otherAthlete.uid, { email: USERS.otherAthlete.email, email_verified: true })
+        .firestore();
+      const unverifiedSpoofDb = testEnv
+        .authenticatedContext(USERS.unverifiedSpoof.uid, { email: USERS.unverifiedSpoof.email, email_verified: false })
+        .firestore();
+
+      for (const db of [unauthDb, scoutDb, otherAthleteDb, unverifiedSpoofDb]) {
+        await assertFails(getDoc(doc(db, ...piiPath('player-1'))));
+        await assertFails(getDocs(collection(db, ...piiPath())));
+      }
+
+      // Unverified email impersonator cannot list even with a matching where() filter
+      await assertFails(
+        getDocs(
+          query(
+            collection(unverifiedSpoofDb, ...piiPath()),
+            where('athleteEmail', '==', USERS.athlete.email)
+          )
+        )
+      );
+    });
+
+    it('ALLOWS allowlisted Admin, linked athleteUid, linked guardianUid, and email_verified == true matching email to read playerPii', async () => {
+      const adminDb = testEnv
+        .authenticatedContext(USERS.admin.uid, { email: USERS.admin.email, email_verified: true })
+        .firestore();
+      const athleteDb = testEnv
+        .authenticatedContext(USERS.athlete.uid, { email: USERS.athlete.email, email_verified: false })
+        .firestore();
+      const parentDb = testEnv
+        .authenticatedContext(USERS.parent.uid, { email: USERS.parent.email, email_verified: false })
+        .firestore();
+      const verifiedEmailFallbackDb = testEnv
+        .authenticatedContext('uid-verified-email-match', {
+          email: USERS.parent.email,
+          email_verified: true,
+        })
+        .firestore();
+
+      // Admin: get & full list
+      await assertSucceeds(getDoc(doc(adminDb, ...piiPath('player-1'))));
+      await assertSucceeds(getDocs(collection(adminDb, ...piiPath())));
+
+      // Linked athleteUid: get & scoped list
+      await assertSucceeds(getDoc(doc(athleteDb, ...piiPath('player-1'))));
+      await assertSucceeds(
+        getDocs(
+          query(collection(athleteDb, ...piiPath()), where('athleteUid', '==', USERS.athlete.uid))
+        )
+      );
+
+      // Linked guardianUid: get & scoped list
+      await assertSucceeds(getDoc(doc(parentDb, ...piiPath('player-1'))));
+      await assertSucceeds(
+        getDocs(
+          query(collection(parentDb, ...piiPath()), where('guardianUid', '==', USERS.parent.uid))
+        )
+      );
+
+      // Verified email match (even with different UID): get & scoped list
+      await assertSucceeds(getDoc(doc(verifiedEmailFallbackDb, ...piiPath('player-1'))));
+      await assertSucceeds(
+        getDocs(
+          query(
+            collection(verifiedEmailFallbackDb, ...piiPath()),
+            where('guardianEmail', '==', USERS.parent.email)
+          )
+        )
+      );
+
+      // Non-admins cannot mutate playerPii
+      await assertFails(updateDoc(doc(athleteDb, ...piiPath('player-1')), { accessCode: 'HACKED' }));
+      await assertFails(updateDoc(doc(parentDb, ...piiPath('player-1')), { accessCode: 'HACKED' }));
+      await assertFails(deleteDoc(doc(parentDb, ...piiPath('player-1'))));
+    });
+
+    it('REJECTS writing accessCode, athleteEmail, guardianEmail, or contact PII onto public players docs EVEN for an allowlisted Admin', async () => {
+      const adminDb = testEnv
+        .authenticatedContext(USERS.admin.uid, { email: USERS.admin.email, email_verified: true })
+        .firestore();
+
+      // Create with PII keys rejected
+      await assertFails(
+        setDoc(doc(adminDb, ...dataPath('players', 'player-pii-leak-1')), {
+          name: 'Leak Test',
+          primaryPos: 'QB',
+          gradYear: 2028,
+          accessCode: 'BAD123',
+        })
+      );
+      await assertFails(
+        setDoc(doc(adminDb, ...dataPath('players', 'player-pii-leak-2')), {
+          name: 'Leak Test',
+          primaryPos: 'QB',
+          gradYear: 2028,
+          athleteEmail: 'minor@test.com',
+        })
+      );
+      await assertFails(
+        setDoc(doc(adminDb, ...dataPath('players', 'player-pii-leak-3')), {
+          name: 'Leak Test',
+          primaryPos: 'QB',
+          gradYear: 2028,
+          guardianEmail: 'parent@test.com',
+        })
+      );
+
+      // Update with PII keys rejected
+      await assertFails(
+        updateDoc(doc(adminDb, ...dataPath('players', 'player-1')), {
+          accessCode: 'LEAK99',
+        })
+      );
+      await assertFails(
+        updateDoc(doc(adminDb, ...dataPath('players', 'player-1')), {
+          athleteEmail: 'leak@test.com',
+        })
+      );
+      await assertFails(
+        updateDoc(doc(adminDb, ...dataPath('players', 'player-1')), {
+          guardianEmail: 'leak.parent@test.com',
+        })
+      );
+      await assertFails(
+        updateDoc(doc(adminDb, ...dataPath('players', 'player-1')), {
+          familyAddress: { address: '123 Main St', city: 'Dover', state: 'NJ', zip: '07801' },
+        })
+      );
+
+      // Admin CAN write PII to private playerPii and non-PII to public players
+      await assertSucceeds(
+        setDoc(doc(adminDb, ...piiPath('player-1')), {
+          accessCode: 'NEW789',
+          athleteEmail: USERS.athlete.email,
+          guardianEmail: USERS.parent.email,
+          athleteUid: USERS.athlete.uid,
+          guardianUid: USERS.parent.uid,
+          updatedAt: Date.now(),
+        })
+      );
+    });
+
+    it('PRESERVES public players directory reads for unauthenticated visitors and scouts without PII fields', async () => {
+      const unauthDb = testEnv.unauthenticatedContext().firestore();
+      const scoutDb = testEnv
+        .authenticatedContext(USERS.scoutEdu.uid, { email: USERS.scoutEdu.email, email_verified: true })
+        .firestore();
+
+      await assertSucceeds(getDoc(doc(unauthDb, ...dataPath('players', 'player-1'))));
+      await assertSucceeds(getDocs(collection(unauthDb, ...dataPath('players'))));
+      await assertSucceeds(getDoc(doc(scoutDb, ...dataPath('players', 'player-1'))));
+      await assertSucceeds(getDocs(collection(scoutDb, ...dataPath('players'))));
     });
   });
 });

@@ -13,6 +13,7 @@ const {
   isCallerAdmin,
   assertAdmin,
   isVerifiedEmailMatch,
+  resolvePlayerPii,
   safeCodeEquals,
   sanitizeOptionalString,
   escapeHtml,
@@ -61,6 +62,8 @@ if (admin.apps.length === 0) {
   admin.initializeApp();
 }
 const db = admin.firestore();
+const getPlayerPiiRef = (appId, playerId) =>
+  db.doc(`artifacts/${appId}/private/data/playerPii/${playerId}`);
 const parser = new Parser({
   headers: {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
@@ -232,16 +235,18 @@ exports.linkFamilyAccount = onCall({ maxInstances: 10 }, async (request) => {
       );
     }
 
-      const rateLimitDocId = assertSafeId(`linkFamily_${uid}`, "rateLimitId");
+    const rateLimitDocId = assertSafeId(`linkFamily_${uid}`, "rateLimitId");
     const rateLimitRef = db.doc(`_rateLimits/${rateLimitDocId}`);
     const playerRef = db.doc(`artifacts/${cleanAppId}/public/data/players/${cleanAthleteId}`);
+    const playerPiiRef = getPlayerPiiRef(cleanAppId, cleanAthleteId);
     const collectionName = role === "parent" ? "parents" : "athletes";
     const userDocRef = db.doc(`artifacts/${cleanAppId}/public/data/${collectionName}/${uid}`);
+    const callerEmailVerified = request.auth.token?.email_verified === true;
 
     const txResult = await db.runTransaction(async (tx) => {
       const now = Date.now();
 
-      // 1. Check per-UID failed-attempt lockout FIRST (before touching playerRef)
+      // 1. Check per-UID failed-attempt lockout FIRST (before touching playerRef/playerPiiRef)
       const rateSnap = await tx.get(rateLimitRef);
       const rateData = rateSnap.exists ? rateSnap.data() || {} : {};
       const recentTimestamps = Array.isArray(rateData.timestamps)
@@ -252,12 +257,21 @@ exports.linkFamilyAccount = onCall({ maxInstances: 10 }, async (request) => {
         return { outcome: "rate-limited" };
       }
 
-      // 2. Read player doc
-      const playerSnap = await tx.get(playerRef);
+      // 2. Read public player doc and private playerPii doc atomically
+      const [playerSnap, playerPiiSnap] = await Promise.all([
+        tx.get(playerRef),
+        tx.get(playerPiiRef),
+      ]);
       const player = playerSnap.exists ? playerSnap.data() || {} : null;
+      const piiDoc = playerPiiSnap.exists ? playerPiiSnap.data() || {} : null;
+
+      // Read accessCode from private playerPii (temporary read-only fallback to public player ONLY if playerPii missing)
+      const storedCode = piiDoc
+        ? (typeof piiDoc.accessCode === "string" ? piiDoc.accessCode : "")
+        : (typeof player?.accessCode === "string" ? player.accessCode : "");
 
       // 3. Verify access code BEFORE checking claim status (prevents enumeration & rate-limit bypass)
-      if (!player || !safeCodeEquals(trimmedCode, player.accessCode)) {
+      if (!player || !safeCodeEquals(trimmedCode, storedCode)) {
         recentTimestamps.push(now);
         tx.set(rateLimitRef, {
           uid,
@@ -268,26 +282,47 @@ exports.linkFamilyAccount = onCall({ maxInstances: 10 }, async (request) => {
       }
 
       // 4. Block hijacking an already-claimed slot, even with a valid accessCode
-      const existingUid = role === "parent" ? player.guardianUid : player.athleteUid;
+      const existingUid =
+        role === "parent"
+          ? (player.guardianUid || piiDoc?.guardianUid || "")
+          : (player.athleteUid || piiDoc?.athleteUid || "");
       if (typeof existingUid === "string" && existingUid.trim() !== "" && existingUid !== uid) {
         return { outcome: "already-claimed" };
       }
 
-      // 5. Atomically claim the slot and write the user profile
-      const updates = {};
+      // 5. Atomically claim the slot:
+      //    - Public players doc receives ONLY non-PII UID link (and hasGuardianEmail flag for parent)
+      //    - Private playerPii doc receives mirrored UID + contact PII (never overwrite existing email with unverified caller email)
+      const publicUpdates = {};
+      const piiUpdates = { updatedAt: now };
+
       if (role === "parent") {
-        updates.guardianEmail = callerEmail;
-        updates.guardianUid = uid;
-        updates.guardianName = fullName;
-        updates.guardianPhone = phone;
-        updates.familyAddress = { address, city, state, zip };
+        publicUpdates.guardianUid = uid;
+        piiUpdates.guardianUid = uid;
+        const existingGuardianEmail =
+          typeof piiDoc?.guardianEmail === "string" ? piiDoc.guardianEmail.trim() : "";
+        if (callerEmailVerified || !existingGuardianEmail) {
+          piiUpdates.guardianEmail = callerEmail;
+        }
+        publicUpdates.hasGuardianEmail = Boolean(piiUpdates.guardianEmail || existingGuardianEmail);
+        if (fullName) piiUpdates.guardianName = fullName;
+        if (phone) piiUpdates.guardianPhone = phone;
+        if (address || city || state || zip) {
+          piiUpdates.familyAddress = { address, city, state, zip };
+        }
       } else {
-        updates.athleteEmail = callerEmail;
-        updates.athleteUid = uid;
-        updates.athletePhone = phone;
+        publicUpdates.athleteUid = uid;
+        piiUpdates.athleteUid = uid;
+        const existingAthleteEmail =
+          typeof piiDoc?.athleteEmail === "string" ? piiDoc.athleteEmail.trim() : "";
+        if (callerEmailVerified || !existingAthleteEmail) {
+          piiUpdates.athleteEmail = callerEmail;
+        }
+        if (phone) piiUpdates.athletePhone = phone;
       }
 
-      tx.update(playerRef, updates);
+      tx.update(playerRef, publicUpdates);
+      tx.set(playerPiiRef, piiUpdates, { merge: true });
       tx.set(userDocRef, {
         email: callerEmail,
         uid,
@@ -372,11 +407,16 @@ exports.sendMessage = onCall({ maxInstances: 10 }, async (request) => {
     const uid = request.auth.uid;
 
     const athleteRef = db.doc(`artifacts/${cleanAppId}/public/data/players/${cleanAthleteId}`);
-    const athleteSnap = await athleteRef.get();
-    if (!athleteSnap.exists || !athleteSnap.data().guardianEmail) {
+    const athletePiiRef = getPlayerPiiRef(cleanAppId, cleanAthleteId);
+    const [athleteSnap, athletePiiSnap] = await Promise.all([
+      athleteRef.get(),
+      athletePiiRef.get(),
+    ]);
+    const athlete = athleteSnap.exists ? athleteSnap.data() || {} : null;
+    const pii = resolvePlayerPii(athlete, athletePiiSnap.exists ? athletePiiSnap.data() : null);
+    if (!athleteSnap.exists || !pii.guardianEmail) {
       throw new HttpsError("failed-precondition", "Athlete has no verified Parent/Guardian email to receive messages.");
     }
-    const athlete = athleteSnap.data() || {};
 
     const scoutRef = db.doc(`artifacts/${cleanAppId}/public/data/recruiters/${cleanScoutId}`);
     const scoutSnap = await scoutRef.get();
@@ -389,11 +429,11 @@ exports.sendMessage = onCall({ maxInstances: 10 }, async (request) => {
     const callerIsAdmin = await isCallerAdmin(request, db, cleanAppId);
     const isApprovedThreadScout = uid === cleanScoutId && scout.approved === true;
     const isAuthorizedAthlete =
-      (typeof athlete.athleteUid === "string" && athlete.athleteUid === uid) ||
-      (!athlete.athleteUid && isVerifiedEmailMatch(request, athlete.athleteEmail));
+      (typeof pii.athleteUid === "string" && pii.athleteUid === uid) ||
+      (!pii.athleteUid && isVerifiedEmailMatch(request, pii.athleteEmail));
     const isAuthorizedParent =
-      (typeof athlete.guardianUid === "string" && athlete.guardianUid === uid) ||
-      (!athlete.guardianUid && isVerifiedEmailMatch(request, athlete.guardianEmail));
+      (typeof pii.guardianUid === "string" && pii.guardianUid === uid) ||
+      (!pii.guardianUid && isVerifiedEmailMatch(request, pii.guardianEmail));
 
     let derivedSenderRole = "";
     let status = "";
@@ -414,7 +454,7 @@ exports.sendMessage = onCall({ maxInstances: 10 }, async (request) => {
       derivedSenderRole = "scout";
       status = "pending"; // Family moderation enforced server-side
       senderName = scout.name || "College Coach";
-      emailTarget = athlete.guardianEmail;
+      emailTarget = pii.guardianEmail;
       emailSubject = sanitizeEmailSubject(
         `New Recruiting Message for ${athlete.name || "your athlete"}`
       );
@@ -426,7 +466,7 @@ exports.sendMessage = onCall({ maxInstances: 10 }, async (request) => {
       derivedSenderRole = "athlete";
       status = "draft"; // Family moderation enforced server-side
       senderName = athlete.name || "Athlete";
-      emailTarget = athlete.guardianEmail;
+      emailTarget = pii.guardianEmail;
       emailSubject = sanitizeEmailSubject(
         `Action Required: ${athlete.name || "Athlete"} drafted a reply to ${scout.school || "a college"}`
       );
@@ -434,7 +474,7 @@ exports.sendMessage = onCall({ maxInstances: 10 }, async (request) => {
     } else if (isAuthorizedParent) {
       derivedSenderRole = "parent";
       status = "approved";
-      senderName = athlete.guardianName || "Parent/Guardian";
+      senderName = pii.guardianName || "Parent/Guardian";
     } else if (callerIsAdmin) {
       derivedSenderRole = "admin";
       status = "approved";
@@ -457,10 +497,10 @@ exports.sendMessage = onCall({ maxInstances: 10 }, async (request) => {
       athleteId: cleanAthleteId,
       scoutId: cleanScoutId,
       athleteName: athlete.name || "",
-      athleteUid: athlete.athleteUid || null,
-      athleteEmail: athlete.athleteEmail || null,
-      guardianUid: athlete.guardianUid || null,
-      guardianEmail: athlete.guardianEmail,
+      athleteUid: pii.athleteUid || null,
+      athleteEmail: pii.athleteEmail || null,
+      guardianUid: pii.guardianUid || null,
+      guardianEmail: pii.guardianEmail,
       senderName,
       senderSchool: scout.school || "",
       senderId: uid,
@@ -481,10 +521,10 @@ exports.sendMessage = onCall({ maxInstances: 10 }, async (request) => {
       scoutName: scout.name || "",
       scoutSchool: scout.school || "",
       athleteName: athlete.name || "",
-      athleteUid: athlete.athleteUid || null,
-      athleteEmail: athlete.athleteEmail || null,
-      guardianUid: athlete.guardianUid || null,
-      guardianEmail: athlete.guardianEmail,
+      athleteUid: pii.athleteUid || null,
+      athleteEmail: pii.athleteEmail || null,
+      guardianUid: pii.guardianUid || null,
+      guardianEmail: pii.guardianEmail,
       lastUpdate: timestamp,
       lastMessagePreview: trimmedContent.substring(0, 60) + (trimmedContent.length > 60 ? "..." : ""),
     }, { merge: true });
@@ -557,24 +597,30 @@ exports.moderateMessage = onCall({ maxInstances: 10 }, async (request) => {
     const uid = request.auth.uid;
     const callerIsAdmin = await isCallerAdmin(request, db, cleanAppId);
 
-    // Fetch player doc after validating msgData.athleteId to prevent path traversal
+    // Fetch player & private playerPii docs after validating msgData.athleteId to prevent path traversal
     let playerData = null;
+    let playerPiiData = null;
     if (msgData.athleteId !== undefined && msgData.athleteId !== null && msgData.athleteId !== "") {
       const safeMsgAthleteId = assertSafeId(msgData.athleteId, "message.athleteId");
-      const playerSnap = await db
-        .doc(`artifacts/${cleanAppId}/public/data/players/${safeMsgAthleteId}`)
-        .get();
+      const [playerSnap, playerPiiSnap] = await Promise.all([
+        db.doc(`artifacts/${cleanAppId}/public/data/players/${safeMsgAthleteId}`).get(),
+        getPlayerPiiRef(cleanAppId, safeMsgAthleteId).get(),
+      ]);
       if (playerSnap.exists) {
         playerData = playerSnap.data() || {};
       }
+      if (playerPiiSnap.exists) {
+        playerPiiData = playerPiiSnap.data() || {};
+      }
     }
+    const pii = resolvePlayerPii(playerData, playerPiiData);
 
     // Authorize ONLY owning guardian (UID or verified guardianEmail) or allowlisted Admin
     const isAuthorizedGuardian =
-      (typeof playerData?.guardianUid === "string" && playerData.guardianUid === uid) ||
+      (typeof pii.guardianUid === "string" && pii.guardianUid === uid) ||
       (typeof msgData.guardianUid === "string" && msgData.guardianUid === uid) ||
       isVerifiedEmailMatch(request, msgData.guardianEmail) ||
-      isVerifiedEmailMatch(request, playerData?.guardianEmail);
+      isVerifiedEmailMatch(request, pii.guardianEmail);
 
     if (!callerIsAdmin && !isAuthorizedGuardian) {
       throw new HttpsError("permission-denied", "Not authorized to moderate this message.");
@@ -667,24 +713,30 @@ exports.markMessageRead = onCall({ maxInstances: 10 }, async (request) => {
     } else if (msgData.senderRole === "scout") {
       // Sent by scout to athlete/family: ONLY the linked athlete or guardian may mark as read
       let playerData = null;
+      let playerPiiData = null;
       if (msgData.athleteId !== undefined && msgData.athleteId !== null && msgData.athleteId !== "") {
         const safeMsgAthleteId = assertSafeId(msgData.athleteId, "message.athleteId");
-        const playerSnap = await db
-          .doc(`artifacts/${cleanAppId}/public/data/players/${safeMsgAthleteId}`)
-          .get();
+        const [playerSnap, playerPiiSnap] = await Promise.all([
+          db.doc(`artifacts/${cleanAppId}/public/data/players/${safeMsgAthleteId}`).get(),
+          getPlayerPiiRef(cleanAppId, safeMsgAthleteId).get(),
+        ]);
         if (playerSnap.exists) {
           playerData = playerSnap.data() || {};
         }
+        if (playerPiiSnap.exists) {
+          playerPiiData = playerPiiSnap.data() || {};
+        }
       }
+      const pii = resolvePlayerPii(playerData, playerPiiData);
 
       isIntendedRecipient =
-        (typeof playerData?.athleteUid === "string" && playerData.athleteUid === uid) ||
-        (typeof playerData?.guardianUid === "string" && playerData.guardianUid === uid) ||
+        (typeof pii.athleteUid === "string" && pii.athleteUid === uid) ||
+        (typeof pii.guardianUid === "string" && pii.guardianUid === uid) ||
         (typeof msgData.athleteUid === "string" && msgData.athleteUid === uid) ||
         (typeof msgData.guardianUid === "string" && msgData.guardianUid === uid) ||
-        isVerifiedEmailMatch(request, playerData?.athleteEmail) ||
+        isVerifiedEmailMatch(request, pii.athleteEmail) ||
         isVerifiedEmailMatch(request, msgData.athleteEmail) ||
-        isVerifiedEmailMatch(request, playerData?.guardianEmail) ||
+        isVerifiedEmailMatch(request, pii.guardianEmail) ||
         isVerifiedEmailMatch(request, msgData.guardianEmail);
     }
 
@@ -1131,24 +1183,23 @@ exports.importSeasonStats = onCall(
     let isAuthorized = hasAdminClaim;
 
     if (!isAuthorized) {
-      const [adminSnap, playerSnap] = await Promise.all([
+      const [adminSnap, playerSnap, playerPiiSnap] = await Promise.all([
         db.doc(`artifacts/${cleanAppId}/public/data/admins/${callerUid}`).get(),
         db.doc(`artifacts/${cleanAppId}/public/data/players/${cleanPlayerId}`).get(),
+        getPlayerPiiRef(cleanAppId, cleanPlayerId).get(),
       ]);
       if (adminSnap.exists) {
         isAuthorized = true;
       } else if (playerSnap.exists) {
-        const p = playerSnap.data() || {};
-        const verifiedEmail =
-          request.auth.token?.email_verified === true && typeof request.auth.token?.email === "string"
-            ? request.auth.token.email.toLowerCase()
-            : "";
+        const pii = resolvePlayerPii(
+          playerSnap.data() || {},
+          playerPiiSnap.exists ? playerPiiSnap.data() : null
+        );
         isAuthorized =
-          p.athleteUid === callerUid ||
-          p.guardianUid === callerUid ||
-          (verifiedEmail !== "" &&
-            (String(p.athleteEmail || "").toLowerCase() === verifiedEmail ||
-              String(p.guardianEmail || "").toLowerCase() === verifiedEmail));
+          pii.athleteUid === callerUid ||
+          pii.guardianUid === callerUid ||
+          isVerifiedEmailMatch(request, pii.athleteEmail) ||
+          isVerifiedEmailMatch(request, pii.guardianEmail);
       }
     }
 
@@ -1302,32 +1353,41 @@ exports.adminDeleteUser = onCall({ cors: true }, async (request) => {
     throw new HttpsError("invalid-argument", "Either playerId or targetUid must be provided.");
   }
 
-  // Resolve target Auth UID from request or player profile document
+  // Resolve target Auth UID from request, public player doc, or private playerPii doc
   let resolvedUid = rawTargetUid;
   const playerRef = rawPlayerId
     ? db.doc(`artifacts/${rawAppId}/public/data/players/${rawPlayerId}`)
     : null;
+  const playerPiiRef = rawPlayerId ? getPlayerPiiRef(rawAppId, rawPlayerId) : null;
 
   let playerData = null;
-  if (playerRef) {
-    const playerSnap = await playerRef.get();
+  let playerPiiData = null;
+  if (playerRef && playerPiiRef) {
+    const [playerSnap, playerPiiSnap] = await Promise.all([
+      playerRef.get(),
+      playerPiiRef.get(),
+    ]);
     if (playerSnap.exists) {
-      playerData = playerSnap.data();
-      if (!resolvedUid && typeof playerData?.athleteUid === "string") {
-        resolvedUid = playerData.athleteUid.trim();
-      }
+      playerData = playerSnap.data() || {};
     }
-  }
+    if (playerPiiSnap.exists) {
+      playerPiiData = playerPiiSnap.data() || {};
+    }
+    const pii = resolvePlayerPii(playerData, playerPiiData);
+    if (!resolvedUid && pii.athleteUid) {
+      resolvedUid = pii.athleteUid;
+    }
 
-  // Fallback: look up Auth UID by athleteEmail if athleteUid was not stored on the player doc
-  if (!resolvedUid && typeof playerData?.athleteEmail === "string" && playerData.athleteEmail.trim()) {
-    try {
-      const userRecord = await getAuth().getUserByEmail(playerData.athleteEmail.trim());
-      resolvedUid = userRecord.uid;
-    } catch (lookupErr) {
-      if (lookupErr?.code !== "auth/user-not-found") {
-        logger.error("adminDeleteUser email lookup error:", lookupErr);
-        throw new HttpsError("internal", "Failed to resolve linked Auth account.");
+    // Fallback: look up Auth UID by athleteEmail from playerPii (fallback to legacy player doc)
+    if (!resolvedUid && pii.athleteEmail) {
+      try {
+        const userRecord = await getAuth().getUserByEmail(pii.athleteEmail);
+        resolvedUid = userRecord.uid;
+      } catch (lookupErr) {
+        if (lookupErr?.code !== "auth/user-not-found") {
+          logger.error("adminDeleteUser email lookup error:", lookupErr);
+          throw new HttpsError("internal", "Failed to resolve linked Auth account.");
+        }
       }
     }
   }
@@ -1352,16 +1412,20 @@ exports.adminDeleteUser = onCall({ cors: true }, async (request) => {
       }
     }
 
-    // Clean up auxiliary athlete/family account docs if present
+    // Clean up auxiliary athlete/family/parent account docs if present
     await Promise.all([
       db.doc(`artifacts/${rawAppId}/public/data/athletes/${resolvedUid}`).delete().catch(() => {}),
+      db.doc(`artifacts/${rawAppId}/public/data/parents/${resolvedUid}`).delete().catch(() => {}),
       db.doc(`artifacts/${rawAppId}/public/data/families/${resolvedUid}`).delete().catch(() => {}),
     ]);
   }
 
-  // Delete Firestore player profile document
-  if (playerRef) {
-    await playerRef.delete();
+  // Delete BOTH public player profile and private playerPii documents (zero orphaned PII)
+  if (playerRef && playerPiiRef) {
+    await Promise.all([
+      playerRef.delete(),
+      playerPiiRef.delete().catch(() => {}),
+    ]);
   }
 
   return { deleted: true, authDeleted };

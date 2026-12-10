@@ -23,23 +23,27 @@ const getTimestampMs = (school = {}) => {
 
 export const LandingInfoSections = ({ colleges = [] }) => {
   const navigate = useNavigate();
-  const { db, appId, authRole, players, familyData, user } = useApp();
+  const { db, appId, authUser, authRole, players, playerPiiById, familyData, user } = useApp();
   const [emailModalSchool, setEmailModalSchool] = useState(null);
 
   const hasValidRole = ['admin', 'recruiter', 'scout', 'parent', 'athlete'].includes(authRole);
   const isLocked = !hasValidRole;
 
-  const activeEmail = (familyData?.email || user?.email || '').toLowerCase();
+  const activeEmail = (familyData?.email || authUser?.email || user?.email || '').toLowerCase();
+  const activeUid = authUser?.uid || familyData?.uid || null;
   const linkedPlayer = useMemo(() => {
-    if (!activeEmail || !Array.isArray(players)) return null;
-    return (
+    if (!['parent', 'athlete'].includes(authRole) || !Array.isArray(players)) return null;
+    const matched =
       players.find(
         (p) =>
-          (p.guardianEmail || '').toLowerCase() === activeEmail ||
-          (p.athleteEmail || '').toLowerCase() === activeEmail
-      ) || null
-    );
-  }, [players, activeEmail]);
+          (activeUid && (p.athleteUid === activeUid || p.guardianUid === activeUid)) ||
+          (familyData?.athleteId && p.id === familyData.athleteId) ||
+          Boolean(playerPiiById?.[p.id])
+      ) || null;
+    if (!matched) return null;
+    const pii = playerPiiById?.[matched.id];
+    return pii ? { ...matched, ...pii } : matched;
+  }, [authRole, players, activeUid, familyData?.athleteId, playerPiiById]);
 
   const {
     isTargetSchool,

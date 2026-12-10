@@ -855,7 +855,7 @@ export const RecruiterPortal = ({ onSelect }) => {
   const handleSendMessage = async (e) => {
     e.preventDefault();
     if (!messageContent.trim() || !activeAthlete) return;
-    if (!activeAthlete.guardianEmail) { alert("Cannot send message: Athlete has no Parent/Guardian email on file."); return; }
+    if (activeAthlete.hasGuardianEmail === false) { alert("Cannot send message: Athlete has no Parent/Guardian email on file."); return; }
     
     setSendingMessage(true);
     try {
@@ -942,7 +942,7 @@ export const RecruiterPortal = ({ onSelect }) => {
       best.throwing || '',
       best.flag || '',
       p.hudlLink || p.youtubeLink || p.instagramReelsUrl || '',
-      p.guardianEmail || '',
+      'Protected via Compliance Inbox',
       p.twitter || '',
       [p.coachReferences?.hsName, p.coachReferences?.hsEmail, p.coachReferences?.hsPhone].filter(Boolean).join(' | '),
       [p.coachReferences?.clubName, p.coachReferences?.clubEmail, p.coachReferences?.clubPhone].filter(Boolean).join(' | '),

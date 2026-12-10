@@ -1,7 +1,7 @@
 // src/pages/AdminPanel.jsx
 import React, { useState, useMemo, useEffect } from 'react';
 import { getAuth } from 'firebase/auth';
-import { doc, updateDoc, addDoc, collection, deleteDoc, onSnapshot, query, orderBy, limit } from 'firebase/firestore';
+import { doc, updateDoc, setDoc, writeBatch, addDoc, collection, deleteDoc, onSnapshot, query, orderBy, limit } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import {
@@ -290,7 +290,13 @@ const createEmptySeason = (year = String(new Date().getFullYear())) => ({
 });
 
 export const AdminPanel = ({ onBack }) => {
-  const { app, appId, db, functions, storage, isFirebaseActive: dbConfigured, players, scouts } = useApp();
+  const { app, appId, db, functions, storage, isFirebaseActive: dbConfigured, players, playerPiiById, scouts } = useApp();
+
+  // Merge private playerPii fields in memory by playerId (Admin-only view)
+  const adminPlayers = useMemo(
+    () => players.map((p) => ({ ...p, ...(playerPiiById?.[p.id] || {}) })),
+    [players, playerPiiById]
+  );
 
   const [activeTab, setActiveTab] = useState('athlete');
   const [savingAthlete, setSavingAthlete] = useState(false);
@@ -517,14 +523,14 @@ const [newsItems, setNewsItems] = useState([]);
 
   // --- ONE-CLICK BATCH LOCK & CSV EXPORT FOR MAIL MERGE ---
   const handleExportAccessCodesCSV = async () => {
-    if (!players || players.length === 0) {
+    if (!adminPlayers || adminPlayers.length === 0) {
       alert("No athletes found in the database to export.");
       return;
     }
 
     setExportingCsv(true);
     try {
-      const sorted = [...players].sort((a, b) =>
+      const sorted = [...adminPlayers].sort((a, b) =>
         (a.name || '').split(' ').slice(-1)[0].localeCompare((b.name || '').split(' ').slice(-1)[0])
       );
 
@@ -549,9 +555,16 @@ const [newsItems, setNewsItems] = useState([]);
 
         if (!p.accessCode && dbConfigured && db && p.id) {
           try {
-            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'players', p.id), {
-              accessCode: finalCode
-            });
+            await setDoc(
+              doc(db, 'artifacts', appId, 'private', 'data', 'playerPii', p.id),
+              {
+                accessCode: finalCode,
+                ...(p.athleteUid ? { athleteUid: p.athleteUid } : {}),
+                ...(p.guardianUid ? { guardianUid: p.guardianUid } : {}),
+                updatedAt: Date.now(),
+              },
+              { merge: true }
+            );
           } catch (err) {
             console.error(`Failed to lock code for ${p.name}:`, err);
           }
@@ -605,15 +618,22 @@ const [newsItems, setNewsItems] = useState([]);
       return;
     }
 
-    const p = players.find(player => player.id === playerId);
+    const p = adminPlayers.find(player => player.id === playerId);
     if (p) {
       const lockedAccessCode = p.accessCode || getStableCodeFromId(p.id);
 
       if (!p.accessCode && dbConfigured && db) {
         try {
-          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'players', p.id), {
-            accessCode: lockedAccessCode
-          });
+          await setDoc(
+            doc(db, 'artifacts', appId, 'private', 'data', 'playerPii', p.id),
+            {
+              accessCode: lockedAccessCode,
+              ...(p.athleteUid ? { athleteUid: p.athleteUid } : {}),
+              ...(p.guardianUid ? { guardianUid: p.guardianUid } : {}),
+              updatedAt: Date.now(),
+            },
+            { merge: true }
+          );
         } catch (err) {
           console.error("Auto-locking accessCode failed:", err);
         }
@@ -680,7 +700,7 @@ const [newsItems, setNewsItems] = useState([]);
       const auth = getAuth(app);
       if (!auth.currentUser) { alert("Firebase Error: No secure session."); setSavingAthlete(false); return; }
 
-      const existingPlayer = selectedExistingId ? players.find(p => p.id === selectedExistingId) : null;
+      const existingPlayer = selectedExistingId ? adminPlayers.find(p => p.id === selectedExistingId) : null;
       let historyPool = existingPlayer?.combineHistory ? [...existingPlayer.combineHistory] : [];
       if (historyPool.length > 0 && historyPool[historyPool.length - 1].date === metrics.combineDate) historyPool.pop();
 
@@ -771,7 +791,10 @@ const [newsItems, setNewsItems] = useState([]);
       };
 
       const finalAccessCode = existingPlayer?.accessCode || metrics.accessCode || generateRandomAccessCode();
+      const cleanGuardianEmail = (metrics.guardianEmail || '').trim();
+      const cleanAthleteEmail = (metrics.athleteEmail || '').trim();
 
+      // Public non-PII profile payload (never includes accessCode, emails, phones, or address)
       const playerData = {
         name: metrics.name.trim(),
         primaryPos: metrics.primaryPos,
@@ -788,9 +811,7 @@ const [newsItems, setNewsItems] = useState([]);
         instagram: (metrics.instagram || '').trim(),
         youtube: (metrics.youtube || '').trim(),
         tiktok: (metrics.tiktok || '').trim(),
-        guardianEmail: (metrics.guardianEmail || '').trim(),
-        athleteEmail: (metrics.athleteEmail || '').trim(),
-        accessCode: finalAccessCode,
+        hasGuardianEmail: Boolean(cleanGuardianEmail),
         scoutNotes: metrics.scoutNotes,
         hudlLink: (metrics.hudlLink || '').trim(),
         yearlyStats: metrics.yearlyStats || [],
@@ -807,6 +828,16 @@ const [newsItems, setNewsItems] = useState([]);
         updatedAt: Date.now()
       };
 
+      // Private PII payload stored strictly in artifacts/{appId}/private/data/playerPii/{playerId}
+      const piiPayload = {
+        guardianEmail: cleanGuardianEmail,
+        athleteEmail: cleanAthleteEmail,
+        accessCode: finalAccessCode,
+        ...(existingPlayer?.athleteUid ? { athleteUid: existingPlayer.athleteUid } : {}),
+        ...(existingPlayer?.guardianUid ? { guardianUid: existingPlayer.guardianUid } : {}),
+        updatedAt: Date.now(),
+      };
+
       if (dbConfigured && db) {
         let finalAvatarUrl = existingPlayer?.avatar || "";
         if (photoPreview && photoPreview.startsWith('data:image')) {
@@ -817,6 +848,7 @@ const [newsItems, setNewsItems] = useState([]);
           finalAvatarUrl = photoPreview;
         }
 
+        const batch = writeBatch(db);
         if (selectedExistingId) {
           let updatedHistory = existingPlayer?.combineHistory ? [...existingPlayer.combineHistory] : [];
           if (updatedHistory.length > 0 && updatedHistory[updatedHistory.length - 1].date === newCombineRecord.date) {
@@ -824,18 +856,29 @@ const [newsItems, setNewsItems] = useState([]);
           } else {
             updatedHistory.push(newCombineRecord);
           }
-          
-          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'players', selectedExistingId), { 
-            ...playerData, combineHistory: updatedHistory, avatar: finalAvatarUrl 
+
+          const playerDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'players', selectedExistingId);
+          const piiDocRef = doc(db, 'artifacts', appId, 'private', 'data', 'playerPii', selectedExistingId);
+          batch.update(playerDocRef, {
+            ...playerData,
+            combineHistory: updatedHistory,
+            avatar: finalAvatarUrl,
           });
+          batch.set(piiDocRef, piiPayload, { merge: true });
         } else {
-          playerData.avatar = finalAvatarUrl;
-          playerData.isHidden = false;
-          playerData.views = 0; 
-          playerData.createdAt = Date.now(); 
-          playerData.combineHistory = [newCombineRecord];
-          await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'players'), playerData);
+          const newPlayerRef = doc(collection(db, 'artifacts', appId, 'public', 'data', 'players'));
+          const newPiiRef = doc(db, 'artifacts', appId, 'private', 'data', 'playerPii', newPlayerRef.id);
+          batch.set(newPlayerRef, {
+            ...playerData,
+            avatar: finalAvatarUrl,
+            isHidden: false,
+            views: 0,
+            createdAt: Date.now(),
+            combineHistory: [newCombineRecord],
+          });
+          batch.set(newPiiRef, piiPayload, { merge: true });
         }
+        await batch.commit();
       }
 
       alert(`Saved ${metrics.name}! DNA Score: ${computedScore}${divisionScale ? ` (${divisionScale} Scale)` : ''} | Family Access Code: ${finalAccessCode}`);

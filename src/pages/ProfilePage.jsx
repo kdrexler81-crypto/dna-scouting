@@ -207,7 +207,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
   const { id: paramId } = useParams();
   const id = embeddedPlayerId || paramId;
   const navigate = useNavigate();
-  const { app, db, appId, isFirebaseActive, firebaseInitDone, authRole, familyData, players } = useApp();
+  const { app, db, appId, isFirebaseActive, firebaseInitDone, authUser, authRole, familyData, players, playerPiiById } = useApp();
 
   const [player, setPlayer] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -375,15 +375,15 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
   const hasValidRole = ['admin', 'recruiter', 'scout', 'parent', 'athlete'].includes(authRole);
   const isLocked = !hasValidRole || forceBlurPreview;
 
-  const userEmail = familyData?.email?.toLowerCase();
+  const currentUid = authUser?.uid || familyData?.uid || null;
+  const playerPii = player?.id ? (playerPiiById?.[player.id] || null) : null;
   const isOwner = Boolean(
-    (userEmail && (
-      player.athleteEmail?.toLowerCase() === userEmail ||
-      player.email?.toLowerCase() === userEmail ||
-      player.guardianEmail?.toLowerCase() === userEmail ||
-      player.parentEmail?.toLowerCase() === userEmail
+    (currentUid && (
+      player.athleteUid === currentUid ||
+      player.guardianUid === currentUid
     )) ||
-    (familyData?.athleteId && String(familyData.athleteId) === String(player.id))
+    (familyData?.athleteId && String(familyData.athleteId) === String(player.id)) ||
+    ((authRole === 'parent' || authRole === 'athlete') && Boolean(playerPii))
   );
   const canCustomize = authRole === 'admin' || ((authRole === 'parent' || authRole === 'athlete') && isOwner);
   const canViewHidden = isEmbedded || authRole === 'admin' || ((authRole === 'parent' || authRole === 'athlete') && isOwner);
@@ -1434,7 +1434,9 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                       <div className="min-w-0 flex-1">
                         <span className="block text-[10px] font-bold text-emerald-600 uppercase tracking-wider">Guardian Compliance</span>
                         <span className="text-xs font-semibold text-slate-800 truncate block mt-0.5">
-                          {player.guardianEmail || player.parentEmail || 'Protected via CRM Inbox'}
+                          {(authRole === 'admin' || isOwner) && (playerPii?.guardianEmail || playerPii?.parentEmail)
+                            ? (playerPii.guardianEmail || playerPii.parentEmail)
+                            : 'Protected via CRM Inbox'}
                         </span>
                       </div>
                     </div>
@@ -1443,7 +1445,9 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                       <div className="min-w-0 flex-1">
                         <span className="block text-[10px] font-bold text-[#1c7ed6] uppercase tracking-wider">Athlete Locker Room</span>
                         <span className="text-xs font-semibold text-slate-800 truncate block mt-0.5">
-                          {player.athleteEmail || player.email || 'Protected via CRM Inbox'}
+                          {(authRole === 'admin' || isOwner) && (playerPii?.athleteEmail || playerPii?.email)
+                            ? (playerPii.athleteEmail || playerPii.email)
+                            : 'Protected via CRM Inbox'}
                         </span>
                       </div>
                     </div>

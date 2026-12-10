@@ -152,6 +152,39 @@ async function setFirestoreDoc(collectionName, docId, data) {
   }
 }
 
+async function setPlayerPiiDoc(docId, data) {
+  const url = `${FIRESTORE_EMULATOR_URL}/v1/projects/${PROJECT_ID}/databases/(default)/documents/artifacts/${APP_ID}/private/data/playerPii/${docId}`;
+  const res = await fetch(url, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer owner',
+    },
+    body: JSON.stringify(toFirestoreFields(data)),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to seed playerPii/${docId}: ${res.status} ${await res.text()}`);
+  }
+}
+
+async function getPlayerPiiDoc(docId) {
+  const url = `${FIRESTORE_EMULATOR_URL}/v1/projects/${PROJECT_ID}/databases/(default)/documents/artifacts/${APP_ID}/private/data/playerPii/${docId}`;
+  const res = await fetch(url, {
+    method: 'GET',
+    headers: { Authorization: 'Bearer owner' },
+  });
+  if (res.status === 404) return { exists: false, data: null };
+  if (!res.ok) {
+    throw new Error(`Failed to read playerPii/${docId}: ${res.status} ${await res.text()}`);
+  }
+  const raw = await res.json();
+  const data = {};
+  for (const [k, v] of Object.entries(raw.fields || {})) {
+    data[k] = fromFirestoreValue(v);
+  }
+  return { exists: true, data };
+}
+
 async function getFirestoreDoc(collectionName, docId) {
   const url = `${FIRESTORE_EMULATOR_URL}/v1/projects/${PROJECT_ID}/databases/(default)/documents/artifacts/${APP_ID}/public/data/${collectionName}/${docId}`;
   const res = await fetch(url, {
@@ -318,11 +351,8 @@ async function seedEmulatorState() {
       },
     ],
     athleteUid: athleteUser.uid,
-    athleteEmail: CREDENTIALS.athlete.email,
     guardianUid: parentUser.uid,
-    guardianEmail: CREDENTIALS.parent.email,
-    guardianName: CREDENTIALS.parent.name,
-    accessCode: 'DNA123',
+    hasGuardianEmail: true,
     isHidden: false,
     views: 15,
     recentViews: [
@@ -334,8 +364,17 @@ async function seedEmulatorState() {
     ],
     createdAt: Date.now() - 86400000,
   });
+  await setPlayerPiiDoc('player-athlete-1', {
+    athleteUid: athleteUser.uid,
+    athleteEmail: CREDENTIALS.athlete.email,
+    guardianUid: parentUser.uid,
+    guardianEmail: CREDENTIALS.parent.email,
+    guardianName: CREDENTIALS.parent.name,
+    accessCode: 'DNA123',
+    updatedAt: Date.now() - 86400000,
+  });
 
-  // Seed disposable athlete for Profile Deletion vs Account Deletion test
+  // Seed disposable athlete for Profile Deletion vs Account Deletion test (zero PII on public doc)
   await setFirestoreDoc('players', 'player-disposable', {
     name: CREDENTIALS.disposable.name,
     primaryPos: 'WR',
@@ -354,11 +393,15 @@ async function seedEmulatorState() {
       shuttle: 'stopwatch',
     },
     athleteUid: disposableUser.uid,
-    athleteEmail: CREDENTIALS.disposable.email,
-    accessCode: 'DEL999',
     isHidden: false,
     views: 2,
     createdAt: Date.now() - 86400000,
+  });
+  await setPlayerPiiDoc('player-disposable', {
+    athleteUid: disposableUser.uid,
+    athleteEmail: CREDENTIALS.disposable.email,
+    accessCode: 'DEL999',
+    updatedAt: Date.now() - 86400000,
   });
 
   // Seed family link registries
@@ -677,9 +720,11 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
     await expect(page.locator('span', { hasText: CREDENTIALS.athlete.name }).first()).toBeVisible({ timeout: 10000 });
     await expect(page.getByText(CREDENTIALS.disposable.name)).toHaveCount(0);
 
-    // Confirm Firestore Emulator player document was deleted
+    // Confirm Firestore Emulator player document AND private playerPii document were BOTH deleted
     const deletedDoc = await getFirestoreDoc('players', 'player-disposable');
     expect(deletedDoc.exists).toBe(false);
+    const deletedPiiDoc = await getPlayerPiiDoc('player-disposable');
+    expect(deletedPiiDoc.exists).toBe(false);
 
     // 2. Log out of Admin and verify re-login via LoginModal MUST FAIL (no orphan Auth record)
     await logoutViaNavbar(page);
@@ -790,7 +835,7 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
     });
     expect(campWrite.status).toBe(403);
 
-    // 3. Unverified email spoof (different UID matching a player's athleteEmail) CANNOT update or delete that profile
+    // 3. Unverified email spoof (different UID matching a player's athleteEmail in playerPii) CANNOT update or delete that profile
     const spoofEmail = 'unverified.victim@test.com';
     await setFirestoreDoc('players', 'player-unverified-victim', {
       name: 'Victim Athlete',
@@ -798,8 +843,12 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
       gradYear: 2028,
       gpa: '3.9',
       athleteUid: 'uid-legit-victim-owner',
-      athleteEmail: spoofEmail,
       isHidden: false,
+    });
+    await setPlayerPiiDoc('player-unverified-victim', {
+      athleteUid: 'uid-legit-victim-owner',
+      athleteEmail: spoofEmail,
+      accessCode: 'VIC123',
     });
 
     const spoofCreds = {
@@ -959,15 +1008,19 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
     expect(otherAthleteStatsRes.ok).toBe(false);
     expect(otherAthleteStatsRes.body?.error?.status).toBe('PERMISSION_DENIED');
 
-    // 5c. Unverified email matching athleteEmail (different UID) -> PERMISSION_DENIED
+    // 5c. Unverified email matching athleteEmail in playerPii (different UID) -> PERMISSION_DENIED
     const unverifiedEmail = 'stats.victim@test.com';
     await setFirestoreDoc('players', 'player-stats-victim', {
       name: 'Stats Victim',
       primaryPos: 'QB',
       gradYear: 2028,
       athleteUid: 'uid-real-stats-owner',
-      athleteEmail: unverifiedEmail,
       isHidden: false,
+    });
+    await setPlayerPiiDoc('player-stats-victim', {
+      athleteUid: 'uid-real-stats-owner',
+      athleteEmail: unverifiedEmail,
+      accessCode: 'STA123',
     });
     const unverifiedCreds = {
       email: unverifiedEmail,
@@ -1061,18 +1114,45 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
       expect(res.body?.error?.status, `Expected ${fnName} traversal -> INVALID_ARGUMENT`).toBe('INVALID_ARGUMENT');
     }
 
-    // 3. linkFamilyAccount: invalid role/ID rejected, unclaimed claim works, already-claimed hijack blocked (ALREADY_EXISTS), 5 consecutive wrong guesses -> RESOURCE_EXHAUSTED
+    // 3. linkFamilyAccount + Pass 3 PII Split: accessCode hidden from public/outsiders, claim reads playerPii and mirrors UIDs without leaking PII to public players
     const linkTargetEmail = 'newfamily.athlete@test.com';
     const linkParentEmail = 'newfamily.parent@test.com';
     await setFirestoreDoc('players', 'player-link-target', {
       name: 'Morgan Linkable',
       primaryPos: 'WR',
       gradYear: 2028,
+      hasGuardianEmail: true,
+      isHidden: false,
+    });
+    await setPlayerPiiDoc('player-link-target', {
       accessCode: 'LINK99',
       athleteEmail: linkTargetEmail,
       guardianEmail: linkParentEmail,
-      isHidden: false,
     });
+
+    // 3.0 Pass 3 Regression: unauthenticated visitor and unrelated user CANNOT read accessCode from players/{id} or playerPii/{id}
+    const publicTargetUrl = `${FIRESTORE_EMULATOR_URL}/v1/projects/${PROJECT_ID}/databases/(default)/documents/artifacts/${APP_ID}/public/data/players/player-link-target`;
+    const privateTargetUrl = `${FIRESTORE_EMULATOR_URL}/v1/projects/${PROJECT_ID}/databases/(default)/documents/artifacts/${APP_ID}/private/data/playerPii/player-link-target`;
+
+    const publicReadRes = await fetch(publicTargetUrl);
+    expect(publicReadRes.status).toBe(200);
+    const publicReadBody = await publicReadRes.json();
+    expect(publicReadBody.fields?.accessCode).toBeUndefined();
+    expect(publicReadBody.fields?.athleteEmail).toBeUndefined();
+    expect(publicReadBody.fields?.guardianEmail).toBeUndefined();
+
+    const unauthPiiRead = await fetch(privateTargetUrl);
+    expect(unauthPiiRead.status).toBe(403);
+
+    const outsiderPiiRead = await fetch(privateTargetUrl, {
+      headers: { Authorization: `Bearer ${outsiderSignIn.idToken}` },
+    });
+    expect(outsiderPiiRead.status).toBe(403);
+
+    const scoutPiiRead = await fetch(privateTargetUrl, {
+      headers: { Authorization: `Bearer ${scoutSignIn.idToken}` },
+    });
+    expect(scoutPiiRead.status).toBe(403);
 
     // 3a. Invalid role ('admin') and path-traversal athleteId ('a/b') -> INVALID_ARGUMENT
     const invalidRoleRes = await invokeCallable(
@@ -1154,11 +1234,24 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
     );
     expect(cleanParentLinkRes.ok).toBe(true);
 
+    // Confirm public players doc has mirrored UIDs and ZERO PII, while private playerPii has mirrored UIDs + contact PII
     const linkedPlayerDoc = await getFirestoreDoc('players', 'player-link-target');
     expect(linkedPlayerDoc.data.athleteUid).toBe(linkAthleteUser.uid);
-    expect(linkedPlayerDoc.data.athleteEmail).toBe(linkTargetEmail);
     expect(linkedPlayerDoc.data.guardianUid).toBe(linkParentUser.uid);
-    expect(linkedPlayerDoc.data.guardianEmail).toBe(linkParentEmail);
+    expect(linkedPlayerDoc.data.accessCode).toBeUndefined();
+    expect(linkedPlayerDoc.data.athleteEmail).toBeUndefined();
+    expect(linkedPlayerDoc.data.guardianEmail).toBeUndefined();
+    expect(linkedPlayerDoc.data.guardianName).toBeUndefined();
+    expect(linkedPlayerDoc.data.guardianPhone).toBeUndefined();
+    expect(linkedPlayerDoc.data.athletePhone).toBeUndefined();
+    expect(linkedPlayerDoc.data.familyAddress).toBeUndefined();
+
+    const linkedPiiDoc = await getPlayerPiiDoc('player-link-target');
+    expect(linkedPiiDoc.exists).toBe(true);
+    expect(linkedPiiDoc.data.athleteUid).toBe(linkAthleteUser.uid);
+    expect(linkedPiiDoc.data.athleteEmail).toBe(linkTargetEmail);
+    expect(linkedPiiDoc.data.guardianUid).toBe(linkParentUser.uid);
+    expect(linkedPiiDoc.data.guardianEmail).toBe(linkParentEmail);
 
     // 3c. Second user attempting to hijack already-claimed athleteUid or guardianUid even with valid accessCode -> ALREADY_EXISTS
     const hijackAthleteRes = await invokeCallable(
@@ -1201,8 +1294,10 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
       name: 'Bruteforce Target',
       primaryPos: 'DB',
       gradYear: 2029,
-      accessCode: 'SECRET77',
       isHidden: false,
+    });
+    await setPlayerPiiDoc('player-bruteforce-target', {
+      accessCode: 'SECRET77',
     });
     const bruteCreds = {
       email: 'bruteforce.tester@test.com',
@@ -1260,15 +1355,18 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
     expect(outsiderSendRes.ok).toBe(false);
     expect(outsiderSendRes.body?.error?.status).toBe('PERMISSION_DENIED');
 
-    // 4a-ii. Unverified user matching athleteEmail (with unset athleteUid) -> PERMISSION_DENIED
+    // 4a-ii. Unverified user matching athleteEmail in playerPii (with unset athleteUid) -> PERMISSION_DENIED
     const unverifiedAthEmail = 'unverified.sender@test.com';
     await setFirestoreDoc('players', 'player-unverified-sender', {
       name: 'Unverified Sender Athlete',
       primaryPos: 'WR',
       gradYear: 2028,
+      hasGuardianEmail: true,
+      isHidden: false,
+    });
+    await setPlayerPiiDoc('player-unverified-sender', {
       athleteEmail: unverifiedAthEmail,
       guardianEmail: CREDENTIALS.parent.email,
-      isHidden: false,
     });
     const unverifiedAthCreds = {
       email: unverifiedAthEmail,
@@ -1422,8 +1520,12 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
       primaryPos: 'DB',
       gradYear: 2029,
       guardianUid: 'uid-real-guardian',
-      guardianEmail: unverifiedGuardianEmail,
+      hasGuardianEmail: true,
       isHidden: false,
+    });
+    await setPlayerPiiDoc('player-unverified-guard', {
+      guardianUid: 'uid-real-guardian',
+      guardianEmail: unverifiedGuardianEmail,
     });
     await setFirestoreDoc('messages', 'msg-unverified-guard', {
       threadId: `${seeded.scoutUser.uid}_player-unverified-guard`,
@@ -1709,5 +1811,43 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
     await expect(page).toHaveURL(/\/athlete$/, { timeout: 10000 });
     await dismissTutorialIfOpen(page);
     await expect(page.getByRole('heading', { name: /Athlete Locker Room/i })).toBeVisible();
+  });
+
+  test('Pass 3 Zero Permission-Denied Regression: logged-out visitors and approved scouts browse public pages with zero Firestore permission-denied console errors', async ({ page }) => {
+    const permissionErrors = [];
+    page.on('console', (msg) => {
+      const text = msg.text();
+      if (/permission-denied|Missing or insufficient permissions/i.test(text)) {
+        permissionErrors.push(text);
+      }
+    });
+
+    // 1. Logged-out visitor browsing public pages
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText(CREDENTIALS.athlete.name).first()).toBeVisible({ timeout: 15000 });
+
+    await page.goto('/player/player-athlete-1', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText(CREDENTIALS.athlete.name).first()).toBeVisible({ timeout: 10000 });
+
+    await page.goto('/colleges', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('Keiser University').first()).toBeVisible({ timeout: 10000 });
+
+    expect(permissionErrors, `Unexpected guest permission-denied errors: ${permissionErrors.join(' | ')}`).toEqual([]);
+
+    // 2. Approved scout browsing Scout Portal & athlete profile
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await loginViaModal(page, {
+      roleMenuLabel: 'College Scout Login',
+      email: CREDENTIALS.scout.email,
+      password: CREDENTIALS.scout.password,
+    });
+    await expect(page).toHaveURL(/\/scout$/);
+    await dismissTutorialIfOpen(page);
+    await expect(page.getByText(/Scout Portal: Keiser University/i)).toBeVisible();
+
+    await page.goto('/player/player-athlete-1', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText(CREDENTIALS.athlete.name).first()).toBeVisible({ timeout: 10000 });
+
+    expect(permissionErrors, `Unexpected scout permission-denied errors: ${permissionErrors.join(' | ')}`).toEqual([]);
   });
 });
