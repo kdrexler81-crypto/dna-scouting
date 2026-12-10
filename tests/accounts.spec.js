@@ -560,6 +560,31 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
     await expect(page.getByText('4.92s').first()).toBeVisible({ timeout: 10000 });
     await expect(page.getByText(/Verified Metrics & Contact Locked/i)).toHaveCount(0);
 
+    // Self-edit profile persists editable fields (GPA) while leaving verified dnaScore unchanged
+    const unexpectedDialogs = [];
+    const dialogHandler = async (dialog) => {
+      unexpectedDialogs.push(dialog.message());
+      await dialog.dismiss();
+    };
+    page.on('dialog', dialogHandler);
+    try {
+      await page.getByRole('button', { name: /Customize Profile/i }).click();
+      const gpaInput = page.locator('input[placeholder="e.g. 3.85"]');
+      await expect(gpaInput).toBeVisible({ timeout: 5000 });
+      await gpaInput.fill('3.97');
+      await page.getByRole('button', { name: /Save Updates/i }).click();
+      await expect(gpaInput).toBeHidden({ timeout: 10000 });
+      expect(unexpectedDialogs, `Unexpected profile save alerts: ${unexpectedDialogs.join(' | ')}`).toEqual([]);
+
+      const updatedPlayerDoc = await getFirestoreDoc('players', 'player-athlete-1');
+      expect(updatedPlayerDoc.data?.gpa).toBe('3.97');
+      expect(updatedPlayerDoc.data?.dnaScore).toBe(8.6);
+      await expect(page.getByText('3.97').first()).toBeVisible({ timeout: 10000 });
+      await expect(page.getByText('8.6').first()).toBeVisible({ timeout: 10000 });
+    } finally {
+      page.off('dialog', dialogHandler);
+    }
+
     // Non-admin role cannot access AdminPanel
     await page.goto('/admin', { waitUntil: 'domcontentloaded' });
     await expect(page).toHaveURL(/\/$/);
@@ -1891,6 +1916,50 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
     );
     expect(draftReadByScout.ok).toBe(false);
     expect(draftReadByScout.body?.error?.status).toBe('PERMISSION_DENIED');
+
+    // 2b. markMessageRead rejects pending & rejected scout messages without mutating readAt,
+    //     and succeeds for an approved scout message
+    const baseScoutMsg = {
+      threadId: `${seeded.scoutUser.uid}_player-athlete-1`,
+      athleteId: 'player-athlete-1',
+      athleteUid: seeded.athleteUser.uid,
+      athleteEmail: CREDENTIALS.athlete.email,
+      guardianUid: seeded.parentUser.uid,
+      guardianEmail: CREDENTIALS.parent.email,
+      scoutId: seeded.scoutUser.uid,
+      senderRole: 'scout',
+      senderId: seeded.scoutUser.uid,
+      content: 'Camp invitation details',
+      timestamp: Date.now(),
+      readAt: null,
+    };
+    await setFirestoreDoc('messages', 'msg-scout-pending-read', { ...baseScoutMsg, status: 'pending' });
+    await setFirestoreDoc('messages', 'msg-scout-rejected-read', { ...baseScoutMsg, status: 'rejected' });
+    await setFirestoreDoc('messages', 'msg-scout-approved-read', { ...baseScoutMsg, status: 'approved' });
+
+    for (const unapprovedMsgId of ['msg-scout-pending-read', 'msg-scout-rejected-read']) {
+      for (const token of [athleteSignIn.idToken, parentSignIn.idToken]) {
+        const res = await invokeCallable(
+          'markMessageRead',
+          { appId: APP_ID, messageId: unapprovedMsgId },
+          token
+        );
+        expect(res.ok, `Expected markMessageRead on ${unapprovedMsgId} to fail`).toBe(false);
+        expect(res.body?.error?.status).toBe('PERMISSION_DENIED');
+      }
+      const unchangedDoc = await getFirestoreDoc('messages', unapprovedMsgId);
+      expect(unchangedDoc.data?.readAt).toBeNull();
+    }
+
+    const approvedScoutReadRes = await invokeCallable(
+      'markMessageRead',
+      { appId: APP_ID, messageId: 'msg-scout-approved-read' },
+      athleteSignIn.idToken
+    );
+    expect(approvedScoutReadRes.ok).toBe(true);
+    const approvedScoutReadDoc = await getFirestoreDoc('messages', 'msg-scout-approved-read');
+    expect(typeof approvedScoutReadDoc.data?.readAt).toBe('number');
+    expect(approvedScoutReadDoc.data?.readBy).toBe(seeded.athleteUser.uid);
 
     // 3. moderateMessage approves draft once (queues 1 mail doc) and rejects 2nd approval with FAILED_PRECONDITION
     const mailBefore = await listRootFirestoreDocs('mail');

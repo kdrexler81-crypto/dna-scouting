@@ -9,6 +9,8 @@ const Parser = require("rss-parser");
 const { defineSecret } = require("firebase-functions/params");
 const { GoogleGenAI } = require("@google/genai");
 const {
+  ALLOWED_ORIGINS,
+  assertApprovedMessageForRead,
   assertSafeId,
   isCallerAdmin,
   assertAdmin,
@@ -63,6 +65,8 @@ const LINK_FAMILY_ATHLETE_MAX_FAILED_ATTEMPTS = 10;
 const LINK_FAMILY_ATHLETE_WINDOW_MS = 60 * 60 * 1000;
 const MODERATE_RATE_LIMIT_MAX = 30;
 const MODERATE_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
+const READ_RECEIPT_RATE_LIMIT_MAX = 120;
+const READ_RECEIPT_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 const PROXY_RATE_LIMIT_MAX = 30;
 const PROXY_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 
@@ -79,7 +83,7 @@ const parser = new Parser({
 });
 
 
-exports.importExternalProfile = onCall({ cors: true, maxInstances: 5 }, async (request) => {
+exports.importExternalProfile = onCall({ cors: ALLOWED_ORIGINS, maxInstances: 5 }, async (request) => {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "Sign in required to import profile links.");
   }
@@ -208,7 +212,7 @@ exports.importExternalProfile = onCall({ cors: true, maxInstances: 5 }, async (r
 });
 
 // --- 2. IDENTITY VERIFICATION: LINK ACCOUNTS ---
-exports.linkFamilyAccount = onCall({ maxInstances: 10 }, async (request) => {
+exports.linkFamilyAccount = onCall({ cors: ALLOWED_ORIGINS, maxInstances: 10 }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Must be logged in to link account.");
 
   try {
@@ -398,7 +402,7 @@ exports.linkFamilyAccount = onCall({ maxInstances: 10 }, async (request) => {
 });
 
 // --- 3. SEND TWO-WAY MESSAGE ---
-exports.sendMessage = onCall({ maxInstances: 10 }, async (request) => {
+exports.sendMessage = onCall({ cors: ALLOWED_ORIGINS, maxInstances: 10 }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "You must be logged in.");
 
   try {
@@ -601,7 +605,7 @@ exports.sendMessage = onCall({ maxInstances: 10 }, async (request) => {
 });
 
 // --- 4. TWO-WAY MODERATION ---
-exports.moderateMessage = onCall({ maxInstances: 10 }, async (request) => {
+exports.moderateMessage = onCall({ cors: ALLOWED_ORIGINS, maxInstances: 10 }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "You must be logged in.");
 
   try {
@@ -762,7 +766,7 @@ exports.moderateMessage = onCall({ maxInstances: 10 }, async (request) => {
 });
 
 // --- 5. MARK MESSAGE AS READ ---
-exports.markMessageRead = onCall({ maxInstances: 10 }, async (request) => {
+exports.markMessageRead = onCall({ cors: ALLOWED_ORIGINS, maxInstances: 10 }, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "You must be logged in.");
 
   try {
@@ -832,6 +836,16 @@ exports.markMessageRead = onCall({ maxInstances: 10 }, async (request) => {
     if (!isIntendedRecipient) {
       throw new HttpsError("permission-denied", "Not authorized to mark this message as read.");
     }
+
+    // Require moderation approval before mutating read state (rejects pending/rejected/draft/missing)
+    assertApprovedMessageForRead(msgData);
+
+    await enforceRateLimit(db, `markMessageRead_${uid}`, {
+      maxRequests: READ_RECEIPT_RATE_LIMIT_MAX,
+      windowMs: READ_RECEIPT_RATE_LIMIT_WINDOW_MS,
+      uid,
+      message: "Hourly read-receipt limit reached (120/hour). Please try again later.",
+    });
 
     // Strictly restrict Firestore write to read-state fields only
     const readAt = Date.now();
@@ -912,7 +926,7 @@ async function runCollegeUpdateScan(targetAppId = COLLEGE_APP_ID) {
 }
 
 // Manual "Scan Now" trigger for the Admin Panel
-exports.triggerCollegeScan = onCall({ cors: true, maxInstances: 2 }, async (request) => {
+exports.triggerCollegeScan = onCall({ cors: ALLOWED_ORIGINS, maxInstances: 2 }, async (request) => {
   const targetAppId = request.data?.appId !== undefined ? request.data.appId : COLLEGE_APP_ID;
   const { appId } = await assertAdmin(request, db, targetAppId);
   const added = await runCollegeUpdateScan(appId);
@@ -920,7 +934,7 @@ exports.triggerCollegeScan = onCall({ cors: true, maxInstances: 2 }, async (requ
 });
 // --- 9. BATCH AUTO-FIND COLLEGE DOMAINS & LOGOS ---
 exports.batchFindCollegeDomains = onCall(
-  { cors: true, secrets: [geminiApiKey], timeoutSeconds: 120, maxInstances: 2 },
+  { cors: ALLOWED_ORIGINS, secrets: [geminiApiKey], timeoutSeconds: 120, maxInstances: 2 },
   async (request) => {
     await assertAdmin(request, db, request.data?.appId);
 
@@ -977,7 +991,7 @@ ${schoolListText}`;
   }
 );
 // --- 10. CORS-SAFE IMAGE PROXY FOR GRAPHIC STUDIO ---
-exports.fetchImageAsDataUrl = onCall({ cors: true, maxInstances: 5 }, async (request) => {
+exports.fetchImageAsDataUrl = onCall({ cors: ALLOWED_ORIGINS, maxInstances: 5 }, async (request) => {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "Sign in required to proxy profile images.");
   }
@@ -1093,7 +1107,7 @@ Only include events with a confirmed future date and a real URL.`;
 }
 
 exports.triggerCampScan = onCall(
-  { cors: true, timeoutSeconds: 180, memory: "512MiB", maxInstances: 1, secrets: ["GEMINI_API_KEY"] },
+  { cors: ALLOWED_ORIGINS, timeoutSeconds: 180, memory: "512MiB", maxInstances: 1, secrets: ["GEMINI_API_KEY"] },
   async (request) => {
     const { appId } = await assertAdmin(request, db, request.data?.appId);
     try {
@@ -1242,7 +1256,7 @@ Return ONLY a valid JSON object (no markdown fences) with these exact keys. Use 
 
 // On-demand callable for AdminCollegeManager
 exports.enrichMissingColleges = onCall(
-  { cors: true, timeoutSeconds: 300, memory: "512MiB", maxInstances: 1, secrets: ["GEMINI_API_KEY"] },
+  { cors: ALLOWED_ORIGINS, timeoutSeconds: 300, memory: "512MiB", maxInstances: 1, secrets: ["GEMINI_API_KEY"] },
   async (request) => {
     const { appId } = await assertAdmin(request, db, request.data?.appId);
     const requestedBatch = Number(request.data?.batchSize);
@@ -1264,7 +1278,7 @@ exports.enrichMissingColleges = onCall(
 
 // --- 13. DIRECT URL STAT IMPORTER (MAXPREPS, HUDL, NJ.COM) ---
 exports.importSeasonStats = onCall(
-  { cors: true, timeoutSeconds: 60, memory: "512MiB", maxInstances: 3, secrets: ["GEMINI_API_KEY"] },
+  { cors: ALLOWED_ORIGINS, timeoutSeconds: 60, memory: "512MiB", maxInstances: 3, secrets: ["GEMINI_API_KEY"] },
   async (request) => {
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Sign in required to import stats.");
@@ -1433,7 +1447,7 @@ Return ONLY a valid JSON object (no markdown fences) with these exact numeric ke
 );
 
 // --- ADMIN USER & ATHLETE PROFILE DELETION (CLOSES ORPHAN AUTH GAP) ---
-exports.adminDeleteUser = onCall({ cors: true }, async (request) => {
+exports.adminDeleteUser = onCall({ cors: ALLOWED_ORIGINS }, async (request) => {
   const { uid: callerUid, appId: rawAppId } = await assertAdmin(request, db, request.data?.appId);
 
   const hasPlayerId =

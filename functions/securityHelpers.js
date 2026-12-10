@@ -7,6 +7,45 @@ const { HttpsError } = require("firebase-functions/v2/https");
 const MAX_ID_LENGTH = 128;
 const MAX_URL_LENGTH = 2048;
 
+const PROD_ALLOWED_ORIGINS = [
+  "https://www.dnaflagratings.com",
+  "https://dnaflagratings.com",
+];
+
+const EMULATOR_ALLOWED_ORIGINS = [
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "http://localhost:4173",
+  "http://127.0.0.1:4173",
+  "http://localhost:4174",
+  "http://127.0.0.1:4174",
+];
+
+/**
+ * Return the explicit CORS origin allowlist for Cloud Functions.
+ * Production permits only dnaflagratings.com origins; localhost/127.0.0.1
+ * dev/preview/emulator origins are added strictly when running in emulator mode.
+ */
+function getAllowedOrigins({ isEmulator = process.env.FUNCTIONS_EMULATOR === "true" } = {}) {
+  return isEmulator
+    ? [...PROD_ALLOWED_ORIGINS, ...EMULATOR_ALLOWED_ORIGINS]
+    : [...PROD_ALLOWED_ORIGINS];
+}
+
+const ALLOWED_ORIGINS = getAllowedOrigins();
+
+/**
+ * Require a message to have been moderated and approved before updating read status.
+ */
+function assertApprovedMessageForRead(msgData) {
+  if (!msgData || msgData.status !== "approved") {
+    throw new HttpsError(
+      "permission-denied",
+      "Only approved messages can be marked as read."
+    );
+  }
+}
+
 /**
  * Validate a Firestore document ID or appId to prevent path traversal.
  */
@@ -823,6 +862,11 @@ function assertAllowedImageProxyUrl(rawUrl, { allowEmulatorBucket = false } = {}
 }
 
 module.exports = {
+  PROD_ALLOWED_ORIGINS,
+  EMULATOR_ALLOWED_ORIGINS,
+  ALLOWED_ORIGINS,
+  getAllowedOrigins,
+  assertApprovedMessageForRead,
   assertSafeId,
   isCallerAdmin,
   assertAdmin,

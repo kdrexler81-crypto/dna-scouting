@@ -522,7 +522,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
     setSavingProfile(true);
     try {
       const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'players', player.id);
-      const updatedFields = {
+      const candidateFields = {
         name: editForm.name.trim(),
         avatar: editForm.avatar,
         primaryPos: editForm.primaryPos,
@@ -556,20 +556,38 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
           clubEmail: (editForm.coachReferences?.clubEmail || '').trim(),
           clubPhone: (editForm.coachReferences?.clubPhone || '').trim(),
         },
-        updatedAt: Date.now(),
       };
 
-      // Recalculate DNA Score v2.1 so position or gradYear edits stay 100% synced
-      const recalc = calculateDNAScore({
-        player: {
-          ...player,
-          ...updatedFields,
-        },
-      });
-      if (recalc.score > 0) {
-        updatedFields.dnaScore = recalc.score;
-        updatedFields.dnaTier = getTierLabel(recalc.score, recalc.grade);
-        updatedFields.divisionScale = recalc.isMS ? `MS Grade ${recalc.grade}` : 'HS';
+      // Patch only modified editable fields so self-service saves never bloat docs with
+      // untouched empty fields or include server-protected rating fields.
+      const baseline = buildEditFormState();
+      const updatedFields = {};
+      for (const [key, nextVal] of Object.entries(candidateFields)) {
+        const prevVal = key === 'sat' ? (player.sat ?? baseline.satAct) : (player[key] ?? baseline[key]);
+        const isUnchanged =
+          typeof nextVal === 'object' && nextVal !== null
+            ? JSON.stringify(nextVal) === JSON.stringify(prevVal)
+            : nextVal === prevVal;
+        if (!isUnchanged) {
+          updatedFields[key] = nextVal;
+        }
+      }
+      updatedFields.updatedAt = Date.now();
+
+      // Only admins may update server-protected rating fields; athlete/parent self-edits
+      // must never include dnaScore, dnaTier, or divisionScale (protected by firestore.rules).
+      if (authRole === 'admin') {
+        const recalc = calculateDNAScore({
+          player: {
+            ...player,
+            ...updatedFields,
+          },
+        });
+        if (recalc.score > 0) {
+          updatedFields.dnaScore = recalc.score;
+          updatedFields.dnaTier = getTierLabel(recalc.score, recalc.grade);
+          updatedFields.divisionScale = recalc.isMS ? `MS Grade ${recalc.grade}` : 'HS';
+        }
       }
 
       await updateDoc(docRef, updatedFields);

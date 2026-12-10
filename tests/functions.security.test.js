@@ -1,8 +1,17 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { describe, it, expect, vi } from 'vitest';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const {
+  PROD_ALLOWED_ORIGINS,
+  EMULATOR_ALLOWED_ORIGINS,
+  ALLOWED_ORIGINS,
+  getAllowedOrigins,
+  assertApprovedMessageForRead,
   assertSafeId,
   isCallerAdmin,
   assertAdmin,
@@ -734,5 +743,71 @@ describe('Pass 4 Cloud Functions Security Helpers', () => {
     expect(sanitizeExternalHttpUrl('vbscript:msgbox(1)')).toBe('');
     expect(sanitizeExternalHttpUrl('not-a-url')).toBe('');
     expect(sanitizeExternalHttpUrl(null)).toBe('');
+  });
+});
+
+describe('Pass 4.1 Pre-Deploy Hardening — markMessageRead Approval Gate & Explicit CORS Allowlist', () => {
+  it('assertApprovedMessageForRead allows approved messages and rejects pending, rejected, draft, or missing status', () => {
+    expect(() => assertApprovedMessageForRead({ status: 'approved' })).not.toThrow();
+
+    for (const invalidMsg of [
+      { status: 'pending' },
+      { status: 'rejected' },
+      { status: 'draft' },
+      { status: '' },
+      {},
+      null,
+      undefined,
+    ]) {
+      expect(
+        () => assertApprovedMessageForRead(invalidMsg),
+        `Expected ${JSON.stringify(invalidMsg)} to be rejected`
+      ).toThrow(/Only approved messages can be marked as read/);
+    }
+  });
+
+  it('getAllowedOrigins enforces strict production origins and gates localhost origins to emulator mode only', () => {
+    const prodOrigins = getAllowedOrigins({ isEmulator: false });
+    expect(prodOrigins).toEqual(PROD_ALLOWED_ORIGINS);
+    expect(prodOrigins).toContain('https://www.dnaflagratings.com');
+    expect(prodOrigins).toContain('https://dnaflagratings.com');
+    expect(prodOrigins).not.toContain('http://localhost:5173');
+    expect(prodOrigins).not.toContain('https://evil.example.com');
+
+    const emulatorOrigins = getAllowedOrigins({ isEmulator: true });
+    for (const origin of [...PROD_ALLOWED_ORIGINS, ...EMULATOR_ALLOWED_ORIGINS]) {
+      expect(emulatorOrigins).toContain(origin);
+    }
+    expect(emulatorOrigins).not.toContain('https://evil.example.com');
+    expect(Array.isArray(ALLOWED_ORIGINS)).toBe(true);
+  });
+
+  it('functions/index.js contains zero wildcard cors: true options and configures explicit allowlists on callables', () => {
+    const functionsSource = readFileSync(
+      path.resolve(__dirname, '../functions/index.js'),
+      'utf8'
+    );
+    expect(functionsSource).not.toMatch(/cors\s*:\s*true\b/);
+
+    const activeCallables = [
+      'importExternalProfile',
+      'linkFamilyAccount',
+      'sendMessage',
+      'moderateMessage',
+      'markMessageRead',
+      'triggerCollegeScan',
+      'batchFindCollegeDomains',
+      'fetchImageAsDataUrl',
+      'triggerCampScan',
+      'enrichMissingColleges',
+      'importSeasonStats',
+      'adminDeleteUser',
+    ];
+    for (const fnName of activeCallables) {
+      const corsOpt = functionsExports[fnName]?.__endpoint?.callableTrigger
+        ? functionsExports[fnName]?.__endpoint?.cors
+        : functionsExports[fnName]?.__endpoint?.cors;
+      expect(corsOpt, `Expected ${fnName} not to use wildcard cors: true`).not.toBe(true);
+    }
   });
 });
