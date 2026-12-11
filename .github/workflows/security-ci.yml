@@ -39,6 +39,9 @@ jobs:
           npm audit --audit-level=high
           npm --prefix functions audit --audit-level=high
 
+      - name: Install Firebase CLI
+        run: npm install -g firebase-tools
+
       - name: Run Firestore & Storage rules tests
         run: npm run test:rules
 
