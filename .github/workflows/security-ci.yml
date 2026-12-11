@@ -1,0 +1,55 @@
+name: Security & Rules CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    # Runs every Monday at 8:00 AM UTC (3:00 AM EST)
+    - cron: '0 8 * * 1'
+  workflow_dispatch: # Lets you click "Run workflow" manually in GitHub
+
+jobs:
+  security-checks:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Setup Java (for Firebase Emulators)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm --prefix functions ci
+
+      - name: Dependency audit (high/critical)
+        run: |
+          npm audit --audit-level=high
+          npm --prefix functions audit --audit-level=high
+
+      - name: Run Firestore & Storage rules tests
+        run: npm run test:rules
+
+      - name: Run Cloud Functions security tests
+        run: npx vitest run tests/functions.security.test.js
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright account tests
+        run: npm run test:accounts
+
+      - name: Verify production build
+        run: npm run build
