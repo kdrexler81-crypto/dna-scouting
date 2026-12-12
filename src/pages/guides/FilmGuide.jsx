@@ -1,0 +1,176 @@
+// src/pages/guides/FilmGuide.jsx
+import React from 'react';
+import { GuideLayout } from '../../components/GuideLayout';
+
+const SECTIONS = [
+  { id: 'reel-length', label: 'Ideal Reel Length & First 30 Seconds' },
+  { id: 'camera-angles', label: 'Camera Angles & Filming Setup' },
+  { id: 'clip-ordering', label: 'Clip Ordering by Position' },
+  { id: 'what-coaches-look-for', label: 'What College Flag Coaches Grade' },
+  { id: 'common-mistakes', label: 'Film Mistakes to Cut Immediately' },
+];
+
+const POSITION_CLIPS = [
+  {
+    pos: 'Quarterback (QB)',
+    order: '1) Downfield accuracy under rush pressure, 2) Quick-game timing and ball placement on outs/crossers, 3) Pocket movement and off-platform throws, 4) Decision-making against zone vs. man.',
+    note: 'Include the snap and pre-snap alignment—coaches want to see your footwork and eyes, not just the ball landing.',
+  },
+  {
+    pos: 'Receiver / Slot / Center (WR / C)',
+    order: '1) Route separation at the top of breaks (not just busted coverages), 2) Hands catches away from the body, 3) Yards after catch and hip-dip evasion in space, 4) Effort and spacing on plays away from the ball.',
+    note: 'Show your release off the line of scrimmage and the full stem of the route.',
+  },
+  {
+    pos: 'Defensive Back / Safety (DB)',
+    order: '1) Clean open-field flag pulls in space, 2) Hip transition and recovery speed on vertical routes, 3) Zone awareness, baiting throws, and pass breakups/interceptions, 4) Communication and leverage discipline.',
+    note: 'College coaches value consistent open-field flag pulls even more than highlight interceptions on bad throws.',
+  },
+  {
+    pos: 'Rusher / Blitzer (RUSH)',
+    order: '1) Get-off burst from the 7-yard rush marker, 2) Pass-rush bend and closing angle without overrunning the QB, 3) Forcing hurried throws or sacks, 4) Discipline containing mobile quarterbacks.',
+    note: 'Include clips where you force an incompletion or bad throw, not only flag pulls behind the line.',
+  },
+];
+
+export const FilmGuide = () => {
+  return (
+    <GuideLayout
+      currentSlug="film-guide"
+      metaTitle="Girls Flag Football Recruiting Film Guide — DNA Flag Ratings"
+      metaDescription="How to film, edit, and order a girls flag football recruiting highlight reel: ideal length, camera angles, position clip order, and what college coaches actually look for."
+      eyebrow="Recruiting Guide • Game Film"
+      title="Girls Flag Football Recruiting Film Guide"
+      lead="College coaches watch hundreds of highlight links every season. They do not need flashy graphics or music—they need clear angles, honest clips, and your best plays in the first 30 seconds."
+      audience="Athletes & Parents"
+      readTime="5 min read"
+      sections={SECTIONS}
+      hubCta={{
+        kicker: 'For Athletes',
+        breadcrumbLabel: 'For Athletes',
+        title: 'Pair Your Game Film With Verified Combine Numbers',
+        body: 'Link your Hudl tape and up to three playable Instagram Reels right beside your verified laser times on your DNA Flag Ratings profile.',
+        buttonLabel: 'Go to For Athletes',
+        to: '/for-athletes',
+        secondaryLabel: 'Verification Standards',
+        secondaryTo: '/guides/verification-standards',
+      }}
+    >
+      <section id="reel-length" className="scroll-mt-32 space-y-3">
+        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+          Ideal Reel Length &amp; the First 30 Seconds
+        </h2>
+        <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
+          Keep your primary highlight reel between <span className="font-metric font-bold text-slate-900">2:30 and 3:30</span> (roughly 20–28 plays). A shorter reel packed with college-speed reps beats a 7-minute video padded with routine plays against weak competition.
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5">
+            <div className="font-metric text-xl font-extrabold text-[#1c7ed6]">0:00 – 0:05</div>
+            <h3 className="text-sm font-extrabold text-slate-900 mt-1.5">Clean Title Slate</h3>
+            <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+              Full name, grad year, jersey number &amp; color, position(s), GPA, verified DNA Score/40 time, and parent/coach contact. Skip 20-second hype intros.
+            </p>
+          </div>
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5">
+            <div className="font-metric text-xl font-extrabold text-[#d6336c]">0:05 – 0:35</div>
+            <h3 className="text-sm font-extrabold text-slate-900 mt-1.5">Best 4–5 Plays First</h3>
+            <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+              Coaches decide in the first 30 seconds whether to keep watching or close the tab. Lead with your fastest, most decisive varsity plays.
+            </p>
+          </div>
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5">
+            <div className="font-metric text-xl font-extrabold text-slate-900">0:35 – 3:15</div>
+            <h3 className="text-sm font-extrabold text-slate-900 mt-1.5">Grouped by Skill</h3>
+            <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+              Group offensive and defensive reps cleanly so a coach evaluating you at DB does not have to hunt through 15 offensive snaps first.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="camera-angles" className="scroll-mt-32 space-y-3">
+        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+          Camera Angles &amp; Filming Setup
+        </h2>
+        <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
+          You do not need an expensive camera crew. A smartphone or camcorder on a sturdy tripod from the bleachers produces better recruiting film than handheld sideline zoom.
+        </p>
+        <ul className="space-y-2.5 text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-2xl p-5">
+          <li><strong>Shoot landscape (horizontal) only:</strong> Vertical phone video cuts off receivers, safeties, and spacing—coaches cannot judge coverage or route leverage.</li>
+          <li><strong>Get height:</strong> Top row of bleachers, press box, or an elevated tripod (8–12 ft) lets coaches see the whole field and how you read defenders.</li>
+          <li><strong>Stay wide enough to see the secondary:</strong> Do not zoom tight onto the quarterback’s helmet. Keep the quarterback, rusher, and route concepts in frame together.</li>
+          <li><strong>Pause and mark yourself before the snap:</strong> Use a brief 1-second freeze frame with a simple circle or arrow over your jersey before the ball is snapped so coaches never waste half the play looking for you.</li>
+        </ul>
+      </section>
+
+      <section id="clip-ordering" className="scroll-mt-32 space-y-4">
+        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+          Clip Ordering by Position
+        </h2>
+        <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
+          If you play both sides of the ball (most high school flag athletes do), start with the position you project best at in college, then follow with your secondary side.
+        </p>
+        <div className="space-y-4">
+          {POSITION_CLIPS.map((item) => (
+            <div
+              key={item.pos}
+              className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-2"
+            >
+              <h3 className="text-base font-extrabold text-slate-900">{item.pos}</h3>
+              <p className="text-sm text-slate-700 leading-relaxed">{item.order}</p>
+              <p className="text-xs font-medium text-slate-500 pt-1">
+                Coach note: {item.note}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="what-coaches-look-for" className="scroll-mt-32 space-y-3">
+        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+          What College Flag Coaches Actually Look For
+        </h2>
+        <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
+          Highlights show peak moments, but experienced college staffs watch how you move between the highlight moments.
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {[
+            {
+              title: 'Deceleration & Hip Fluidity',
+              desc: 'Flag football is won in 5-to-15 yard spaces. Coaches watch whether you sink your hips cleanly out of breaks without extra stutter steps.',
+            },
+            {
+              title: 'Flag-Pull Angles & Closing Burst',
+              desc: 'Breaking down under control, tracking the near hip, and finishing a clean pull in space translates directly to college varsity minutes.',
+            },
+            {
+              title: 'Play Speed Against Good Competition',
+              desc: 'Include clips against strong tournament or varsity opponents. Coaches can tell immediately when competition speed is slow.',
+            },
+            {
+              title: 'Body Language & Effort',
+              desc: 'Sprinting to finish a play from the backside, running crisp decoy routes, and communicating presnap all jump off film.',
+            },
+          ].map((card) => (
+            <div key={card.title} className="bg-slate-50 border border-slate-200 rounded-2xl p-5">
+              <h3 className="text-sm font-extrabold text-slate-900">{card.title}</h3>
+              <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">{card.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="common-mistakes" className="scroll-mt-32 space-y-3">
+        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+          Common Film Mistakes to Cut Immediately
+        </h2>
+        <ul className="space-y-2.5 text-sm text-slate-700 bg-rose-50/50 border border-rose-200/80 rounded-2xl p-5">
+          <li><strong>No spot marker before the snap:</strong> If a coach has to rewind twice to figure out which player you are, they will move on.</li>
+          <li><strong>Slow-motion replays and flashy transitions:</strong> Coaches need to judge real game speed—keep every clip at 1x speed.</li>
+          <li><strong>Only showing touchdowns on blown coverages:</strong> A 60-yard walk-in touchdown where no defender is within 15 yards tells a coach less than a sharp 12-yard dig against tight man coverage.</li>
+          <li><strong>Private or login-walled links:</strong> Always test your Hudl, YouTube, or Instagram Reel link in a logged-out browser window before emailing coaches.</li>
+        </ul>
+      </section>
+    </GuideLayout>
+  );
+};

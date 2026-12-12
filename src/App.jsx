@@ -1,7 +1,7 @@
 // src/App.jsx
 import React, { useState, useEffect, useMemo } from 'react';
 import { Lock, Loader2, X, User, Building, Trophy, Shield, Key } from 'lucide-react';
-import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 
 // --- PAGES ---
@@ -10,11 +10,17 @@ import { RecruiterPortal } from './pages/RecruiterPortal';
 import { FamilyDashboard } from './pages/FamilyDashboard';
 import { ProfilePage } from './pages/ProfilePage';
 import { PublicHub } from './pages/PublicHub';
-import { RosterPage } from './pages/RosterPage';
 import { AboutPage } from './pages/AboutPage';
 import { CollegeDirectory } from './pages/CollegeDirectory';
 import { CampCalendar } from './pages/CampCalendar';
 import { AccountManagement } from './pages/AccountManagement';
+import { ForAthletesPage } from './pages/ForAthletesPage';
+import { ForParentsPage } from './pages/ForParentsPage';
+import { ForRecruitersPage } from './pages/ForRecruitersPage';
+import { RecruitingTimelineGuide } from './pages/guides/RecruitingTimelineGuide';
+import { FilmGuide } from './pages/guides/FilmGuide';
+import { EligibilityGuide } from './pages/guides/EligibilityGuide';
+import { VerificationStandardsGuide } from './pages/guides/VerificationStandardsGuide';
 
 // --- LAYOUT COMPONENTS ---
 import { Navbar } from './components/Navbar';
@@ -414,6 +420,7 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
 // --- MASTER APP CONTROLLER ---
 export default function App() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const { 
     auth, db, appId, isFirebaseActive,
@@ -436,6 +443,12 @@ export default function App() {
       navigate(`/player/${targetPlayerId}`, { replace: true });
     }
   }, [navigate]);
+
+  useEffect(() => {
+    if (!location.hash) {
+      window.scrollTo(0, 0);
+    }
+  }, [location.pathname, location.hash]);
 
   const handleLoginSuccess = (role, data) => {
     setAuthRole(role);
@@ -510,8 +523,16 @@ export default function App() {
       <main className="flex-grow w-full max-w-full min-w-0 overflow-x-clip">
         <Routes>
           <Route path="/" element={<PublicHub onSelect={handlePlayerSelect} />} />
-          <Route path="/roster" element={<RosterPage onSelect={handlePlayerSelect} onBack={() => navigate('/')} />} />
+          <Route path="/leaderboard" element={<PublicHub onSelect={handlePlayerSelect} />} />
+          <Route path="/roster" element={<Navigate to="/leaderboard" replace />} />
           <Route path="/about" element={<AboutPage />} />
+          <Route path="/for-athletes" element={<ForAthletesPage onOpenLogin={openModal} />} />
+          <Route path="/for-parents" element={<ForParentsPage onOpenLogin={openModal} />} />
+          <Route path="/for-recruiters" element={<ForRecruitersPage onOpenLogin={openModal} />} />
+          <Route path="/guides/recruiting-timeline" element={<RecruitingTimelineGuide />} />
+          <Route path="/guides/film-guide" element={<FilmGuide />} />
+          <Route path="/guides/eligibility" element={<EligibilityGuide />} />
+          <Route path="/guides/verification-standards" element={<VerificationStandardsGuide />} />
           <Route path="/player/:id" element={<ProfilePage onBack={() => navigate(-1)} />} />
           <Route path="/profile/:id" element={<ProfilePage onBack={() => navigate(-1)} />} />
           <Route path="/admin" element={authLoading ? <div className="py-24 flex justify-center"><Loader2 className="animate-spin text-slate-400" size={28} /></div> : (authUser && authRole === 'admin' ? <AdminPanel onLogout={handleLogout} onBack={() => navigate('/')} /> : <Navigate to="/" replace />)} />
@@ -520,7 +541,10 @@ export default function App() {
           <Route path="/athlete" element={authLoading ? <div className="py-24 flex justify-center"><Loader2 className="animate-spin text-slate-400" size={28} /></div> : (authUser && authRole === 'athlete' ? <FamilyDashboard viewMode="athlete" onLogout={handleLogout} /> : <Navigate to="/" replace />)} />
           <Route path="/account" element={authLoading ? <div className="py-24 flex justify-center"><Loader2 className="animate-spin text-slate-400" size={28} /></div> : (authUser && authRole ? <AccountManagement onLogout={handleLogout} /> : <Navigate to="/" replace />)} />
           <Route path="/colleges" element={<CollegeDirectory />} />
-          <Route path="/camps" element={<CampCalendar />} />
+          <Route path="/events" element={<CampCalendar />} />
+          <Route path="/events/*" element={<CampCalendar />} />
+          <Route path="/camps" element={<Navigate to="/events" replace />} />
+          <Route path="/camps/*" element={<Navigate to="/events" replace />} />
         </Routes>
       </main>
 

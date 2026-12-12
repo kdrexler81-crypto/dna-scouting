@@ -161,4 +161,122 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
       `Horizontal overflow on public profile: scrollWidth=${profileMetrics.scrollWidth}, clientWidth=${profileMetrics.clientWidth}`
     ).toBeLessThanOrEqual(profileMetrics.clientWidth);
   });
+
+  test('Option A 5-item nav renders without Roster, dropdown works, and legacy routes redirect', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+    const desktopNav = page.locator('header nav');
+    await expect(desktopNav).toBeVisible();
+
+    const navLabels = (await desktopNav.locator('button').allInnerTexts()).map((t) =>
+      t.replace(/\s+/g, ' ').trim()
+    );
+    expect(navLabels).toEqual([
+      'Leaderboard',
+      'College Directory',
+      'Events',
+      'Families & Athletes',
+      'For Recruiters',
+    ]);
+    expect(navLabels.some((label) => /roster/i.test(label))).toBe(false);
+
+    // Open Families & Athletes dropdown and verify Escape dismissal
+    const familiesBtn = desktopNav.getByRole('button', { name: /Families & Athletes/i });
+    await familiesBtn.click();
+    const dropdownMenu = page.locator('#families-athletes-menu');
+    await expect(dropdownMenu).toBeVisible();
+    await expect(dropdownMenu.getByRole('menuitem', { name: /For Athletes/i })).toBeVisible();
+    await expect(dropdownMenu.getByRole('menuitem', { name: /For Parents/i })).toBeVisible();
+    await expect(dropdownMenu.getByRole('menuitem', { name: /4-Year Recruiting Timeline/i })).toBeVisible();
+    await expect(dropdownMenu.getByRole('menuitem', { name: /Recruiting Film Guide/i })).toBeVisible();
+    await expect(dropdownMenu.getByRole('menuitem', { name: /NCAA \/ NAIA \/ NJCAA Eligibility/i })).toBeVisible();
+    await expect(dropdownMenu.getByRole('menuitem', { name: /Verification Standards/i })).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(dropdownMenu).toBeHidden();
+
+    // Reopen and navigate to /for-parents
+    await familiesBtn.click();
+    await dropdownMenu.getByRole('menuitem', { name: /For Parents/i }).click();
+    await expect(page).toHaveURL(/\/for-parents$/);
+    await expect(page.locator('h1').first()).toBeVisible();
+
+    // Verify SPA redirects for /camps -> /events and /roster -> /leaderboard
+    await page.goto('/camps', { waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(/\/events$/);
+
+    await page.goto('/roster', { waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(/\/leaderboard$/);
+  });
+
+  test('role hubs and 4 recruiting guides load with zero console errors and zero mobile overflow (390x844)', async ({ page }) => {
+    const pageErrors = [];
+    const consoleErrors = [];
+
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' && !isBenignExternalResourceError(msg)) {
+        const loc = msg.location()?.url ? ` (${msg.location().url})` : '';
+        consoleErrors.push(`${msg.text()}${loc}`);
+      }
+    });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    const routes = [
+      '/for-athletes',
+      '/for-parents',
+      '/for-recruiters',
+      '/guides/recruiting-timeline',
+      '/guides/film-guide',
+      '/guides/eligibility',
+      '/guides/verification-standards',
+    ];
+
+    for (const route of routes) {
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('h1').first()).toBeVisible();
+
+      const meta = await page.evaluate(() => ({
+        title: document.title,
+        description: document.querySelector('meta[name="description"]')?.getAttribute('content') || '',
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }));
+
+      expect(meta.title.length, `Missing document.title on ${route}`).toBeGreaterThan(10);
+      expect(meta.description.length, `Missing meta description on ${route}`).toBeGreaterThan(20);
+      expect(
+        meta.scrollWidth,
+        `Horizontal overflow on ${route}: scrollWidth=${meta.scrollWidth}, clientWidth=${meta.clientWidth}`
+      ).toBeLessThanOrEqual(meta.clientWidth);
+    }
+
+    // Verify mobile drawer + expandable Families & Athletes accordion + Escape dismissal
+    await page.getByRole('button', { name: /Open navigation menu/i }).click();
+    const drawer = page.getByRole('dialog', { name: /Site navigation/i });
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByRole('button', { name: /Roster/i })).toHaveCount(0);
+
+    const accordionBtn = drawer.getByRole('button', { name: /Families & Athletes/i });
+    await accordionBtn.click();
+    await expect(drawer.getByRole('button', { name: /For Athletes/i })).toBeVisible();
+    await expect(drawer.getByRole('button', { name: /4-Year Recruiting Timeline/i })).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(drawer).toBeHidden();
+
+    expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+    expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+  });
+
+  test('Advisory Council section renders on homepage, /for-parents, and /for-recruiters', async ({ page }) => {
+    for (const route of ['/', '/for-parents', '/for-recruiters']) {
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
+      const council = page.getByTestId('advisory-council-section');
+      await expect(council, `Advisory Council missing on ${route}`).toBeVisible();
+      await expect(council.getByText(/Founding Council Seat 01/i)).toBeVisible();
+    }
+  });
 });

@@ -8,6 +8,7 @@ import {
   Zap, CheckCircle2, GraduationCap, Filter, DollarSign, Users
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { safeHttpUrl } from '../utils/safeUrl';
 
 const DIVISIONS = ['All', 'DNA Clinic', 'NCAA D1', 'NCAA D2', 'NCAA D3', 'NAIA', 'NJCAA', 'Showcase'];
@@ -26,6 +27,12 @@ const EMPTY_FORM = {
 };
 
 export const CampCalendar = () => {
+  usePageMeta({
+    title: 'Events & Prospect Days | Girls Flag Football Calendar — DNA Flag Ratings',
+    description:
+      'Verified upcoming NCAA, NAIA, and NJCAA women’s flag football prospect days, ID camps, showcases, and DNA verification events.',
+  });
+
   const { db, appId, isFirebaseActive } = useApp();
 
   const [camps, setCamps] = useState([]);

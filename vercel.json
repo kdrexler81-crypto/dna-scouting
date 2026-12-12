@@ -1,4 +1,21 @@
 {
+  "redirects": [
+    {
+      "source": "/camps",
+      "destination": "/events",
+      "statusCode": 301
+    },
+    {
+      "source": "/camps/:path*",
+      "destination": "/events/:path*",
+      "statusCode": 301
+    },
+    {
+      "source": "/roster",
+      "destination": "/leaderboard",
+      "statusCode": 301
+    }
+  ],
   "rewrites": [
     {
       "source": "/((?!api/).*)",

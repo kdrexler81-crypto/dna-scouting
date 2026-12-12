@@ -1,0 +1,327 @@
+// src/pages/ForRecruitersPage.jsx
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { AdvisoryCouncilSection } from '../components/AdvisoryCouncilSection';
+
+const RECRUITER_CAPABILITIES = [
+  {
+    code: '01',
+    title: 'Laser-Timed Verified Measurables',
+    body: 'Filter prospects by verified 5-10-5 shuttle, 3-cone L-drill, 40-yard dash, and staff-graded clinic drills. Hand-timed entries carry standardized adjustments so your board stays apples-to-apples.',
+  },
+  {
+    code: '02',
+    title: 'National Context Across 320+ Programs',
+    body: 'Evaluate high school (Grades 9–12) and middle school (Grades 6–8) talent pools side-by-side with position-weighted DNA Scores, graduation class, state, and GPA filters.',
+  },
+  {
+    code: '03',
+    title: 'Two-Way Compliance Inbox',
+    body: 'Message prospective student-athletes with documented parent moderation. Every inbound and outbound thread passes through the guardian account so communication stays SafeSport-aligned.',
+  },
+  {
+    code: '04',
+    title: 'Recruiting Boards & Side-by-Side Compare',
+    body: 'Organize targets into Priority, Interested, and Pass lists, compare up to four prospects on one screen, and post your campus prospect days on the national Events calendar at zero cost.',
+  },
+];
+
+const EDU_FLOW = [
+  {
+    step: 'Step 1',
+    title: 'Register With Your .edu Email',
+    detail: 'Create a scout account using your official university .edu address and claim your exact college program from our 320+ school directory.',
+  },
+  {
+    step: 'Step 2',
+    title: 'Fast Staff Verification',
+    detail: 'DNA administrators verify active coaching staff credentials before activating full database access—keeping athlete contact details secure.',
+  },
+  {
+    step: 'Step 3',
+    title: 'Scout, Compare & Connect',
+    detail: 'Unlock full combine breakdowns, GPA, Hudl film, Instagram Reels, recruiting boards, and the parent-moderated two-way inbox.',
+  },
+];
+
+const RECRUITER_FAQS = [
+  {
+    q: 'Why does recruiter registration require a .edu email address?',
+    a: 'Requiring an official .edu domain and admin approval ensures that only legitimate college coaching staffs can unlock gated athlete metrics and initiate contact through the parent-moderated inbox.',
+  },
+  {
+    q: 'What does recruiter access cost for college programs?',
+    a: 'Scout accounts for verified college coaching staffs are free. Posting your campus prospect day or ID camp to the national Events calendar is also free.',
+  },
+  {
+    q: 'How are combine times verified and scored?',
+    a: 'DNA clinic staff record electronic laser-timed 40-yard, 5-10-5 shuttle, and 3-cone marks alongside positional skill reps. Measurables account for 70–75% of the DNA Score and clinic drills 25–30%. Max Speed is displayed separately for scouting context and excluded from the composite score.',
+  },
+  {
+    q: 'How does the two-way compliance inbox work?',
+    a: 'When your staff sends a message to a prospect, her parent or guardian reviews and approves the thread first. Any reply drafted by the athlete is also parent-approved before delivery, creating a clean, documented communication trail.',
+  },
+];
+
+export const ForRecruitersPage = ({ onOpenLogin }) => {
+  usePageMeta({
+    title: 'For College Recruiters | Verified Girls Flag Football Scouting — DNA Flag Ratings',
+    description:
+      'Free .edu recruiter access to laser-timed girls flag football measurables, 320+ program context, side-by-side comparisons, and a parent-moderated compliance inbox.',
+  });
+
+  return (
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-white text-slate-900 pb-20">
+      {/* HERO */}
+      <section className="bg-slate-50 border-b border-slate-200 py-12 sm:py-16">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
+          <div className="max-w-3xl">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+              For College Recruiters &amp; Staffs
+            </span>
+            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 mt-2 leading-[1.08]">
+              Verified Speed, Agility, and Film—Built for College Flag Staffs
+            </h1>
+            <p className="text-base sm:text-lg text-slate-600 mt-4 leading-relaxed">
+              Stop sifting through unverified stopwatch times and scattered social links. DNA Flag Ratings gives verified .edu staffs laser-timed combine data, position-weighted DNA Scores, film, and a parent-moderated compliance inbox in one workspace.
+            </p>
+            <div className="flex flex-wrap items-center gap-3 mt-7">
+              <button
+                type="button"
+                onClick={() => onOpenLogin && onOpenLogin('recruiter_signup')}
+                className="min-h-[44px] px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-[#1c7ed6] hover:bg-[#1971c2] shadow-xs transition-colors inline-flex items-center gap-2"
+              >
+                Request .edu Scout Access <ArrowRight size={15} />
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenLogin && onOpenLogin('recruiter_login')}
+                className="min-h-[44px] px-5 py-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs font-extrabold uppercase tracking-wider text-slate-900 transition-colors"
+              >
+                Scout Sign In
+              </button>
+              <Link
+                to="/guides/verification-standards"
+                className="min-h-[44px] px-4 py-3 text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6] hover:underline inline-flex items-center gap-1"
+              >
+                Review Verification Standards <ArrowRight size={14} />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* MAIN CONTENT */}
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-16">
+        {/* SECTION 1: SCOUTING CAPABILITIES */}
+        <section aria-labelledby="recruiter-tools-heading">
+          <div className="max-w-2xl mb-8">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+              Scout Portal Overview
+            </span>
+            <h2
+              id="recruiter-tools-heading"
+              className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1.5"
+            >
+              Built Around How College Flag Staffs Actually Recruit
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {RECRUITER_CAPABILITIES.map((item) => (
+              <div
+                key={item.code}
+                className="bg-white border border-slate-200 rounded-2xl p-6"
+              >
+                <span className="inline-block font-metric text-xs font-bold text-[#1c7ed6] bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-md mb-3">
+                  {item.code}
+                </span>
+                <h3 className="text-lg font-extrabold text-slate-900 leading-snug">
+                  {item.title}
+                </h3>
+                <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+                  {item.body}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* SECTION 2: .EDU ACCESS FLOW */}
+        <section aria-labelledby="edu-access-heading">
+          <div className="max-w-2xl mb-6">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#d6336c]">
+              Account Verification
+            </span>
+            <h2
+              id="edu-access-heading"
+              className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1.5"
+            >
+              How .edu Recruiter Access Works
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {EDU_FLOW.map((item) => (
+              <div
+                key={item.step}
+                className="bg-slate-50 border border-slate-200 rounded-2xl p-6"
+              >
+                <span className="font-metric text-xs font-bold uppercase tracking-wider text-[#1c7ed6]">
+                  {item.step}
+                </span>
+                <h3 className="text-lg font-extrabold text-slate-900 mt-2">
+                  {item.title}
+                </h3>
+                <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+                  {item.detail}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* SECTION 3: ADVISORY COUNCIL MODULE (RECRUITERS VARIANT) */}
+        <AdvisoryCouncilSection variant="recruiters" />
+
+        {/* SECTION 4: QUICK STAFF RESOURCES */}
+        <section aria-labelledby="recruiter-resources-heading">
+          <div className="max-w-2xl mb-6">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+              Documentation &amp; Tools
+            </span>
+            <h2
+              id="recruiter-resources-heading"
+              className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1.5"
+            >
+              Standards, Directory &amp; Prospect Days
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <Link
+              to="/guides/verification-standards"
+              className="group bg-white border border-slate-200 hover:border-[#1c7ed6] rounded-2xl p-6 transition-colors"
+            >
+              <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-[#1c7ed6] bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-md mb-3">
+                Methodology
+              </span>
+              <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-[#1c7ed6] transition-colors">
+                Verification Standards
+              </h3>
+              <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+                Full breakdown of laser-timed weighting, clinic drill percentages, hand-timing penalties, and profile auditing.
+              </p>
+              <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6]">
+                Read Standards <ArrowRight size={14} />
+              </span>
+            </Link>
+
+            <Link
+              to="/events"
+              className="group bg-white border border-slate-200 hover:border-[#1c7ed6] rounded-2xl p-6 transition-colors"
+            >
+              <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-[#d6336c] bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-md mb-3">
+                Free Listing
+              </span>
+              <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-[#1c7ed6] transition-colors">
+                Post Your Campus Prospect Day
+              </h3>
+              <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+                List your NCAA, NAIA, or NJCAA ID camp on the national Events calendar where families filter by state and division.
+              </p>
+              <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6]">
+                Open Events Calendar <ArrowRight size={14} />
+              </span>
+            </Link>
+
+            <Link
+              to="/colleges"
+              className="group bg-white border border-slate-200 hover:border-[#1c7ed6] rounded-2xl p-6 transition-colors"
+            >
+              <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-slate-700 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-md mb-3">
+                320+ Schools
+              </span>
+              <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-[#1c7ed6] transition-colors">
+                Verify Your Program Listing
+              </h3>
+              <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+                Confirm your school’s division, head coach contact, and recruiting details in the national College Directory.
+              </p>
+              <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6]">
+                View College Directory <ArrowRight size={14} />
+              </span>
+            </Link>
+          </div>
+        </section>
+
+        {/* SECTION 5: RECRUITER FAQ */}
+        <section aria-labelledby="recruiter-faq-heading">
+          <div className="max-w-2xl mb-6">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#d6336c]">
+              Staff Questions
+            </span>
+            <h2
+              id="recruiter-faq-heading"
+              className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1.5"
+            >
+              Recruiter FAQ
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {RECRUITER_FAQS.map((item) => (
+              <div
+                key={item.q}
+                className="bg-slate-50 border border-slate-200 rounded-2xl p-6"
+              >
+                <h3 className="text-base font-extrabold text-slate-900 leading-snug">
+                  {item.q}
+                </h3>
+                <p className="text-sm text-slate-600 mt-2.5 leading-relaxed">
+                  {item.a}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* BOTTOM CTA */}
+        <section className="bg-slate-50 border border-slate-200 rounded-2xl sm:rounded-3xl p-6 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="max-w-2xl">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+              Free .edu Scout Account
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1.5">
+              Claim Your Program and Start Evaluating Verified Prospects
+            </h2>
+            <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+              Register with your university .edu email in under two minutes. Questions about staff access or data standards? Email{' '}
+              <a href="mailto:info@dnaflagfootball.com" className="font-bold text-[#1c7ed6] hover:underline">
+                info@dnaflagfootball.com
+              </a>.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => onOpenLogin && onOpenLogin('recruiter_signup')}
+              className="min-h-[44px] px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-[#1c7ed6] hover:bg-[#1971c2] transition-colors inline-flex items-center gap-2"
+            >
+              Request .edu Access <ArrowRight size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenLogin && onOpenLogin('recruiter_login')}
+              className="min-h-[44px] px-5 py-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs font-extrabold uppercase tracking-wider text-slate-900 transition-colors"
+            >
+              Sign In
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+};

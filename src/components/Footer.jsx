@@ -74,6 +74,31 @@ export const Footer = () => {
                   College Flag Directory
                 </button>
               </li>
+              <li>
+                <button onClick={() => navigate('/events')} className="hover:text-white transition-colors">
+                  Events &amp; Prospect Days
+                </button>
+              </li>
+              <li>
+                <button onClick={() => navigate('/for-athletes')} className="hover:text-white transition-colors">
+                  For Athletes
+                </button>
+              </li>
+              <li>
+                <button onClick={() => navigate('/for-parents')} className="hover:text-white transition-colors">
+                  For Parents
+                </button>
+              </li>
+              <li>
+                <button onClick={() => navigate('/for-recruiters')} className="hover:text-white transition-colors">
+                  For Recruiters
+                </button>
+              </li>
+              <li>
+                <button onClick={() => navigate('/guides/recruiting-timeline')} className="hover:text-white transition-colors">
+                  Recruiting Guides
+                </button>
+              </li>
               <li className="pt-2 border-t border-slate-800/80">
                 <button onClick={() => setActiveLegal('privacy')} className="hover:text-white transition-colors">
                   Privacy Policy

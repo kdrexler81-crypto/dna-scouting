@@ -11,6 +11,8 @@ import { HeroSlideshow } from '../components/HeroSlideshow';
 import { FeaturedAthleteBanner } from '../components/FeaturedAthleteBanner';
 import { LandingInfoSections } from '../components/LandingInfoSections';
 import { HomepageShowcase } from '../components/HomepageShowcase';
+import { AdvisoryCouncilSection } from '../components/AdvisoryCouncilSection';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { isMiddleSchool, getGradeFromGradYear } from '../utils/dnaScore';
 import { safeHttpUrl } from '../utils/safeUrl';
 
@@ -40,6 +42,12 @@ const getNewsIcon = (news) => {
 };
 
 export const PublicHub = ({ onSelect }) => {
+  usePageMeta({
+    title: 'DNA Flag Ratings | National Girls Flag Football Rankings',
+    description:
+      'Verified laser-timed girls flag football combine metrics, national high school and middle school leaderboards, 320+ college programs, and parent-moderated recruiting.',
+  });
+
   const { db, appId, players, isFirebaseActive, authRole } = useApp();
   const { colleges } = useColleges(db, appId, isFirebaseActive);
   const leaderboardRef = useRef(null);
@@ -318,6 +326,10 @@ export const PublicHub = ({ onSelect }) => {
 
         </div>
         <HomepageShowcase collegeCount={colleges.length} />
+
+        <div className="mt-12">
+          <AdvisoryCouncilSection variant="homepage" />
+        </div>
       </div>
 
       {/* 4. NEWEST COLLEGE PROGRAMS, VERIFIED DATA, ROADMAP & INSTAGRAM */}

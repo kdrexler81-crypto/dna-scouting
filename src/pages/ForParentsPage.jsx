@@ -1,0 +1,314 @@
+// src/pages/ForParentsPage.jsx
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { AdvisoryCouncilSection } from '../components/AdvisoryCouncilSection';
+
+const REALITY_POINTS = [
+  {
+    stat: '320+',
+    label: 'College Programs Tracked',
+    detail: 'NCAA D1–D3, NAIA, NJCAA, and 3C2A schools sponsoring or adding women’s flag football.',
+  },
+  {
+    stat: '$0',
+    label: 'To Claim a Profile & Browse',
+    detail: 'Athlete profiles, the national leaderboard, and the 320+ school directory are free for families.',
+  },
+  {
+    stat: '100%',
+    label: 'Parent-Moderated Inbox',
+    detail: 'No unsupervised direct messages. Parents approve every coach message and athlete reply.',
+  },
+  {
+    stat: '.EDU',
+    label: 'Verified Recruiter Access',
+    detail: 'New college scout accounts require an official university .edu email and admin approval.',
+  },
+];
+
+const HYPE_VS_FACTS = [
+  {
+    topic: 'Recruiting Services & Lists',
+    hype: 'High-pressure sales calls promising guaranteed scholarships or charging thousands to list self-reported stats.',
+    reality: 'College flag coaches recruit off verified athletic metrics, honest game film, strong GPA, and direct athlete outreach—not paid rankings.',
+  },
+  {
+    topic: 'Speed & Combine Times',
+    hype: 'Hand-timed 40-yard dashes from social media that vary by 0.25–0.40 seconds depending on who clicks the thumb.',
+    reality: 'Electronic laser gates produce consistent, repeatable numbers that coaches trust across every state and graduation class.',
+  },
+  {
+    topic: 'Safety & Contact Privacy',
+    hype: 'Public spreadsheets and open social DMs exposing a minor’s phone number, email, and address to strangers.',
+    reality: 'Verified metrics and contact paths stay gated behind login, and every college coach message passes through parent approval first.',
+  },
+];
+
+const PARENT_GUIDES = [
+  {
+    tag: 'Compliance & Aid',
+    title: 'NCAA / NAIA / NJCAA Eligibility',
+    summary: 'Plain-English comparison of eligibility centers, GPA and core-course rules, and athletic vs. academic scholarship pathways.',
+    to: '/guides/eligibility',
+  },
+  {
+    tag: 'Year-by-Year Plan',
+    title: '4-Year Recruiting Timeline',
+    summary: 'What matters in 9th, 10th, 11th, and 12th grade so your family spends money and weekends on the right steps.',
+    to: '/guides/recruiting-timeline',
+  },
+  {
+    tag: 'Highlight Video',
+    title: 'Recruiting Film Guide',
+    summary: 'How to film clean sideline footage and organize a 3-minute reel without hiring an expensive video agency.',
+    to: '/guides/film-guide',
+  },
+  {
+    tag: 'Data Integrity',
+    title: 'Verification Standards',
+    summary: 'How combine stations are timed, how hand-timed marks are adjusted, and why 6th–8th graders use scaled benchmarks.',
+    to: '/guides/verification-standards',
+  },
+];
+
+const PARENT_FAQS = [
+  {
+    q: 'How much does DNA Flag Ratings cost for families?',
+    a: 'Claiming your daughter’s profile, updating her GPA and highlight links, browsing all 320+ college programs, and using the parent-moderated inbox are free. Families only pay if they choose to register for an in-person clinic or showcase event.',
+  },
+  {
+    q: 'How does the platform protect my daughter’s privacy?',
+    a: 'Public visitors only see basic profile info (name, position, grad year, photo, and composite score). Full verified drill times, academic data, and direct contact pathways stay gated until login. Only admin-approved .edu coaches can initiate recruiting messages, and parents must approve every inbound and outbound message.',
+  },
+  {
+    q: 'Are there real college scholarships in women’s flag football right now?',
+    a: 'Yes—especially in the NAIA, NJCAA, and emerging NCAA D1/D2 programs, where athletic awards frequently stack with academic merit aid. NCAA D3 programs do not offer athletic scholarships, but many provide substantial merit and need-based packages. Strong grades multiply options at every level.',
+  },
+  {
+    q: 'When should we start attending college prospect days or emailing coaches?',
+    a: 'In 9th and 10th grade, focus on GPA, multi-sport speed, baseline verified testing, and building clean game film. By the spring of sophomore year and throughout junior year, start emailing target programs and attending specific campus prospect days for schools that fit academically and financially.',
+  },
+];
+
+export const ForParentsPage = ({ onOpenLogin }) => {
+  usePageMeta({
+    title: 'For Parents | College Girls Flag Football Recruiting Guide — DNA Flag Ratings',
+    description:
+      'Straightforward coach-to-parent guidance on college girls flag football recruiting, cost clarity, minor safety, verified combine testing, and NCAA/NAIA eligibility.',
+  });
+
+  return (
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-white text-slate-900 pb-20">
+      {/* HERO */}
+      <section className="bg-slate-50 border-b border-slate-200 py-12 sm:py-16">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
+          <div className="max-w-3xl">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#059669]">
+              For Parents &amp; Families
+            </span>
+            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 mt-2 leading-[1.08]">
+              Straight Answers on College Girls Flag Football Recruiting
+            </h1>
+            <p className="text-base sm:text-lg text-slate-600 mt-4 leading-relaxed">
+              Girls flag football is growing fast, which means families are hearing plenty of noise. Here is the honest, coach-to-parent breakdown of what actually gets athletes recruited—how to protect your time, your budget, and your daughter’s privacy.
+            </p>
+            <div className="flex flex-wrap items-center gap-3 mt-7">
+              <button
+                type="button"
+                onClick={() => onOpenLogin && onOpenLogin('parent_signup')}
+                className="min-h-[44px] px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs transition-colors inline-flex items-center gap-2"
+              >
+                Create Parent Account <ArrowRight size={15} />
+              </button>
+              <Link
+                to="/colleges"
+                className="min-h-[44px] px-5 py-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs font-extrabold uppercase tracking-wider text-slate-900 inline-flex items-center gap-2 transition-colors"
+              >
+                Browse 320+ College Programs
+              </Link>
+            </div>
+          </div>
+
+          {/* KEY FACTS BAR */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-10">
+            {REALITY_POINTS.map((item) => (
+              <div
+                key={item.label}
+                className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 min-w-0"
+              >
+                <div className="font-metric text-2xl sm:text-3xl font-extrabold text-slate-900">
+                  {item.stat}
+                </div>
+                <div className="text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6] mt-1">
+                  {item.label}
+                </div>
+                <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+                  {item.detail}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* MAIN CONTENT */}
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-16">
+        {/* SECTION 1: PROTECTING FAMILIES FROM HYPE */}
+        <section aria-labelledby="parent-reality-heading">
+          <div className="max-w-2xl mb-6">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+              Cost, Safety &amp; Data Clarity
+            </span>
+            <h2
+              id="parent-reality-heading"
+              className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1.5"
+            >
+              How Verified Data Protects Families From Recruiting Hype
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed">
+              You do not need a four-figure recruiting package to get noticed in women’s flag football. You need transparent benchmarks, safe communication, and a clear school list.
+            </p>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+            <div className="hidden md:grid md:grid-cols-12 bg-slate-50 border-b border-slate-200 px-6 py-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+              <div className="col-span-3">Recruiting Area</div>
+              <div className="col-span-4">What to Watch Out For</div>
+              <div className="col-span-5">The DNA Flag Ratings Standard</div>
+            </div>
+            <div className="divide-y divide-slate-200">
+              {HYPE_VS_FACTS.map((row) => (
+                <div
+                  key={row.topic}
+                  className="px-5 sm:px-6 py-5 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-5 items-start"
+                >
+                  <div className="md:col-span-3 text-sm font-extrabold text-slate-900">
+                    {row.topic}
+                  </div>
+                  <div className="md:col-span-4 text-sm text-slate-600 leading-relaxed">
+                    <span className="md:hidden block text-[10px] font-extrabold uppercase tracking-wider text-rose-600 mb-1">
+                      What to Watch Out For
+                    </span>
+                    {row.hype}
+                  </div>
+                  <div className="md:col-span-5 text-sm text-slate-800 font-medium leading-relaxed">
+                    <span className="md:hidden block text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 mb-1">
+                      The DNA Standard
+                    </span>
+                    {row.reality}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 2: ADVISORY COUNCIL MODULE (PARENTS VARIANT) */}
+        <AdvisoryCouncilSection variant="parents" />
+
+        {/* SECTION 3: ESSENTIAL GUIDES */}
+        <section aria-labelledby="parent-guides-heading">
+          <div className="max-w-2xl mb-6">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+              Family Reference Library
+            </span>
+            <h2
+              id="parent-guides-heading"
+              className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1.5"
+            >
+              Recruiting Guides Written in Plain English
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            {PARENT_GUIDES.map((guide) => (
+              <Link
+                key={guide.to}
+                to={guide.to}
+                className="group bg-white border border-slate-200 hover:border-[#1c7ed6] rounded-2xl p-6 flex flex-col justify-between transition-colors"
+              >
+                <div>
+                  <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-[#1c7ed6] bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-md mb-3">
+                    {guide.tag}
+                  </span>
+                  <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-[#1c7ed6] transition-colors">
+                    {guide.title}
+                  </h3>
+                  <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+                    {guide.summary}
+                  </p>
+                </div>
+                <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6]">
+                  Read Guide <ArrowRight size={14} />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* SECTION 4: PARENT FAQ */}
+        <section aria-labelledby="parent-faq-heading">
+          <div className="max-w-2xl mb-6">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#d6336c]">
+              Parent Questions
+            </span>
+            <h2
+              id="parent-faq-heading"
+              className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1.5"
+            >
+              Parent FAQ
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {PARENT_FAQS.map((item) => (
+              <div
+                key={item.q}
+                className="bg-slate-50 border border-slate-200 rounded-2xl p-6"
+              >
+                <h3 className="text-base font-extrabold text-slate-900 leading-snug">
+                  {item.q}
+                </h3>
+                <p className="text-sm text-slate-600 mt-2.5 leading-relaxed">
+                  {item.a}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* BOTTOM CTA */}
+        <section className="bg-slate-50 border border-slate-200 rounded-2xl sm:rounded-3xl p-6 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="max-w-2xl">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#059669]">
+              Family Portal Access
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1.5">
+              Set Up Your Parent Account or Review Upcoming Events
+            </h2>
+            <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+              Use your family access code to oversee your daughter’s profile, monitor verified college coach views, and moderate every recruiting message.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => onOpenLogin && onOpenLogin('parent_signup')}
+              className="min-h-[44px] px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-emerald-600 hover:bg-emerald-700 transition-colors inline-flex items-center gap-2"
+            >
+              Create Parent Account <ArrowRight size={15} />
+            </button>
+            <Link
+              to="/events"
+              className="min-h-[44px] px-5 py-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs font-extrabold uppercase tracking-wider text-slate-900 inline-flex items-center gap-2 transition-colors"
+            >
+              View Upcoming Events
+            </Link>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+};
