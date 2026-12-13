@@ -34,6 +34,16 @@ const {
   sanitizeExternalHttpUrl,
   assertAllowedImageProxyUrl,
 } = require('../functions/securityHelpers.js');
+const {
+  MAX_INLINE_DATA_URL_CHARS,
+  PREVIEW_TOP_LEVEL_KEYS,
+  PREVIEW_ENTRY_KEYS,
+  isAthleteVerified,
+  hasPreviewRelevantChange,
+  sanitizePhotoUrl,
+  buildLeaderboardPreview,
+  syncLeaderboardPreviewForApp,
+} = require('../functions/leaderboardPreview.js');
 const functionsExports = require('../functions/index.js');
 
 const PUBLIC_DNS = async () => [{ address: '93.184.216.34', family: 4 }];
@@ -802,6 +812,7 @@ describe('Pass 4.1 Pre-Deploy Hardening — markMessageRead Approval Gate & Expl
       'enrichMissingColleges',
       'importSeasonStats',
       'adminDeleteUser',
+      'backfillLeaderboardPreview',
     ];
     for (const fnName of activeCallables) {
       const corsOpt = functionsExports[fnName]?.__endpoint?.callableTrigger
@@ -809,5 +820,212 @@ describe('Pass 4.1 Pre-Deploy Hardening — markMessageRead Approval Gate & Expl
         : functionsExports[fnName]?.__endpoint?.cors;
       expect(corsOpt, `Expected ${fnName} not to use wildcard cors: true`).not.toBe(true);
     }
+  });
+});
+
+describe('Public Leaderboard Preview Sanitizer & Cloud Function Security', () => {
+  it('exports syncPublicLeaderboardPreview trigger and backfillLeaderboardPreview callable with no onSchedule', () => {
+    expect(typeof functionsExports.syncPublicLeaderboardPreview).toBe('function');
+    expect(typeof functionsExports.backfillLeaderboardPreview).toBe('function');
+
+    const functionsSource = readFileSync(
+      path.resolve(__dirname, '../functions/index.js'),
+      'utf8'
+    );
+    expect(functionsSource).not.toMatch(/\bonSchedule\b/);
+  });
+
+  it('builds strictly allow-listed topFive (<= 5), accurate counts, Verified tie-breaker sorting, and strips all PII & combine splits', () => {
+    const rawPlayers = [
+      {
+        id: 'p-hidden',
+        name: 'Hidden Prospect',
+        gradYear: 2027,
+        primaryPos: 'QB',
+        state: 'NJ',
+        dnaScore: 9.9,
+        isVerified: true,
+        isHidden: true,
+      },
+      {
+        id: 'p-unverified-tie',
+        name: 'Avery Unverified Tie',
+        gradYear: 2028,
+        primaryPos: 'WR',
+        state: 'fl',
+        dnaScore: 9.1,
+        isVerified: false,
+        athleteEmail: 'avery@secret.com',
+        guardianEmail: 'parent@secret.com',
+        accessCode: 'SECRET123',
+        scoutNotes: 'Private scout note',
+        metrics: { sprint: '4.81s', shuttle: '4.21s', lDrill: '7.01s', mph: '19.1 mph' },
+      },
+      {
+        id: 'p-verified-tie',
+        name: 'Zoe Verified Tie',
+        gradYear: 2027,
+        primaryPos: 'QB',
+        state: 'nj',
+        avatar: 'https://cdn.example.com/zoe.jpg',
+        dnaScore: 9.1,
+        isVerified: true,
+        verifiedEvent: 'Nov 2026 Combine',
+        athleteEmail: 'zoe@secret.com',
+        guardianEmail: 'zoe.parent@secret.com',
+        athletePhone: '555-0100',
+        guardianPhone: '555-0101',
+        familyAddress: { address: '123 Main St' },
+        accessCode: 'ZOE999',
+        scoutNotes: 'Confidential evaluation note',
+        playerPii: { ssn: 'never' },
+        metrics: { sprint: '4.88s', shuttle: '4.30s', lDrill: '7.12s', mph: '18.5 mph', catching: '95%' },
+        combineHistory: [{ date: '2026-11-01', dnaScore: 9.1, metrics: { sprint: '4.88s' } }],
+        speedVerifications: { sprint: 'laser', shuttle: 'laser' },
+      },
+      {
+        id: 'p-top',
+        name: 'Maya Top',
+        gradYear: 2026,
+        primaryPos: 'DB',
+        state: 'TX',
+        avatar: 'javascript:alert(1)',
+        dnaScore: 9.5,
+        isVerified: true,
+        combineEvent: { location: 'Dallas Combine', date: '2026-11-15' },
+        metrics: { sprint: '4.72s' },
+      },
+      { id: 'p-4', name: 'Chloe Four', gradYear: 2028, primaryPos: 'WR', state: 'CA', dnaScore: 8.8, isVerified: true },
+      { id: 'p-5', name: 'Sienna Five', gradYear: 2029, primaryPos: 'ATH', state: 'NY', dnaScore: 8.5, isVerified: false },
+      { id: 'p-6', name: 'Rank Six Secret', gradYear: 2029, primaryPos: 'LB', state: 'PA', dnaScore: 8.4, isVerified: true },
+      { id: 'p-7', name: 'Rank Seven Secret', gradYear: 2030, primaryPos: 'WR', state: 'OH', dnaScore: 7.9, isVerified: false },
+    ];
+
+    const preview = buildLeaderboardPreview(rawPlayers, { now: new Date('2026-12-13T12:00:00.000Z') });
+
+    // Top-level strict allow-list
+    expect(Object.keys(preview).sort()).toEqual([...PREVIEW_TOP_LEVEL_KEYS].sort());
+    expect(preview.totalActive).toBe(7); // excludes hidden athlete
+    expect(preview.verifiedCount).toBe(4); // Maya, Zoe, Chloe, Rank Six (excludes Hidden)
+    expect(preview.gradYears).toEqual([2026, 2027, 2028, 2029, 2030]);
+    expect(preview.updatedAt).toBe('2026-12-13T12:00:00.000Z');
+    expect(preview.topFive).toHaveLength(5);
+
+    // Sorting + Verified tie-breaker: Maya (9.5) -> Zoe Verified (9.1) -> Avery Unverified (9.1) -> Chloe (8.8) -> Sienna (8.5)
+    expect(preview.topFive.map((e) => e.playerId)).toEqual([
+      'p-top',
+      'p-verified-tie',
+      'p-unverified-tie',
+      'p-4',
+      'p-5',
+    ]);
+    expect(preview.topFive.map((e) => e.rank)).toEqual([1, 2, 3, 4, 5]);
+
+    // Unsafe javascript: photoUrl stripped to null; verifiedEvent preserved only for verified athletes
+    expect(preview.topFive[0].photoUrl).toBeNull();
+    expect(preview.topFive[1].photoUrl).toBe('https://cdn.example.com/zoe.jpg');
+    expect(preview.topFive[1].verifiedEvent).toBe('Nov 2026 Combine');
+    expect(preview.topFive[2].verifiedEvent).toBeNull();
+
+    // Strict allow-list keys per entry & zero PII / combine-split / #6+ leaks
+    const forbiddenKeys = [
+      'athleteEmail',
+      'guardianEmail',
+      'accessCode',
+      'scoutNotes',
+      'playerPii',
+      'athletePhone',
+      'guardianPhone',
+      'familyAddress',
+      'metrics',
+      'sprint',
+      'shuttle',
+      'lDrill',
+      'mph',
+      'broad',
+      'catching',
+      'throwing',
+      'flag',
+      'combineHistory',
+      'speedVerifications',
+    ];
+    for (const entry of preview.topFive) {
+      expect(Object.keys(entry).sort()).toEqual([...PREVIEW_ENTRY_KEYS].sort());
+      for (const badKey of forbiddenKeys) {
+        expect(entry).not.toHaveProperty(badKey);
+      }
+    }
+
+    const serialized = JSON.stringify(preview);
+    expect(serialized).not.toContain('Rank Six Secret');
+    expect(serialized).not.toContain('Rank Seven Secret');
+    expect(serialized).not.toContain('Hidden Prospect');
+    expect(serialized).not.toContain('zoe@secret.com');
+    expect(serialized).not.toContain('ZOE999');
+    expect(serialized).not.toContain('Confidential evaluation note');
+    expect(serialized).not.toContain('4.88s');
+  });
+
+  it('isAthleteVerified strictly requires boolean isVerified === true', () => {
+    expect(isAthleteVerified({ isVerified: true })).toBe(true);
+    expect(isAthleteVerified({ isVerified: false })).toBe(false);
+    expect(isAthleteVerified({ isVerified: 'true' })).toBe(false);
+    expect(isAthleteVerified({ combineHistory: [{ date: '2026-10-01' }] })).toBe(false);
+    expect(isAthleteVerified(null)).toBe(false);
+  });
+
+  it('syncLeaderboardPreviewForApp rejects path-traversal appIds', async () => {
+    const fakeDb = { collection: vi.fn(), doc: vi.fn() };
+    await expect(syncLeaderboardPreviewForApp(fakeDb, '../evil')).rejects.toThrow(/Invalid appId/);
+    await expect(syncLeaderboardPreviewForApp(fakeDb, 'app/sub')).rejects.toThrow(/Invalid appId/);
+    expect(fakeDb.collection).not.toHaveBeenCalled();
+  });
+
+  it('sanitizePhotoUrl allows https: only and caps inline data:image/ payloads at 65,000 chars', () => {
+    expect(sanitizePhotoUrl('https://cdn.example.com/photo.jpg')).toBe('https://cdn.example.com/photo.jpg');
+    expect(sanitizePhotoUrl('http://cdn.example.com/photo.jpg')).toBeNull();
+    expect(sanitizePhotoUrl('javascript:alert(1)')).toBeNull();
+
+    const prefix = 'data:image/jpeg;base64,';
+    const smallDataUrl = prefix + 'A'.repeat(100);
+    const exactLimitDataUrl = prefix + 'A'.repeat(MAX_INLINE_DATA_URL_CHARS - prefix.length);
+    const oversizedDataUrl = prefix + 'A'.repeat(MAX_INLINE_DATA_URL_CHARS - prefix.length + 1);
+
+    expect(sanitizePhotoUrl(smallDataUrl)).toBe(smallDataUrl);
+    expect(sanitizePhotoUrl(exactLimitDataUrl)).toBe(exactLimitDataUrl);
+    expect(sanitizePhotoUrl(oversizedDataUrl)).toBeNull();
+  });
+
+  it('hasPreviewRelevantChange returns false for non-preview writes (views, gpa, hudlLink) and true for preview fields', () => {
+    const base = {
+      name: 'Taylor Test',
+      gradYear: 2028,
+      primaryPos: 'QB',
+      state: 'NJ',
+      dnaScore: 8.6,
+      isVerified: true,
+      verifiedEvent: 'Oct 2026 Combine',
+      isHidden: false,
+      views: 10,
+      gpa: '3.80',
+      hudlLink: 'https://www.hudl.com/video/1',
+    };
+
+    expect(
+      hasPreviewRelevantChange(base, {
+        ...base,
+        views: 11,
+        recentViews: [{ coach: 'Coach A', school: 'Keiser', time: 123 }],
+        gpa: '3.95',
+        hudlLink: 'https://www.hudl.com/video/2',
+        updatedAt: Date.now(),
+      })
+    ).toBe(false);
+
+    expect(hasPreviewRelevantChange(base, { ...base, dnaScore: 8.8 })).toBe(true);
+    expect(hasPreviewRelevantChange(base, { ...base, isVerified: false })).toBe(true);
+    expect(hasPreviewRelevantChange(base, { ...base, isHidden: true })).toBe(true);
+    expect(hasPreviewRelevantChange(base, { ...base, name: 'Taylor Updated' })).toBe(true);
+    expect(hasPreviewRelevantChange(base, { ...base, avatar: 'https://cdn.example.com/new.jpg' })).toBe(true);
   });
 });

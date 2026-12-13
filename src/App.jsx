@@ -34,7 +34,7 @@ import { useColleges } from './hooks/useColleges';
 
 // --- FIREBASE ACTIONS ---
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail } from 'firebase/auth';
-import { doc, updateDoc, increment, setDoc, getDoc } from 'firebase/firestore';
+import { collection, doc, updateDoc, increment, setDoc, getDoc, getDocs } from 'firebase/firestore';
 
 // --- ANALYTICS ---
 import { Analytics } from '@vercel/analytics/react';
@@ -67,12 +67,42 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
   const [coachName, setCoachName] = useState('');
   const [selectedCollegeId, setSelectedCollegeId] = useState('');
   const [collegeSearch, setCollegeSearch] = useState('');
+  const [signupPlayers, setSignupPlayers] = useState([]);
+
+  // Lazily load athlete names ONLY when a logged-out visitor opens parent/athlete signup
+  useEffect(() => {
+    if (!isOpen || !isFirebaseActive || !db || !appId) return undefined;
+    if (mode !== 'parent_signup' && mode !== 'athlete_signup') return undefined;
+    if (players.length > 0 || signupPlayers.length > 0) return undefined;
+
+    let cancelled = false;
+    getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'players'))
+      .then((snap) => {
+        if (cancelled) return;
+        setSignupPlayers(
+          snap.docs.map((d) => ({
+            id: d.id,
+            name: d.data()?.name || '',
+            gradYear: d.data()?.gradYear || '',
+            isHidden: d.data()?.isHidden === true,
+          }))
+        );
+      })
+      .catch(() => {
+        // Ignore if players collection is restricted
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, mode, isFirebaseActive, db, appId, players.length, signupPlayers.length]);
 
   const sortedPlayers = useMemo(() => {
-    return players
-      .filter((p) => p.isHidden !== true)
+    const source = players.length > 0 ? players : signupPlayers;
+    return source
+      .filter((p) => p.isHidden !== true && p.name)
       .sort((a, b) => a.name.split(' ').slice(-1)[0].localeCompare(b.name.split(' ').slice(-1)[0]));
-  }, [players]);
+  }, [players, signupPlayers]);
 
   const filteredColleges = useMemo(() => {
     const q = collegeSearch.trim().toLowerCase();
@@ -433,6 +463,7 @@ export default function App() {
 
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [loginModalMode, setLoginModalMode] = useState('admin');
+  const [pendingReturnTo, setPendingReturnTo] = useState(null);
 
   // Fonts (Outfit, Inter, IBM Plex Mono) are loaded globally via index.html
 
@@ -457,11 +488,20 @@ export default function App() {
     if (role === 'admin') { setRecruiterData(null); setFamilyData(null); }
 
     setIsLoginModalOpen(false);
+    const returnTarget = pendingReturnTo;
+    setPendingReturnTo(null);
 
-    if (role === 'admin') navigate('/admin');
-    else if (role === 'recruiter') navigate('/scout');
-    else if (role === 'parent') navigate('/parent');
-    else if (role === 'athlete') navigate('/athlete');
+    if (returnTarget && typeof returnTarget === 'string' && returnTarget.startsWith('/')) {
+      navigate(returnTarget);
+    } else if (role === 'admin') {
+      navigate('/admin');
+    } else if (role === 'recruiter') {
+      navigate('/scout');
+    } else if (role === 'parent') {
+      navigate('/parent');
+    } else if (role === 'athlete') {
+      navigate('/athlete');
+    }
 
     window.scrollTo(0, 0);
   };
@@ -475,9 +515,19 @@ export default function App() {
   };
 
   const handlePlayerSelect = async (p) => {
-    navigate(`/player/${p.id}`);
+    const targetId = p?.playerId || p?.id;
+    if (!targetId) return;
+
+    // Logged-out visitor clicking a Rank #1-5 teaser entry: navigate with sanitized preview state only (zero raw players reads/writes)
+    if (!authUser) {
+      navigate(`/player/${targetId}`, { state: { previewPlayer: p } });
+      window.scrollTo(0, 0);
+      return;
+    }
+
+    navigate(`/player/${targetId}`);
     window.scrollTo(0, 0);
-    if (isFirebaseActive && db && p.id && dbStatus === "LIVE SYNC") { 
+    if (isFirebaseActive && db && dbStatus === "LIVE SYNC") { 
       try { 
         let updates = {};
         if (authRole === 'recruiter' && recruiterData) {
@@ -485,13 +535,14 @@ export default function App() {
           const recentlyViewed = existingViews.some(view => view.coach === recruiterData.name && (now - view.time) < twentyFourHours);
           if (!recentlyViewed) { const updatedViews = [...existingViews, { coach: recruiterData.name, school: recruiterData.school, time: now }].slice(-50); updates.views = increment(1); updates.recentViews = updatedViews; }
         } else { updates.views = increment(1); }
-        if (Object.keys(updates).length > 0) await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'players', p.id), updates); 
+        if (Object.keys(updates).length > 0) await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'players', targetId), updates); 
       } catch (err) { console.error("Error logging view", err); } 
     }
   };
 
-  const openModal = (mode) => {
+  const openModal = (mode, options = {}) => {
     setLoginModalMode(mode);
+    setPendingReturnTo(typeof options?.returnTo === 'string' ? options.returnTo : null);
     setIsLoginModalOpen(true);
   };
 
@@ -515,15 +566,15 @@ export default function App() {
 
       <LoginModal 
         isOpen={isLoginModalOpen} 
-        onClose={() => setIsLoginModalOpen(false)} 
+        onClose={() => { setIsLoginModalOpen(false); setPendingReturnTo(null); }} 
         onLoginSuccess={handleLoginSuccess} 
         initialMode={loginModalMode} 
       />
 
       <main className="flex-grow w-full max-w-full min-w-0 overflow-x-clip">
         <Routes>
-          <Route path="/" element={<PublicHub onSelect={handlePlayerSelect} />} />
-          <Route path="/leaderboard" element={<PublicHub onSelect={handlePlayerSelect} />} />
+          <Route path="/" element={<PublicHub onSelect={handlePlayerSelect} onOpenLogin={openModal} />} />
+          <Route path="/leaderboard" element={<PublicHub onSelect={handlePlayerSelect} onOpenLogin={openModal} />} />
           <Route path="/roster" element={<Navigate to="/leaderboard" replace />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/for-athletes" element={<ForAthletesPage onOpenLogin={openModal} />} />
@@ -533,8 +584,8 @@ export default function App() {
           <Route path="/guides/film-guide" element={<FilmGuide />} />
           <Route path="/guides/eligibility" element={<EligibilityGuide />} />
           <Route path="/guides/verification-standards" element={<VerificationStandardsGuide />} />
-          <Route path="/player/:id" element={<ProfilePage onBack={() => navigate(-1)} />} />
-          <Route path="/profile/:id" element={<ProfilePage onBack={() => navigate(-1)} />} />
+          <Route path="/player/:id" element={<ProfilePage onBack={() => navigate(-1)} onOpenLogin={openModal} />} />
+          <Route path="/profile/:id" element={<ProfilePage onBack={() => navigate(-1)} onOpenLogin={openModal} />} />
           <Route path="/admin" element={authLoading ? <div className="py-24 flex justify-center"><Loader2 className="animate-spin text-slate-400" size={28} /></div> : (authUser && authRole === 'admin' ? <AdminPanel onLogout={handleLogout} onBack={() => navigate('/')} /> : <Navigate to="/" replace />)} />
           <Route path="/scout" element={authLoading ? <div className="py-24 flex justify-center"><Loader2 className="animate-spin text-slate-400" size={28} /></div> : (authUser && (authRole === 'recruiter' || authRole === 'scout') ? <RecruiterPortal onSelect={handlePlayerSelect} onLogout={handleLogout} onBack={() => navigate('/')} /> : <Navigate to="/" replace />)} />
           <Route path="/parent" element={authLoading ? <div className="py-24 flex justify-center"><Loader2 className="animate-spin text-slate-400" size={28} /></div> : (authUser && authRole === 'parent' ? <FamilyDashboard viewMode="parent" onLogout={handleLogout} /> : <Navigate to="/" replace />)} />

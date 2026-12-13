@@ -18,6 +18,8 @@ import {
 import { Search, LayoutDashboard, GitCompare, Building, Star, Heart, MessageSquare, AtSign, Video, GripVertical, X, Send, Loader2, Shield, Download, Check, CheckCheck, Clock, HelpCircle, ArrowUpDown } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { TutorialModal } from '../components/TutorialModal';
+import { VerificationBadge } from '../components/VerificationBadge';
+import { isAthleteVerified } from '../config/verification';
 import { getBestEverMetrics, parsePositiveNumber } from '../utils/bestMetrics';
 import { safeHttpUrl } from '../utils/safeUrl';
 
@@ -67,7 +69,10 @@ const DatabaseRow = ({ player, bestMetrics, onSelect, boardData, onMoveToBoard, 
            <img src={player.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${player.name}`} alt={player.name} className="w-10 h-10 rounded-full border border-slate-200 object-cover cursor-pointer hover:border-[#1c7ed6] transition-colors shrink-0" onClick={() => onSelect(player)} />
            <div onClick={() => onSelect(player)} className="cursor-pointer min-w-0">
              <p className="font-extrabold text-slate-900 text-sm group-hover:text-[#1c7ed6] transition-colors truncate" style={displayFont}>{player.name}</p>
-             <p className="text-slate-400 text-[10px] font-bold tracking-widest uppercase mt-0.5 truncate">{player.city}, {player.state}</p>
+             <div className="mt-1">
+               <VerificationBadge player={player} size="sm" />
+             </div>
+             <p className="text-slate-400 text-[10px] font-bold tracking-widest uppercase mt-1 truncate">{player.city}, {player.state}</p>
            </div>
          </div>
       </td>
@@ -155,7 +160,10 @@ const DraggableCard = ({ player, columnId, onClick, note, onEditNote, onMessageC
          />
          <div className="flex-1 min-w-0 cursor-pointer" onClick={() => onClick(player)}>
            <p className="text-sm font-bold text-slate-800 truncate group-hover:text-[#1c7ed6] transition-colors" style={displayFont}>{player.name}</p>
-           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate mt-0.5">{player.primaryPos} • {player.gradYear}</p>
+           <div className="mt-1">
+             <VerificationBadge player={player} size="sm" />
+           </div>
+           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate mt-1">{player.primaryPos} • {player.gradYear}</p>
          </div>
          <div className="text-center shrink-0 pr-1">
            <span className="block text-[9px] font-bold text-slate-400 uppercase mb-0.5">DNA</span>
@@ -525,6 +533,7 @@ export const RecruiterPortal = ({ onSelect }) => {
   const [minDna, setMinDna] = useState(0); const [minGpa, setMinGpa] = useState(0); const [maxSprint, setMaxSprint] = useState(10); const [maxShuttle, setMaxShuttle] = useState(10); const [maxLDrill, setMaxLDrill] = useState(10); const [minBroad, setMinBroad] = useState(0); const [minVert, setMinVert] = useState(0); const [posFilter, setPosFilter] = useState('All'); const [yearFilter, setYearFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [stateFilter, setStateFilter] = useState('All');
+  const [verifiedOnly, setVerifiedOnly] = useState(false); // Must default OFF so coaches see full database immediately
   const [hasFilmOnly, setHasFilmOnly] = useState(false);
   const [uncommittedOnly, setUncommittedOnly] = useState(false);
 
@@ -691,6 +700,7 @@ export const RecruiterPortal = ({ onSelect }) => {
         (posFilter === 'All' || p.primaryPos === posFilter) &&
         (yearFilter === 'All' || p.gradYear === Number(yearFilter)) &&
         (stateFilter === 'All' || p.state === stateFilter) &&
+        (!verifiedOnly || isAthleteVerified(p)) &&
         (!hasFilmOnly || hasFilm(p)) &&
         (!uncommittedOnly || !isCommitted(p)) &&
         (Number(minDna) <= 0 || (bestNumeric.dnaScore !== null && bestNumeric.dnaScore >= Number(minDna))) &&
@@ -704,13 +714,25 @@ export const RecruiterPortal = ({ onSelect }) => {
     }).sort((a, b) => {
       const valA = getSortValue(a, sortConfig.key);
       const valB = getSortValue(b, sortConfig.key);
-      if (valA === null && valB === null) return (a.name || '').localeCompare(b.name || '');
+      if (valA === null && valB === null) {
+        const verifiedDiff = (isAthleteVerified(b) ? 1 : 0) - (isAthleteVerified(a) ? 1 : 0);
+        if (verifiedDiff !== 0) return verifiedDiff;
+        return (a.name || '').localeCompare(b.name || '');
+      }
       if (valA === null) return 1;
       if (valB === null) return -1;
       const diff = sortConfig.dir === 'asc' ? valA - valB : valB - valA;
-      return diff !== 0 ? diff : (a.name || '').localeCompare(b.name || '');
+      if (diff !== 0) return diff;
+      const verifiedDiff = (isAthleteVerified(b) ? 1 : 0) - (isAthleteVerified(a) ? 1 : 0);
+      if (verifiedDiff !== 0) return verifiedDiff;
+      return (a.name || '').localeCompare(b.name || '');
     });
-  }, [players, getPlayerBest, sortConfig, searchQuery, stateFilter, hasFilmOnly, uncommittedOnly, minDna, maxSprint, maxShuttle, maxLDrill, minBroad, minVert, minGpa, posFilter, yearFilter]);
+  }, [players, getPlayerBest, sortConfig, searchQuery, stateFilter, verifiedOnly, hasFilmOnly, uncommittedOnly, minDna, maxSprint, maxShuttle, maxLDrill, minBroad, minVert, minGpa, posFilter, yearFilter]);
+
+  const filteredVerifiedCount = useMemo(
+    () => filteredPlayers.filter((p) => isAthleteVerified(p)).length,
+    [filteredPlayers]
+  );
 // Athletes who have saved the logged-in coach's school in FamilyDashboard
   const interestedAthletes = useMemo(() => {
     const coachSchool = String(recruiterData?.school || '').trim().toLowerCase();
@@ -743,10 +765,18 @@ export const RecruiterPortal = ({ onSelect }) => {
       .sort((a, b) => {
         const scoreA = getPlayerBest(a).numeric.dnaScore;
         const scoreB = getPlayerBest(b).numeric.dnaScore;
-        if (scoreA === null && scoreB === null) return (a.name || '').localeCompare(b.name || '');
+        if (scoreA === null && scoreB === null) {
+          const verifiedDiff = (isAthleteVerified(b) ? 1 : 0) - (isAthleteVerified(a) ? 1 : 0);
+          if (verifiedDiff !== 0) return verifiedDiff;
+          return (a.name || '').localeCompare(b.name || '');
+        }
         if (scoreA === null) return 1;
         if (scoreB === null) return -1;
-        return scoreB - scoreA;
+        const diff = scoreB - scoreA;
+        if (diff !== 0) return diff;
+        const verifiedDiff = (isAthleteVerified(b) ? 1 : 0) - (isAthleteVerified(a) ? 1 : 0);
+        if (verifiedDiff !== 0) return verifiedDiff;
+        return (a.name || '').localeCompare(b.name || '');
       });
   }, [players, recruiterData, getPlayerBest]);
 
@@ -1093,11 +1123,18 @@ export const RecruiterPortal = ({ onSelect }) => {
         {activeTab === 'database' && (
           <div className="animate-in fade-in slide-in-from-left-4">
              <div className="bg-white rounded-2xl shadow-xs border border-slate-200 p-6 md:p-8 mb-8">
-                <div className="flex justify-between items-center mb-6 border-b border-slate-100 pb-4">
-                   <h3 className="text-sm font-extrabold uppercase tracking-widest text-slate-800" style={displayFont}>Advanced Filters</h3>
+                <div className="flex flex-wrap justify-between items-center gap-3 mb-6 border-b border-slate-100 pb-4">
+                   <div>
+                     <h3 className="text-sm font-extrabold uppercase tracking-widest text-slate-800" style={displayFont}>Advanced Filters</h3>
+                     <p data-testid="recruiter-filtered-count" className="text-xs font-semibold text-slate-600 mt-1">
+                       {verifiedOnly
+                         ? `Showing ${filteredPlayers.length} verified ${filteredPlayers.length === 1 ? 'athlete' : 'athletes'}`
+                         : `Showing ${filteredPlayers.length} ${filteredPlayers.length === 1 ? 'athlete' : 'athletes'} (${filteredVerifiedCount} verified)`}
+                     </p>
+                   </div>
                    <button onClick={exportDatabaseCSV} className="text-[10px] font-bold text-white bg-slate-900 px-4 py-2 rounded-full flex items-center gap-2 uppercase tracking-wider hover:bg-[#1c7ed6] transition-colors shadow-sm"><Download size={14}/> Export CSV</button>
                 </div>
-                <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3 mb-6">
+                <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3 mb-6">
                   <div className="relative flex-1">
                     <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input
@@ -1108,31 +1145,61 @@ export const RecruiterPortal = ({ onSelect }) => {
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
                     />
                   </div>
-                  <select
-                    value={stateFilter}
-                    onChange={(e) => setStateFilter(e.target.value)}
-                    className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
-                  >
-                    {uniqueStates.map(st => <option key={st} value={st}>{st === 'All' ? 'All States' : st}</option>)}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => setHasFilmOnly(!hasFilmOnly)}
-                    className={`px-4 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider border transition-colors ${hasFilmOnly ? 'bg-[#1c7ed6] text-white border-[#1c7ed6]' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}
-                  >
-                    🎥 Has Film
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setUncommittedOnly(!uncommittedOnly)}
-                    className={`px-4 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider border transition-colors ${uncommittedOnly ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}
-                  >
-                    Uncommitted Only
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      aria-label="Filter by Graduation Year"
+                      value={yearFilter}
+                      onChange={(e) => setYearFilter(e.target.value)}
+                      className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+                    >
+                      {uniqueYears.map(yr => <option key={yr} value={yr}>{yr === 'All' ? 'All Grad Years' : `Class of ${yr}`}</option>)}
+                    </select>
+                    <select
+                      aria-label="Filter by Position"
+                      value={posFilter}
+                      onChange={(e) => setPosFilter(e.target.value)}
+                      className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+                    >
+                      {uniquePositions.map(pos => <option key={pos} value={pos}>{pos === 'All' ? 'All Positions' : pos}</option>)}
+                    </select>
+                    <select
+                      aria-label="Filter by State"
+                      value={stateFilter}
+                      onChange={(e) => setStateFilter(e.target.value)}
+                      className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+                    >
+                      {uniqueStates.map(st => <option key={st} value={st}>{st === 'All' ? 'All States' : st}</option>)}
+                    </select>
+                    <button
+                      type="button"
+                      data-testid="recruiter-verified-only-toggle"
+                      aria-pressed={verifiedOnly}
+                      onClick={() => setVerifiedOnly(!verifiedOnly)}
+                      className={`px-4 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider border transition-colors ${
+                        verifiedOnly
+                          ? 'bg-[#0f172a] text-cyan-200 border-[#0e7490]'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      Verified Only
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHasFilmOnly(!hasFilmOnly)}
+                      className={`px-4 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider border transition-colors ${hasFilmOnly ? 'bg-[#1c7ed6] text-white border-[#1c7ed6]' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}
+                    >
+                      Has Film
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setUncommittedOnly(!uncommittedOnly)}
+                      className={`px-4 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider border transition-colors ${uncommittedOnly ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}
+                    >
+                      Uncommitted Only
+                    </button>
+                  </div>
                 </div>
-                <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-5">
-                   <div><label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Pos</label><select className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-[#1c7ed6] transition-all" value={posFilter} onChange={e=>setPosFilter(e.target.value)}>{uniquePositions.map(pos => <option key={pos} value={pos}>{pos}</option>)}</select></div>
-                   <div><label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Class</label><select className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-[#1c7ed6] transition-all" value={yearFilter} onChange={e=>setYearFilter(e.target.value)}>{uniqueYears.map(yr => <option key={yr} value={yr}>{yr}</option>)}</select></div>
+                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-5">
                    <div><label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Min DNA ({minDna})</label><input type="range" min="0" max="10" step="0.1" value={minDna} onChange={e=>setMinDna(e.target.value)} className="w-full accent-[#d6336c]" /></div>
                    <div><label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Min GPA ({minGpa})</label><input type="range" min="0" max="4.5" step="0.1" value={minGpa} onChange={e=>setMinGpa(e.target.value)} className="w-full accent-[#1c7ed6]" /></div>
                    <div><label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Max 40-Yd ({maxSprint >= 10 ? 'Any' : maxSprint + 's'})</label><input type="range" min="4.5" max="10" step="0.1" value={maxSprint} onChange={e=>setMaxSprint(e.target.value)} className="w-full accent-emerald-500" /></div>
@@ -1415,14 +1482,17 @@ export const RecruiterPortal = ({ onSelect }) => {
                                 className="w-10 h-10 rounded-full border border-slate-200 object-cover cursor-pointer hover:border-[#1c7ed6]"
                                 onClick={() => onSelect(p)}
                               />
-                              <div onClick={() => onSelect(p)} className="cursor-pointer">
-                                <p className="font-extrabold text-slate-900 text-sm group-hover:text-[#1c7ed6]" style={displayFont}>
-                                  {p.name}
-                                </p>
-                                <p className="text-slate-400 text-[10px] font-bold tracking-widest uppercase mt-0.5">
-                                  {p.city}, {p.state}
-                                </p>
-                              </div>
+                               <div onClick={() => onSelect(p)} className="cursor-pointer min-w-0">
+                                 <p className="font-extrabold text-slate-900 text-sm group-hover:text-[#1c7ed6]" style={displayFont}>
+                                   {p.name}
+                                 </p>
+                                 <div className="mt-1">
+                                   <VerificationBadge player={p} size="sm" />
+                                 </div>
+                                 <p className="text-slate-400 text-[10px] font-bold tracking-widest uppercase mt-1">
+                                   {p.city}, {p.state}
+                                 </p>
+                               </div>
                             </div>
                           </td>
                           <td className="p-4 md:p-5 text-center">
@@ -1533,13 +1603,21 @@ export const RecruiterPortal = ({ onSelect }) => {
                 </div>
 
                 {/* Quick Toggles */}
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={verifiedOnly}
+                    onClick={() => setVerifiedOnly(!verifiedOnly)}
+                    className={`flex-1 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider border transition-colors ${verifiedOnly ? 'bg-[#0f172a] text-cyan-200 border-[#0e7490]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}`}
+                  >
+                    Verified
+                  </button>
                   <button
                     type="button"
                     onClick={() => setHasFilmOnly(!hasFilmOnly)}
                     className={`flex-1 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider border transition-colors ${hasFilmOnly ? 'bg-[#1c7ed6] text-white border-[#1c7ed6]' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}
                   >
-                    🎥 Film
+                    Film
                   </button>
                   <button
                     type="button"
@@ -1586,7 +1664,10 @@ export const RecruiterPortal = ({ onSelect }) => {
                         />
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-extrabold text-slate-900 truncate" style={displayFont}>{p.name}</p>
-                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate">
+                          <div className="mt-1">
+                            <VerificationBadge player={p} size="sm" />
+                          </div>
+                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate mt-1">
                             {p.primaryPos} • {p.gradYear} • {p.state || 'N/A'}
                           </p>
                         </div>

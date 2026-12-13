@@ -1,8 +1,9 @@
 // src/pages/PublicHub.jsx
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import {
-  Trophy, Activity, Megaphone, ExternalLink, Globe,
+  Activity, Megaphone, ExternalLink, Globe,
   Calendar, ChevronRight, Zap, Search, Lock
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -12,9 +13,21 @@ import { FeaturedAthleteBanner } from '../components/FeaturedAthleteBanner';
 import { LandingInfoSections } from '../components/LandingInfoSections';
 import { HomepageShowcase } from '../components/HomepageShowcase';
 import { AdvisoryCouncilSection } from '../components/AdvisoryCouncilSection';
+import { VerificationBadge } from '../components/VerificationBadge';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { isMiddleSchool, getGradeFromGradYear } from '../utils/dnaScore';
+import { isAthleteVerified } from '../config/verification';
 import { safeHttpUrl } from '../utils/safeUrl';
+
+const LOCKED_SPLIT_TOOLTIP = 'Sign up for a free account to view full combine splits';
+
+const PLACEHOLDER_GATED_RANKS = [
+  { rank: 6, pos: 'WR', year: '28', state: 'NJ', score: '8.4' },
+  { rank: 7, pos: 'DB', year: '27', state: 'FL', score: '8.3' },
+  { rank: 8, pos: 'QB', year: '28', state: 'TX', score: '8.2' },
+  { rank: 9, pos: 'ATH', year: '29', state: 'CA', score: '8.1' },
+  { rank: 10, pos: 'RUSH', year: '27', state: 'NY', score: '8.0' },
+];
 
 // HELPER FUNCTIONS
 const getCategoryBadge = (category) => {
@@ -41,14 +54,23 @@ const getNewsIcon = (news) => {
   return <Megaphone size={17} className="text-slate-700" />;
 };
 
-export const PublicHub = ({ onSelect }) => {
+export const PublicHub = ({ onSelect, onOpenLogin }) => {
   usePageMeta({
     title: 'DNA Flag Ratings | National Girls Flag Football Rankings',
     description:
       'Verified laser-timed girls flag football combine metrics, national high school and middle school leaderboards, 320+ college programs, and parent-moderated recruiting.',
   });
 
-  const { db, appId, players, isFirebaseActive, authRole } = useApp();
+  const location = useLocation();
+  const {
+    db,
+    appId,
+    players,
+    leaderboardPreview,
+    leaderboardPreviewLoading,
+    isFirebaseActive,
+    authUser,
+  } = useApp();
   const { colleges } = useColleges(db, appId, isFirebaseActive);
   const leaderboardRef = useRef(null);
 
@@ -56,6 +78,9 @@ export const PublicHub = ({ onSelect }) => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [divisionTab, setDivisionTab] = useState('HS'); // 'HS' | 'MS'
+
+  const isAuthenticated = Boolean(authUser);
+  const returnToPath = location.pathname === '/leaderboard' ? '/leaderboard' : '/';
 
   // 1. FETCH INTERNAL & AUTOMATED NEWS FROM FIREBASE
   useEffect(() => {
@@ -67,7 +92,7 @@ export const PublicHub = ({ onSelect }) => {
     );
     const unsub = onSnapshot(q, (snap) => {
       const newsItems = [];
-      snap.forEach((doc) => newsItems.push({ id: doc.id, source: 'internal', ...doc.data() }));
+      snap.forEach((docSnap) => newsItems.push({ id: docSnap.id, source: 'internal', ...docSnap.data() }));
       setNewsFeed(newsItems);
       setLoading(false);
     });
@@ -83,16 +108,22 @@ export const PublicHub = ({ onSelect }) => {
 
   const combinedFeed = [...newsFeed, ...webNews].sort((a, b) => b.timestamp - a.timestamp);
 
-  // 3. GENERATE SEPARATE HIGH SCHOOL & MIDDLE SCHOOL LEADERBOARDS (EXCLUDE HIDDEN PROFILES)
+  // 3. AUTHENTICATED FULL LEADERBOARD (HS & MS, EXCLUDING HIDDEN PROFILES, VERIFIED TIE-BREAKER)
   const visiblePlayers = useMemo(
-    () => (players || []).filter((p) => p.isHidden !== true),
+    () => (players || []).filter((p) => p.isHidden !== true && p.profileHidden !== true),
     [players]
   );
 
   const divisionRoster = useMemo(() => {
     return visiblePlayers
       .filter((p) => (divisionTab === 'MS' ? isMiddleSchool(p) : !isMiddleSchool(p)))
-      .sort((a, b) => (Number(b.dnaScore) || 0) - (Number(a.dnaScore) || 0));
+      .sort((a, b) => {
+        const diff = (Number(b.dnaScore) || 0) - (Number(a.dnaScore) || 0);
+        if (diff !== 0) return diff;
+        const verifiedDiff = (isAthleteVerified(b) ? 1 : 0) - (isAthleteVerified(a) ? 1 : 0);
+        if (verifiedDiff !== 0) return verifiedDiff;
+        return (a.name || '').localeCompare(b.name || '');
+      });
   }, [visiblePlayers, divisionTab]);
 
   const filteredLeaderboard = useMemo(() => {
@@ -106,8 +137,51 @@ export const PublicHub = ({ onSelect }) => {
     );
   }, [divisionRoster, searchTerm]);
 
+  // 4. LOGGED-OUT SANITIZED PREVIEW DATA (STRICTLY FROM public_leaderboard/preview)
+  const previewTopFive = useMemo(
+    () => (Array.isArray(leaderboardPreview?.topFive) ? leaderboardPreview.topFive.slice(0, 5) : []),
+    [leaderboardPreview]
+  );
+  const previewTotalActive = Number(leaderboardPreview?.totalActive) || 0;
+  const previewVerifiedCount = Number(leaderboardPreview?.verifiedCount) || 0;
+  const previewGradYears = useMemo(
+    () => (Array.isArray(leaderboardPreview?.gradYears) ? leaderboardPreview.gradYears : []),
+    [leaderboardPreview]
+  );
+
+  const authVerifiedCount = useMemo(
+    () => visiblePlayers.filter((p) => isAthleteVerified(p)).length,
+    [visiblePlayers]
+  );
+  const authGradYears = useMemo(() => {
+    const yrs = new Set();
+    visiblePlayers.forEach((p) => {
+      const y = Number(p.gradYear);
+      if (Number.isInteger(y) && y >= 2020 && y <= 2040) yrs.add(y);
+    });
+    return Array.from(yrs).sort((a, b) => a - b);
+  }, [visiblePlayers]);
+
+  const headerTotalActive = isAuthenticated ? visiblePlayers.length : previewTotalActive;
+  const headerVerifiedCount = isAuthenticated ? authVerifiedCount : previewVerifiedCount;
+  const headerGradYears = isAuthenticated ? authGradYears : previewGradYears;
+
+  const gradClassLabel = useMemo(() => {
+    if (headerGradYears.length === 0) return 'All Classes';
+    if (headerGradYears.length === 1) return `Class of ${headerGradYears[0]}`;
+    return `${headerGradYears.length} Grad Classes (${headerGradYears[0]}–${headerGradYears[headerGradYears.length - 1]})`;
+  }, [headerGradYears]);
+
   const scrollToLeaderboard = () => {
     leaderboardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const handleOpenSignup = () => {
+    if (onOpenLogin) onOpenLogin('athlete_signup', { returnTo: returnToPath });
+  };
+
+  const handleOpenSignIn = () => {
+    if (onOpenLogin) onOpenLogin('athlete_login', { returnTo: returnToPath });
   };
 
   return (
@@ -115,145 +189,412 @@ export const PublicHub = ({ onSelect }) => {
       {/* 1. FULL-WIDTH ACTION SLIDESHOW HERO */}
       <HeroSlideshow onScrollToLeaderboard={scrollToLeaderboard} />
 
-      {/* 2. FEATURED ATHLETE SPOTLIGHT */}
-      <FeaturedAthleteBanner players={visiblePlayers} onSelect={onSelect} />
+      {/* 2. FEATURED ATHLETE SPOTLIGHT (AUTHENTICATED ONLY — ZERO LOGGED-OUT RAW PLAYERS READS) */}
+      {isAuthenticated && <FeaturedAthleteBanner players={visiblePlayers} onSelect={onSelect} />}
 
       {/* 3. MAIN CONTENT: LEADERBOARD (LEFT) & LIVE NEWS WIRE (RIGHT) */}
       <div ref={leaderboardRef} className="max-w-[1600px] mx-auto px-3.5 sm:px-6 py-8 sm:py-16 scroll-mt-28">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
 
-          {/* LEFT COLUMN: FULL NATIONAL LEADERBOARD */}
+          {/* LEFT COLUMN: NATIONAL LEADERBOARD */}
           <div className="lg:col-span-7 min-w-0">
             <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
               <div className="p-4 sm:p-6 border-b border-slate-200 bg-slate-50/70">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="min-w-0">
-                    <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-slate-900 flex items-center gap-2 sm:gap-2.5">
-                      <Trophy className="text-[#1c7ed6] shrink-0" size={24} />
-                      <span>{divisionTab === 'MS' ? 'Middle School Leaderboard' : 'National Leaderboard'}</span>
+                    <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-slate-900">
+                      {isAuthenticated && divisionTab === 'MS' ? 'Middle School Leaderboard' : 'National Leaderboard'}
                     </h2>
                     <p className="text-xs font-medium text-slate-500 mt-1">
-                      <span className="font-metric font-bold text-slate-800">{divisionRoster.length}</span>{' '}
-                      {divisionTab === 'MS' ? 'grade-adjusted youth prospects (Grades 6–8)' : 'high school prospects ranked by DNA Score'}
+                      {isAuthenticated
+                        ? divisionTab === 'MS'
+                          ? `${divisionRoster.length} grade-adjusted youth prospects (Grades 6–8)`
+                          : `${divisionRoster.length} high school prospects ranked by DNA Score`
+                        : 'Top national prospects ranked by DNA Score with verified combine badges'}
                     </p>
                   </div>
 
-                  {/* Quick Search */}
-                  <div className="relative w-full sm:w-60">
-                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
-                    <input
-                      type="text"
-                      placeholder="Filter name, pos, state..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="w-full bg-white border border-slate-200 text-slate-900 placeholder-slate-400 rounded-xl pl-9 pr-4 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
-                    />
-                  </div>
+                  {/* Quick Search (Authenticated Full Roster) */}
+                  {isAuthenticated && (
+                    <div className="relative w-full sm:w-60">
+                      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
+                      <input
+                        type="text"
+                        placeholder="Filter name, pos, state..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="w-full bg-white border border-slate-200 text-slate-900 placeholder-slate-400 rounded-xl pl-9 pr-4 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                      />
+                    </div>
+                  )}
                 </div>
 
-                {/* HIGH SCHOOL vs. MIDDLE SCHOOL TABS */}
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex sm:inline-flex w-full sm:w-auto bg-slate-200/70 p-1 rounded-xl">
-                    <button
-                      type="button"
-                      onClick={() => setDivisionTab('HS')}
-                      className={`flex-1 sm:flex-none min-h-[40px] px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wider transition-all whitespace-nowrap ${
-                        divisionTab === 'HS'
-                          ? 'bg-slate-900 text-white shadow-2xs'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      High School (9–12)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDivisionTab('MS')}
-                      className={`flex-1 sm:flex-none min-h-[40px] px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wider transition-all whitespace-nowrap ${
-                        divisionTab === 'MS'
-                          ? 'bg-[#1c7ed6] text-white shadow-2xs'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      Middle School (6–8)
-                    </button>
-                  </div>
+                {/* HEADER STATS STRIP */}
+                <div
+                  data-testid="leaderboard-header-stats"
+                  className="mt-4 flex flex-wrap items-center gap-2"
+                >
+                  {!isAuthenticated && leaderboardPreviewLoading ? (
+                    <>
+                      <div className="h-7 w-32 rounded-lg bg-slate-200/80 animate-pulse" />
+                      <div className="h-7 w-24 rounded-lg bg-slate-200/80 animate-pulse" />
+                      <div className="h-7 w-36 rounded-lg bg-slate-200/80 animate-pulse" />
+                    </>
+                  ) : (
+                    <>
+                      <span className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700">
+                        <span className="font-metric font-extrabold text-slate-900">{headerTotalActive}</span>
+                        <span>Active Athletes</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700">
+                        <span className="font-metric font-extrabold text-[#0e7490]">{headerVerifiedCount}</span>
+                        <span>Verified</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-600 font-metric">
+                        {gradClassLabel}
+                      </span>
+                    </>
+                  )}
                 </div>
 
-                {!authRole && (
+                {/* HIGH SCHOOL vs. MIDDLE SCHOOL TABS (AUTHENTICATED FULL DIRECTORY) */}
+                {isAuthenticated && (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex sm:inline-flex w-full sm:w-auto bg-slate-200/70 p-1 rounded-xl">
+                      <button
+                        type="button"
+                        onClick={() => setDivisionTab('HS')}
+                        className={`flex-1 sm:flex-none min-h-[40px] px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wider transition-all whitespace-nowrap ${
+                          divisionTab === 'HS'
+                            ? 'bg-slate-900 text-white shadow-2xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        High School (9–12)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDivisionTab('MS')}
+                        className={`flex-1 sm:flex-none min-h-[40px] px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wider transition-all whitespace-nowrap ${
+                          divisionTab === 'MS'
+                            ? 'bg-[#1c7ed6] text-white shadow-2xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        Middle School (6–8)
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {!isAuthenticated && (
                   <div className="mt-4 bg-blue-50/70 border border-blue-200/80 rounded-xl px-3.5 py-2">
                     <span className="text-[11px] font-semibold text-slate-700 flex items-center gap-2">
-                      <Lock size={12} className="text-[#1c7ed6] shrink-0" /> Click any athlete to preview profile • Log in to unlock full clinic metrics
+                      <Lock size={12} className="text-[#1c7ed6] shrink-0" />
+                      Showing Top 5 preview • Create a free account to view full rankings and combine splits
                     </span>
                   </div>
                 )}
               </div>
 
-              {/* Scrollable Full List */}
-              <div className="divide-y divide-slate-100 max-h-[720px] overflow-y-auto">
-                {filteredLeaderboard.length === 0 ? (
-                  <p className="text-center text-xs font-medium text-slate-500 p-12">
-                    No matching prospects found.
-                  </p>
-                ) : (
-                  filteredLeaderboard.map((player) => {
-                    const trueRank = divisionRoster.findIndex((p) => p.id === player.id);
-                    const gradeNum = player.grade ? Number(player.grade) : getGradeFromGradYear(player.gradYear);
-                    return (
-                      <div
-                        key={player.id}
-                        onClick={() => onSelect(player)}
-                        className="p-3.5 sm:px-6 sm:py-4 flex items-center gap-3 sm:gap-4 hover:bg-slate-50 cursor-pointer transition-colors group"
-                      >
-                        {/* RANK NUMBER */}
-                        <div className="shrink-0 w-9 text-center">
-                          <span className={`text-base font-bold font-metric ${getRankColorClass(trueRank)}`}>
-                            #{trueRank + 1}
-                          </span>
-                        </div>
-
-                        {/* AVATAR */}
-                        <img
-                          src={player.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${player.name}`}
-                          className="w-11 h-11 rounded-full border border-slate-200 object-cover bg-slate-100 shrink-0"
-                          alt={player.name}
-                        />
-
-                        {/* DETAILS */}
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm sm:text-base font-bold text-slate-900 truncate group-hover:text-[#1c7ed6] transition-colors">
-                            {player.name}
-                          </p>
-                          <p className="text-xs font-medium text-slate-500 truncate mt-0.5">
-                            {player.primaryPos} <span className="text-slate-300 mx-1">•</span>
-                            <span className="font-metric">&apos;{String(player.gradYear || '').slice(-2) || 'N/A'}</span>
-                            <span className="text-slate-300 mx-1">•</span> {player.state}
-                          </p>
-                        </div>
-
-                        {/* SCORE */}
-                        <div className="text-right shrink-0 flex items-center gap-3">
-                          <div>
-                            <div className="flex items-center justify-end gap-1">
-                              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">
-                                {divisionTab === 'MS' ? 'MS Score' : 'DNA Score'}
-                              </span>
-                              {divisionTab === 'MS' && (
-                                <span className="text-[9px] font-extrabold bg-blue-50 text-[#1c7ed6] border border-blue-200 px-1.5 py-0.2 rounded">
-                                  Gr {gradeNum}
-                                </span>
-                              )}
-                            </div>
-                            <span className="text-lg sm:text-xl font-bold text-[#d6336c] font-metric">
-                              {player.dnaScore || '0.0'}
-                            </span>
+              {/* BODY: LOGGED-OUT TEASER PREVIEW vs AUTHENTICATED FULL LIST */}
+              {!isAuthenticated ? (
+                <div className="w-full max-w-full overflow-hidden">
+                  {leaderboardPreviewLoading ? (
+                    <div className="divide-y divide-slate-100">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <div key={n} className="p-4 sm:px-6 flex items-center gap-3.5 animate-pulse">
+                          <div className="w-8 h-5 bg-slate-200 rounded" />
+                          <div className="w-11 h-11 rounded-full bg-slate-200 shrink-0" />
+                          <div className="flex-1 space-y-2">
+                            <div className="h-4 w-36 bg-slate-200 rounded" />
+                            <div className="h-3 w-24 bg-slate-100 rounded" />
                           </div>
-                          <ChevronRight size={16} className="text-slate-400 group-hover:text-[#1c7ed6] transition-colors" />
+                          <div className="w-14 h-6 bg-slate-200 rounded" />
+                        </div>
+                      ))}
+                    </div>
+                  ) : previewTopFive.length === 0 ? (
+                    <div className="p-8 sm:p-12 text-center space-y-4">
+                      <p className="text-sm font-bold text-slate-900">
+                        Public leaderboard preview is syncing
+                      </p>
+                      <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
+                        Sign in or create a free family or college coach account to browse the full athlete database and verified combine splits.
+                      </p>
+                      <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                        <button
+                          type="button"
+                          onClick={handleOpenSignup}
+                          className="min-h-[40px] px-4 py-2 rounded-xl bg-[#1c7ed6] hover:bg-[#1971c2] text-white text-xs font-extrabold uppercase tracking-wider transition-colors"
+                        >
+                          Create Free Account
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleOpenSignIn}
+                          className="min-h-[40px] px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-extrabold uppercase tracking-wider transition-colors"
+                        >
+                          Sign In
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {/* Column Sub-Header (Desktop) */}
+                      <div className="hidden sm:grid sm:grid-cols-12 items-center gap-2 px-6 py-2.5 bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                        <div className="col-span-6">Rank &amp; Athlete</div>
+                        <div className="col-span-2 text-center">40-Yd</div>
+                        <div className="col-span-2 text-center">5-10-5</div>
+                        <div className="col-span-2 text-right">DNA Score</div>
+                      </div>
+
+                      {/* Ranks #1–5 Preview Rows */}
+                      <div className="divide-y divide-slate-100">
+                        {previewTopFive.map((entry, idx) => {
+                          const rankNum = Number(entry.rank) || idx + 1;
+                          return (
+                            <div
+                              key={entry.playerId}
+                              data-testid="leaderboard-preview-row"
+                              onClick={() => onSelect(entry)}
+                              role="button"
+                              tabIndex={0}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  onSelect(entry);
+                                }
+                              }}
+                              className="p-3.5 sm:px-6 sm:py-4 grid grid-cols-12 items-center gap-2 sm:gap-3 hover:bg-slate-50 cursor-pointer transition-colors group"
+                            >
+                              {/* Rank + Avatar + Identity */}
+                              <div className="col-span-8 sm:col-span-6 flex items-center gap-2.5 sm:gap-3 min-w-0">
+                                <div className="shrink-0 w-7 sm:w-8 text-center">
+                                  <span className={`text-sm sm:text-base font-bold font-metric ${getRankColorClass(rankNum - 1)}`}>
+                                    #{rankNum}
+                                  </span>
+                                </div>
+
+                                <img
+                                  src={
+                                    entry.photoUrl ||
+                                    `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(entry.displayName || 'Athlete')}`
+                                  }
+                                  className="w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-slate-200 object-cover bg-slate-100 shrink-0"
+                                  alt={entry.displayName}
+                                />
+
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <p className="text-sm font-bold text-slate-900 truncate group-hover:text-[#1c7ed6] transition-colors">
+                                      {entry.displayName}
+                                    </p>
+                                  </div>
+                                  <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                    <VerificationBadge isVerified={entry.isVerified === true} size="sm" />
+                                    <span className="text-[11px] font-medium text-slate-500 truncate">
+                                      {entry.position || 'ATH'}
+                                      {entry.gradYear ? ` • '${String(entry.gradYear).slice(-2)}` : ''}
+                                      {entry.state ? ` • ${entry.state}` : ''}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Locked Combine Split Cell 1 (40-Yd) */}
+                              <div className="hidden sm:flex sm:col-span-2 justify-center">
+                                <span
+                                  data-testid="locked-metric-cell"
+                                  title={LOCKED_SPLIT_TOOLTIP}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-400 select-none"
+                                >
+                                  <Lock size={11} className="shrink-0" aria-hidden="true" />
+                                  <span className="font-metric">Locked</span>
+                                </span>
+                              </div>
+
+                              {/* Locked Combine Split Cell 2 (5-10-5) */}
+                              <div className="hidden sm:flex sm:col-span-2 justify-center">
+                                <span
+                                  data-testid="locked-metric-cell"
+                                  title={LOCKED_SPLIT_TOOLTIP}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-400 select-none"
+                                >
+                                  <Lock size={11} className="shrink-0" aria-hidden="true" />
+                                  <span className="font-metric">Locked</span>
+                                </span>
+                              </div>
+
+                              {/* Overall Rating + Mobile Locked Splits Indicator */}
+                              <div className="col-span-4 sm:col-span-2 flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
+                                <div className="text-right">
+                                  <span className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider">
+                                    DNA Score
+                                  </span>
+                                  <span className="text-base sm:text-xl font-bold text-[#d6336c] font-metric leading-tight">
+                                    {Number(entry.overallRating || 0).toFixed(1)}
+                                  </span>
+                                  <span
+                                    data-testid="locked-metric-cell-mobile"
+                                    title={LOCKED_SPLIT_TOOLTIP}
+                                    className="sm:hidden mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold text-slate-400"
+                                  >
+                                    <Lock size={10} aria-hidden="true" /> Splits
+                                  </span>
+                                </div>
+                                <ChevronRight size={15} className="text-slate-400 group-hover:text-[#1c7ed6] transition-colors shrink-0" />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Ranks #6+ Blurred Placeholder Gate (ZERO Real #6+ Athlete Data in DOM) */}
+                      <div
+                        data-testid="leaderboard-signup-gate"
+                        className="relative border-t border-slate-200 overflow-hidden bg-white"
+                      >
+                        {/* Static Client-Generated Placeholder Skeleton Rows */}
+                        <div
+                          aria-hidden="true"
+                          className="divide-y divide-slate-100 blur-[4px] opacity-60 select-none pointer-events-none"
+                        >
+                          {PLACEHOLDER_GATED_RANKS.map((row) => (
+                            <div
+                              key={row.rank}
+                              className="p-3.5 sm:px-6 sm:py-4 grid grid-cols-12 items-center gap-2 sm:gap-3"
+                            >
+                              <div className="col-span-8 sm:col-span-6 flex items-center gap-3">
+                                <span className="w-7 text-center text-sm font-bold font-metric text-slate-400">
+                                  #{row.rank}
+                                </span>
+                                <div className="w-10 h-10 rounded-full bg-slate-200 shrink-0" />
+                                <div className="flex-1 space-y-1.5 min-w-0">
+                                  <div className="h-3.5 w-32 bg-slate-300 rounded" />
+                                  <div className="h-2.5 w-24 bg-slate-200 rounded" />
+                                </div>
+                              </div>
+                              <div className="hidden sm:flex sm:col-span-2 justify-center">
+                                <div className="h-5 w-14 bg-slate-200 rounded-md" />
+                              </div>
+                              <div className="hidden sm:flex sm:col-span-2 justify-center">
+                                <div className="h-5 w-14 bg-slate-200 rounded-md" />
+                              </div>
+                              <div className="col-span-4 sm:col-span-2 text-right">
+                                <span className="text-base font-bold text-slate-400 font-metric">
+                                  {row.score}
+                                </span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+
+                        {/* Crisp White Gradient Fade + Free Signup Overlay Card */}
+                        <div className="absolute inset-0 bg-gradient-to-b from-white/30 via-white/85 to-white flex items-center justify-center p-4 sm:p-6">
+                          <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-lg p-5 sm:p-6 text-center space-y-3">
+                            <span className="inline-flex items-center gap-1.5 font-metric text-[10px] font-extrabold uppercase tracking-wider text-[#1c7ed6] bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-full">
+                              <Lock size={11} aria-hidden="true" /> Free Recruiting Access
+                            </span>
+                            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">
+                              Create a free account to view all {previewTotalActive} ranked athletes and verified combine splits
+                            </h3>
+                            <p className="text-xs text-slate-600 leading-relaxed">
+                              Parents, athletes, and verified .edu college coaches get free access to full national leaderboards, laser-timed splits, and compliance-ready profiles.
+                            </p>
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 pt-1">
+                              <button
+                                type="button"
+                                onClick={handleOpenSignup}
+                                className="min-h-[42px] px-4 py-2.5 rounded-xl bg-[#1c7ed6] hover:bg-[#1971c2] text-white text-xs font-extrabold uppercase tracking-wider transition-colors"
+                              >
+                                Create Free Account
+                              </button>
+                              <button
+                                type="button"
+                                onClick={handleOpenSignIn}
+                                className="min-h-[42px] px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-extrabold uppercase tracking-wider transition-colors"
+                              >
+                                Sign In
+                              </button>
+                            </div>
+                          </div>
                         </div>
                       </div>
-                    );
-                  })
-                )}
-              </div>
+                    </>
+                  )}
+                </div>
+              ) : (
+                /* AUTHENTICATED FULL SCROLLABLE LIST */
+                <div className="divide-y divide-slate-100 max-h-[720px] overflow-y-auto">
+                  {filteredLeaderboard.length === 0 ? (
+                    <p className="text-center text-xs font-medium text-slate-500 p-12">
+                      No matching prospects found.
+                    </p>
+                  ) : (
+                    filteredLeaderboard.map((player) => {
+                      const trueRank = divisionRoster.findIndex((p) => p.id === player.id);
+                      const gradeNum = player.grade ? Number(player.grade) : getGradeFromGradYear(player.gradYear);
+                      return (
+                        <div
+                          key={player.id}
+                          onClick={() => onSelect(player)}
+                          className="p-3.5 sm:px-6 sm:py-4 flex items-center gap-3 sm:gap-4 hover:bg-slate-50 cursor-pointer transition-colors group"
+                        >
+                          {/* RANK NUMBER */}
+                          <div className="shrink-0 w-9 text-center">
+                            <span className={`text-base font-bold font-metric ${getRankColorClass(trueRank)}`}>
+                              #{trueRank + 1}
+                            </span>
+                          </div>
+
+                          {/* AVATAR */}
+                          <img
+                            src={player.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(player.name || 'Athlete')}`}
+                            className="w-11 h-11 rounded-full border border-slate-200 object-cover bg-slate-100 shrink-0"
+                            alt={player.name}
+                          />
+
+                          {/* DETAILS */}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="text-sm sm:text-base font-bold text-slate-900 truncate group-hover:text-[#1c7ed6] transition-colors">
+                                {player.name}
+                              </p>
+                              <VerificationBadge player={player} size="sm" />
+                            </div>
+                            <p className="text-xs font-medium text-slate-500 truncate mt-0.5">
+                              {player.primaryPos} <span className="text-slate-300 mx-1">•</span>
+                              <span className="font-metric">&apos;{String(player.gradYear || '').slice(-2) || 'N/A'}</span>
+                              <span className="text-slate-300 mx-1">•</span> {player.state}
+                            </p>
+                          </div>
+
+                          {/* SCORE */}
+                          <div className="text-right shrink-0 flex items-center gap-3">
+                            <div>
+                              <div className="flex items-center justify-end gap-1">
+                                <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">
+                                  {divisionTab === 'MS' ? 'MS Score' : 'DNA Score'}
+                                </span>
+                                {divisionTab === 'MS' && (
+                                  <span className="text-[9px] font-extrabold bg-blue-50 text-[#1c7ed6] border border-blue-200 px-1.5 py-0.2 rounded">
+                                    Gr {gradeNum}
+                                  </span>
+                                )}
+                              </div>
+                              <span className="text-lg sm:text-xl font-bold text-[#d6336c] font-metric">
+                                {player.dnaScore || '0.0'}
+                              </span>
+                            </div>
+                            <ChevronRight size={16} className="text-slate-400 group-hover:text-[#1c7ed6] transition-colors" />
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -261,8 +602,8 @@ export const PublicHub = ({ onSelect }) => {
           <div className="lg:col-span-5 min-w-0">
             <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
               <div className="p-4 sm:p-6 border-b border-slate-200 bg-slate-50/70">
-                <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-slate-900 flex items-center gap-2 sm:gap-2.5">
-                  <Megaphone className="text-[#1c7ed6] shrink-0" size={24} /> Live News Wire
+                <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-slate-900">
+                  Live News Wire
                 </h2>
                 <p className="text-xs font-medium text-slate-500 mt-1">
                   Latest DNA &amp; National Flag Football Headlines

@@ -1,6 +1,7 @@
 // functions/index.js
 const { setGlobalOptions } = require("firebase-functions/v2");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { onDocumentWritten } = require("firebase-functions/v2/firestore");
 const { getFirestore } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
 const logger = require("firebase-functions/logger");
@@ -26,6 +27,10 @@ const {
   sanitizeExternalHttpUrl,
   assertAllowedImageProxyUrl,
 } = require("./securityHelpers");
+const {
+  hasPreviewRelevantChange,
+  syncLeaderboardPreviewForApp,
+} = require("./leaderboardPreview");
 const geminiApiKey = defineSecret("GEMINI_API_KEY");
 
 setGlobalOptions({ maxInstances: 10 });
@@ -1543,3 +1548,56 @@ exports.adminDeleteUser = onCall({ cors: ALLOWED_ORIGINS }, async (request) => {
 
   return { deleted: true, authDeleted };
 });
+
+// --- SANITIZED PUBLIC LEADERBOARD PREVIEW SYNC (FIRESTORE TRIGGER + ADMIN BACKFILL) ---
+exports.syncPublicLeaderboardPreview = onDocumentWritten(
+  {
+    document: "artifacts/{appId}/public/data/players/{playerId}",
+    maxInstances: 5,
+  },
+  async (event) => {
+    try {
+      const beforeSnap = event.data?.before;
+      const afterSnap = event.data?.after;
+      if (beforeSnap?.exists && afterSnap?.exists) {
+        if (!hasPreviewRelevantChange(beforeSnap.data(), afterSnap.data())) {
+          return;
+        }
+      }
+
+      const cleanAppId = assertSafeId(event.params?.appId, "appId");
+      await syncLeaderboardPreviewForApp(db, cleanAppId);
+    } catch (err) {
+      logger.error("syncPublicLeaderboardPreview failed", {
+        code: err?.code || "internal",
+        message: err?.message || "Failed to sync public leaderboard preview.",
+      });
+    }
+  }
+);
+
+exports.backfillLeaderboardPreview = onCall(
+  { cors: ALLOWED_ORIGINS, maxInstances: 2 },
+  async (request) => {
+    const { appId } = await assertAdmin(request, db, request.data?.appId);
+    try {
+      const preview = await syncLeaderboardPreviewForApp(db, appId);
+      return {
+        success: true,
+        appId,
+        totalActive: preview.totalActive,
+        verifiedCount: preview.verifiedCount,
+        gradYears: preview.gradYears,
+        topFiveCount: preview.topFive.length,
+        updatedAt: preview.updatedAt,
+      };
+    } catch (err) {
+      if (err instanceof HttpsError) throw err;
+      logger.error("backfillLeaderboardPreview failed", {
+        code: err?.code || "internal",
+        message: err?.message || "Backfill failed.",
+      });
+      throw new HttpsError("internal", "Unable to backfill public leaderboard preview.");
+    }
+  }
+);

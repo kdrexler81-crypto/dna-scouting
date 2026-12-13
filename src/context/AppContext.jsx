@@ -83,6 +83,10 @@ const initFirebaseSync = () => {
 export const AppProvider = ({ children }) => {
   const [firebase] = useState(initFirebaseSync);
   const [players, setPlayers] = useState([]);
+  const [leaderboardPreview, setLeaderboardPreview] = useState(null);
+  const [leaderboardPreviewLoading, setLeaderboardPreviewLoading] = useState(() =>
+    Boolean(firebase.isFirebaseActive && firebase.db)
+  );
   const [playerPiiById, setPlayerPiiById] = useState({});
   const [news, setNews] = useState([]);
   const [scouts, setScouts] = useState([]);
@@ -259,21 +263,39 @@ export const AppProvider = ({ children }) => {
     };
   }, [firebase]);
 
-  // Live Sync Public Collections (players, news)
+  // Live Sync Public Collections (sanitized leaderboard preview + news; zero raw players reads while logged out)
   useEffect(() => {
     const { db, appId, isFirebaseActive } = firebase;
-    if (!isFirebaseActive || !db) return;
-    
+    if (!isFirebaseActive || !db) {
+      setLeaderboardPreviewLoading(false);
+      return;
+    }
+
     setDbStatus("CONNECTING...");
-    const unsubPlayers = onSnapshot(
-      collection(db, 'artifacts', appId, 'public', 'data', 'players'),
-      snap => {
-        setPlayers(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    setLeaderboardPreviewLoading(true);
+
+    const previewRef = doc(
+      db,
+      'artifacts',
+      appId,
+      'public',
+      'data',
+      'public_leaderboard',
+      'preview'
+    );
+
+    const unsubPreview = onSnapshot(
+      previewRef,
+      (snap) => {
+        setLeaderboardPreview(snap.exists() ? snap.data() : null);
+        setLeaderboardPreviewLoading(false);
       },
-      err => {
-        console.error("Players listener error:", err?.code, err?.message, err);
+      () => {
+        setLeaderboardPreview(null);
+        setLeaderboardPreviewLoading(false);
       }
     );
+
     const unsubNews = onSnapshot(
       collection(db, 'artifacts', appId, 'public', 'data', 'news'),
       snap => {
@@ -285,8 +307,29 @@ export const AppProvider = ({ children }) => {
       }
     );
 
-    return () => { unsubPlayers(); unsubNews(); };
+    return () => { unsubPreview(); unsubNews(); };
   }, [firebase]);
+
+  // Live Sync Full Players Collection ONLY for authenticated users (zero logged-out reads against raw players)
+  useEffect(() => {
+    const { db, appId, isFirebaseActive } = firebase;
+    if (!isFirebaseActive || !db || !authUser) {
+      setPlayers([]);
+      return undefined;
+    }
+
+    const unsubPlayers = onSnapshot(
+      collection(db, 'artifacts', appId, 'public', 'data', 'players'),
+      snap => {
+        setPlayers(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      },
+      err => {
+        console.error("Players listener error:", err?.code, err?.message, err);
+      }
+    );
+
+    return () => unsubPlayers();
+  }, [firebase, authUser]);
 
   // Live Sync Admin-Only Recruiters List (never subscribe for guests, scouts, or families)
   useEffect(() => {
@@ -393,7 +436,8 @@ export const AppProvider = ({ children }) => {
   // Bundle all the data and functions we want to share globally
   const value = {
     ...firebase,
-    players, playerPiiById, news, scouts, dbStatus,
+    players, leaderboardPreview, leaderboardPreviewLoading,
+    playerPiiById, news, scouts, dbStatus,
     authUser, authLoading,
     authRole, setAuthRole,
     recruiterData, setRecruiterData,

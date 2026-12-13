@@ -1,6 +1,6 @@
 // src/pages/ProfilePage.jsx
 import React, { useState, useEffect, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { doc, getDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import {
@@ -12,9 +12,11 @@ import {
 } from 'lucide-react';
 import { AwardsSection } from '../components/AwardsSection';
 import { SeasonStatsSection } from '../components/SeasonStatsSection';
+import { VerificationBadge } from '../components/VerificationBadge';
 import { useApp } from '../context/AppContext';
 import { calculateDNAScore, getGradeFromGradYear, getTierLabel, isMiddleSchool } from '../utils/dnaScore';
 import { getBestEverMetrics } from '../utils/bestMetrics';
+import { isAthleteVerified, getVerifiedEventAttribution } from '../config/verification';
 import { safeHttpUrl, getVideoEmbedUrl } from '../utils/safeUrl';
 
 const EXCLUDED_LDRILL_DATES = new Set(['2026-10-17', '10/17/2026', '10/17/26']);
@@ -181,11 +183,45 @@ const PROFILE_TABS = [
   { id: 'recruiting', label: 'Recruiting & Contact', icon: BookOpen },
 ];
 
-export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) => {
+const normalizePreviewPlayer = (entry) => {
+  if (!entry || typeof entry !== 'object') return null;
+  const playerId = entry.playerId || entry.id;
+  if (!playerId) return null;
+  return {
+    id: String(playerId),
+    name: entry.displayName || entry.name || 'Athlete',
+    primaryPos: entry.position || entry.primaryPos || 'ATH',
+    gradYear: entry.gradYear ?? null,
+    state: entry.state || '',
+    avatar: entry.photoUrl || entry.avatar || '',
+    dnaScore: entry.overallRating ?? entry.dnaScore ?? 0,
+    isVerified: entry.isVerified === true,
+    verifiedEvent: entry.verifiedEvent || null,
+    _isSanitizedPreview: true,
+    _previewRank: Number(entry.rank) || null,
+  };
+};
+
+export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOpenLogin }) => {
   const { id: paramId } = useParams();
   const id = embeddedPlayerId || paramId;
   const navigate = useNavigate();
-  const { app, db, appId, isFirebaseActive, firebaseInitDone, authUser, authRole, familyData, players, playerPiiById } = useApp();
+  const location = useLocation();
+  const {
+    app,
+    db,
+    appId,
+    isFirebaseActive,
+    firebaseInitDone,
+    authUser,
+    authLoading,
+    authRole,
+    familyData,
+    players,
+    leaderboardPreview,
+    leaderboardPreviewLoading,
+    playerPiiById,
+  } = useApp();
 
   const [player, setPlayer] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -217,6 +253,40 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
         if (!cancelled) {
           setPlayer(null);
           setError('Athlete profile not found.');
+          setLoading(false);
+        }
+        return;
+      }
+
+      // Logged-out visitor flow: serve strictly from sanitized topFive preview (zero raw players/{id} reads)
+      if (!authUser && !isEmbedded) {
+        if (authLoading) {
+          return;
+        }
+        const routePreview = location.state?.previewPlayer;
+        const routeMatches =
+          routePreview && String(routePreview.playerId || routePreview.id) === String(id);
+        const topFiveEntry = Array.isArray(leaderboardPreview?.topFive)
+          ? leaderboardPreview.topFive.find((e) => String(e.playerId) === String(id))
+          : null;
+        const resolved = normalizePreviewPlayer(routeMatches ? routePreview : topFiveEntry);
+
+        if (resolved) {
+          if (!cancelled) {
+            setPlayer(resolved);
+            setError('');
+            setLoading(false);
+          }
+          return;
+        }
+
+        if (leaderboardPreviewLoading) {
+          return;
+        }
+
+        if (!cancelled) {
+          setPlayer(null);
+          setError('SIGN_IN_REQUIRED');
           setLoading(false);
         }
         return;
@@ -273,17 +343,44 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
     return () => {
       cancelled = true;
     };
-  }, [id, db, appId, isFirebaseActive, firebaseInitDone, players]);
+  }, [
+    id,
+    db,
+    appId,
+    isFirebaseActive,
+    firebaseInitDone,
+    authUser,
+    authLoading,
+    isEmbedded,
+    players,
+    leaderboardPreview,
+    leaderboardPreviewLoading,
+    location.state,
+  ]);
 
-  // Auto-calculated National & State Ranks (within HS or MS division)
+  // Auto-calculated National & State Ranks (within HS or MS division; uses sanitized preview rank when logged out)
   const { nationalRank, stateRank, divisionCount, stateCount } = useMemo(() => {
+    if (player?._isSanitizedPreview) {
+      return {
+        nationalRank: player._previewRank || null,
+        stateRank: null,
+        divisionCount: Number(leaderboardPreview?.totalActive) || 0,
+        stateCount: 0,
+      };
+    }
     if (!player || !Array.isArray(players) || players.length === 0) {
       return { nationalRank: null, stateRank: null, divisionCount: 0, stateCount: 0 };
     }
     const targetIsMS = isMiddleSchool(player);
     const divRoster = players
       .filter((p) => p.isHidden !== true && isMiddleSchool(p) === targetIsMS && Number(p.dnaScore) > 0)
-      .sort((a, b) => (Number(b.dnaScore) || 0) - (Number(a.dnaScore) || 0));
+      .sort((a, b) => {
+        const diff = (Number(b.dnaScore) || 0) - (Number(a.dnaScore) || 0);
+        if (diff !== 0) return diff;
+        const verifiedDiff = (isAthleteVerified(b) ? 1 : 0) - (isAthleteVerified(a) ? 1 : 0);
+        if (verifiedDiff !== 0) return verifiedDiff;
+        return (a.name || '').localeCompare(b.name || '');
+      });
 
     const natIdx = divRoster.findIndex((p) => String(p.id) === String(player.id));
     const stRoster = player.state
@@ -297,7 +394,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
       divisionCount: divRoster.length,
       stateCount: stRoster.length,
     };
-  }, [player, players]);
+  }, [player, players, leaderboardPreview]);
 
   const handleCopyProfileLink = async () => {
     const targetId = player?.id || id;
@@ -333,17 +430,45 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
   }
 
   if (error || !player) {
+    const isAuthGate = error === 'SIGN_IN_REQUIRED';
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center p-4">
-        <div className="bg-slate-50 p-8 rounded-2xl border border-slate-200 text-center max-w-md">
-          <Activity size={40} className="mx-auto text-slate-400 mb-4" />
-          <h2 className="text-xl font-bold text-slate-900 mb-2">Profile Unavailable</h2>
-          <p className="text-sm text-slate-500 mb-6">{error || 'This profile may have been removed.'}</p>
+        <div className="bg-slate-50 p-8 rounded-2xl border border-slate-200 text-center max-w-md w-full space-y-4">
+          <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 text-[#1c7ed6] flex items-center justify-center mx-auto">
+            {isAuthGate ? <Lock size={22} /> : <Activity size={24} className="text-slate-400" />}
+          </div>
+          <h2 className="text-xl font-bold text-slate-900">
+            {isAuthGate ? 'Sign In to View Full Athlete Profile' : 'Profile Unavailable'}
+          </h2>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            {isAuthGate
+              ? 'Create a free family, athlete, or .edu college coach account to view full athlete profiles and verified combine splits.'
+              : error || 'This profile may have been removed.'}
+          </p>
+          {isAuthGate && onOpenLogin ? (
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => onOpenLogin('athlete_signup', { returnTo: location.pathname })}
+                className="flex-1 bg-[#1c7ed6] hover:bg-[#1971c2] text-white font-bold py-3 px-4 rounded-xl uppercase tracking-wider text-xs transition-colors"
+              >
+                Create Free Account
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenLogin('athlete_login', { returnTo: location.pathname })}
+                className="flex-1 bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold py-3 px-4 rounded-xl uppercase tracking-wider text-xs transition-colors"
+              >
+                Sign In
+              </button>
+            </div>
+          ) : null}
           <button
-            onClick={() => (onBack ? onBack() : navigate(-1))}
+            type="button"
+            onClick={() => (onBack ? onBack() : navigate('/'))}
             className="bg-slate-900 hover:bg-[#1c7ed6] text-white font-bold py-3 px-6 rounded-xl uppercase tracking-wider text-xs w-full transition-colors"
           >
-            Go Back
+            Back to Leaderboard
           </button>
         </div>
       </div>
@@ -845,23 +970,27 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
             <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left min-w-0 flex-1">
               <div className="relative shrink-0">
                 <img
-                  src={player.avatar || player.photo || `https://api.dicebear.com/7.x/avataaars/svg?seed=${player.name}`}
+                  src={player.avatar || player.photo || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(player.name || 'Athlete')}`}
                   alt={player.name}
                   className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl border-2 border-slate-200 shadow-xs object-cover bg-slate-50"
                 />
-                <div
-                  className="absolute -bottom-1.5 -right-1.5 bg-[#1c7ed6] text-white p-1.5 rounded-lg border-2 border-white shadow-xs"
-                  title="Verified DNA Prospect"
-                >
-                  <Shield size={13} />
-                </div>
+                {isAthleteVerified(player) && (
+                  <div
+                    className="absolute -bottom-1.5 -right-1.5 bg-[#0f172a] text-cyan-300 p-1.5 rounded-lg border-2 border-white shadow-xs"
+                    title="Combine-Verified Metrics"
+                  >
+                    <Shield size={13} />
+                  </div>
+                )}
               </div>
 
               <div className="min-w-0 flex-1 w-full">
-                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1">
-                  <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-                    Verified DNA Prospect
-                  </span>
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1.5">
+                  <VerificationBadge
+                    player={player}
+                    eventLabel={getVerifiedEventAttribution(player)}
+                    size="md"
+                  />
                   {isMS && (
                     <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1c7ed6] bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">
                       Middle School • Grade {athleteGrade}
@@ -1089,12 +1218,26 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false }) =>
                   Laser-timed speed verifications, clinic history, and guardian contact emails are restricted to verified <strong className="text-slate-800">.EDU College Coaches, Parents, and Athletes</strong>.
                 </p>
                 <button
-                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  type="button"
+                  onClick={() =>
+                    onOpenLogin
+                      ? onOpenLogin('athlete_signup', { returnTo: location.pathname })
+                      : window.scrollTo({ top: 0, behavior: 'smooth' })
+                  }
                   className="w-full text-white font-extrabold py-3 rounded-xl uppercase tracking-wider text-xs"
                   style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
                 >
-                  Sign In in Top Right Menu
+                  {onOpenLogin ? 'Create Free Account' : 'Sign In in Top Right Menu'}
                 </button>
+                {onOpenLogin && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenLogin('athlete_login', { returnTo: location.pathname })}
+                    className="mt-2 w-full bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-extrabold py-2.5 rounded-xl uppercase tracking-wider text-xs transition-colors"
+                  >
+                    Sign In
+                  </button>
+                )}
               </div>
             </div>
           )}

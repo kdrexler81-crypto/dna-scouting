@@ -428,6 +428,12 @@ service cloud.firestore {
                       );
       }
 
+      // --- 1B. SANITIZED PUBLIC LEADERBOARD PREVIEW (CLOUD FUNCTION WRITES ONLY) ---
+      match /public_leaderboard/{docId} {
+        allow read: if true;
+        allow write: if false;
+      }
+
       // --- 2. NEWS COLLECTION ---
       match /news/{newsId} {
         allow read: if true;

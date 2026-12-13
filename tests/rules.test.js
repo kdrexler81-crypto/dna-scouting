@@ -266,6 +266,40 @@ describe('DNA Flag Ratings — Firestore Security Rules Gate', () => {
         division: 'NAIA',
         createdAt: 1700000010000,
       });
+
+      // Seed sanitized public leaderboard preview doc
+      await setDoc(doc(db, ...dataPath('public_leaderboard', 'preview')), {
+        totalActive: 2,
+        verifiedCount: 1,
+        gradYears: [2027, 2028],
+        updatedAt: '2026-12-13T12:00:00.000Z',
+        topFive: [
+          {
+            rank: 1,
+            playerId: 'player-2',
+            displayName: 'Jordan Rival',
+            gradYear: 2027,
+            position: 'WR',
+            state: 'FL',
+            photoUrl: null,
+            overallRating: 8.9,
+            isVerified: false,
+            verifiedEvent: null,
+          },
+          {
+            rank: 2,
+            playerId: 'player-1',
+            displayName: 'Taylor Test',
+            gradYear: 2028,
+            position: 'QB',
+            state: 'NJ',
+            photoUrl: null,
+            overallRating: 8.6,
+            isVerified: true,
+            verifiedEvent: 'Oct 2026 Combine',
+          },
+        ],
+      });
     });
   });
 
@@ -1171,6 +1205,34 @@ describe('DNA Flag Ratings — Firestore Security Rules Gate', () => {
           },
         })
       );
+    });
+
+    it('Public Leaderboard Preview: allows unauthenticated read, denies all client writes, and keeps playerPii strictly denied to unauthenticated callers', async () => {
+      const unauthDb = testEnv.unauthenticatedContext().firestore();
+      const athleteDb = testEnv
+        .authenticatedContext(USERS.athlete.uid, { email: USERS.athlete.email, email_verified: true })
+        .firestore();
+      const scoutDb = testEnv
+        .authenticatedContext(USERS.scoutEdu.uid, { email: USERS.scoutEdu.email, email_verified: true })
+        .firestore();
+      const adminDb = testEnv
+        .authenticatedContext(USERS.admin.uid, { email: USERS.admin.email, email_verified: true })
+        .firestore();
+
+      // Unauthenticated get on public_leaderboard/preview succeeds
+      await assertSucceeds(getDoc(doc(unauthDb, ...dataPath('public_leaderboard', 'preview'))));
+
+      // All client writes to public_leaderboard/preview are strictly denied (Cloud Function Admin SDK only)
+      for (const db of [unauthDb, athleteDb, scoutDb, adminDb]) {
+        const previewRef = doc(db, ...dataPath('public_leaderboard', 'preview'));
+        await assertFails(setDoc(previewRef, { totalActive: 999, topFive: [] }));
+        await assertFails(updateDoc(previewRef, { totalActive: 999 }));
+        await assertFails(deleteDoc(previewRef));
+      }
+
+      // Unauthenticated reads on private playerPii remain strictly denied
+      await assertFails(getDoc(doc(unauthDb, ...piiPath('player-1'))));
+      await assertFails(getDocs(collection(unauthDb, ...piiPath())));
     });
   });
 });

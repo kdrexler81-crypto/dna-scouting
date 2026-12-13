@@ -48,10 +48,18 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
   });
 
   test('Firestore leaderboard hydrates with active athletes (> 0 rows)', async ({ page }) => {
+    const rawPlayerReadRequests = [];
+    page.on('request', (req) => {
+      const url = req.url();
+      if (/\/public\/data\/players\b/i.test(url)) {
+        rawPlayerReadRequests.push(url);
+      }
+    });
+
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('heading', { name: /National Leaderboard/i })).toBeVisible();
 
-    // Wait up to 15s for Firestore client-side hydration
+    // Wait up to 15s for sanitized public_leaderboard/preview hydration
     await expect(page.getByText('#1', { exact: true }).first()).toBeVisible({ timeout: 15000 });
 
     const pageText = await page.evaluate(() => document.body.innerText || '');
@@ -59,20 +67,44 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
     expect(pageText).not.toContain('0 high school prospects');
     expect(pageText).not.toContain('No matching prospects found.');
 
-    const rankCount = await page.locator('text=/^#\\d+$/').count();
-    expect(rankCount).toBeGreaterThan(0);
+    const headerStats = page.getByTestId('leaderboard-header-stats');
+    await expect(headerStats).toBeVisible();
+    await expect(headerStats).toContainText(/[1-9]\d*\s*Active Athletes/i);
+
+    const previewRows = page.getByTestId('leaderboard-preview-row');
+    await expect(previewRows).toHaveCount(5);
+    await expect(page.getByTestId('locked-metric-cell').first()).toBeVisible();
+
+    const signupGate = page.getByTestId('leaderboard-signup-gate');
+    await expect(signupGate).toBeVisible();
+    await expect(signupGate).toContainText(/Create a free account/i);
+
+    expect(
+      rawPlayerReadRequests,
+      `Logged-out leaderboard must not query raw players collection: ${rawPlayerReadRequests.join(', ')}`
+    ).toEqual([]);
   });
 
   test('public profile displays basic metrics & avatar while gating verified/advanced metrics', async ({ page }) => {
+    const pageErrors = [];
+    const consoleErrors = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' && !isBenignExternalResourceError(msg)) {
+        const loc = msg.location()?.url ? ` (${msg.location().url})` : '';
+        consoleErrors.push(`${msg.text()}${loc}`);
+      }
+    });
+
     await page.goto('/', { waitUntil: 'domcontentloaded' });
 
-    const firstRankRow = page.getByText('#1', { exact: true }).first();
+    const firstRankRow = page.getByTestId('leaderboard-preview-row').first();
     await expect(firstRankRow).toBeVisible({ timeout: 15000 });
     await firstRankRow.click();
 
     await expect(page).toHaveURL(/\/player\//);
 
-    // Basic metrics, name, and profile picture must render without login
+    // Basic metrics, name, VerificationBadge, and profile picture must render without login
     const athleteHeading = page.locator('h1').first();
     await expect(athleteHeading).toBeVisible({ timeout: 10000 });
     const athleteName = (await athleteHeading.textContent())?.trim() || '';
@@ -80,7 +112,9 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
 
     const avatarImg = page.locator(`img[alt="${athleteName}"]`).first();
     await expect(avatarImg).toBeVisible();
-    await expect(page.getByText(/Verified DNA Prospect/i)).toBeVisible();
+    await expect(
+      page.locator('[data-testid^="verification-badge-"]').first()
+    ).toBeVisible();
     await expect(page.getByText(/DNA Score|MS Grade/i).first()).toBeVisible();
 
     // Verified data and advanced metrics must remain gated / blurred
@@ -89,6 +123,9 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
     await expect(gatedWrapper).toBeVisible();
     const filterValue = await gatedWrapper.evaluate((el) => getComputedStyle(el).filter || el.style.filter || '');
     expect(filterValue).toMatch(/blur/i);
+
+    expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+    expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
   });
 
   test('Live News Wire renders valid category badges and MM/DD/YYYY date formatting', async ({ page }) => {

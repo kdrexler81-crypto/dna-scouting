@@ -1,0 +1,335 @@
+// functions/leaderboardPreview.js
+// Pure aggregation & strict allow-list sanitizer for /artifacts/{appId}/public/data/public_leaderboard/preview.
+
+const { assertSafeId } = require("./securityHelpers");
+
+const MAX_PREVIEW_ENTRIES = 5;
+
+const PREVIEW_TOP_LEVEL_KEYS = Object.freeze([
+  "totalActive",
+  "verifiedCount",
+  "gradYears",
+  "updatedAt",
+  "topFive",
+]);
+
+const PREVIEW_ENTRY_KEYS = Object.freeze([
+  "rank",
+  "playerId",
+  "displayName",
+  "gradYear",
+  "position",
+  "state",
+  "photoUrl",
+  "overallRating",
+  "isVerified",
+  "verifiedEvent",
+]);
+
+/**
+ * Strict boolean normalization matching frontend src/config/verification.js.
+ */
+function isAthleteVerified(player) {
+  return Boolean(player && player.isVerified === true);
+}
+
+/**
+ * Parse a positive finite numeric rating or return null.
+ */
+function parseRating(raw) {
+  if (raw === null || raw === undefined || raw === "" || typeof raw === "boolean") {
+    return null;
+  }
+  const num = Number(raw);
+  return Number.isFinite(num) && num > 0 ? num : null;
+}
+
+/**
+ * Resolve an athlete's overall rating consistently with authenticated views
+ * (max across top-level dnaScore and combineHistory entries).
+ */
+function extractOverallRating(player) {
+  if (!player || typeof player !== "object") return 0;
+
+  let best = parseRating(player.dnaScore ?? player.overallRating ?? player.score);
+
+  if (Array.isArray(player.combineHistory)) {
+    for (const entry of player.combineHistory) {
+      if (!entry || typeof entry !== "object") continue;
+      const candidate = parseRating(entry.dnaScore ?? entry.score);
+      if (candidate !== null && (best === null || candidate > best)) {
+        best = candidate;
+      }
+    }
+  }
+
+  return best !== null ? Number(best.toFixed(1)) : 0;
+}
+
+const PREVIEW_RELEVANT_FIELDS = Object.freeze([
+  "name",
+  "gradYear",
+  "primaryPos",
+  "state",
+  "avatar",
+  "photo",
+  "dnaScore",
+  "overallRating",
+  "score",
+  "combineHistory",
+  "isVerified",
+  "verifiedEvent",
+  "combineEvent",
+  "combineLocation",
+  "combineDate",
+  "isHidden",
+  "profileHidden",
+]);
+
+const MAX_INLINE_DATA_URL_CHARS = 65000;
+
+/**
+ * Deterministic canonical JSON serialization for deep equality checks on preview-relevant fields.
+ */
+function stableSerialize(value) {
+  if (value === null || value === undefined) return "null";
+  if (typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => stableSerialize(item)).join(",")}]`;
+  }
+  const keys = Object.keys(value).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${stableSerialize(value[k])}`).join(",")}}`;
+}
+
+/**
+ * Return true iff any preview-relevant field changed between beforeData and afterData.
+ * Allows syncPublicLeaderboardPreview to short-circuit writes like view-count increments or GPA edits.
+ */
+function hasPreviewRelevantChange(beforeData, afterData) {
+  if (!beforeData || !afterData) return true;
+  for (const field of PREVIEW_RELEVANT_FIELDS) {
+    if (stableSerialize(beforeData[field]) !== stableSerialize(afterData[field])) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Sanitize optional photo URL:
+ * - Allows https: URLs ONLY (rejects http:, javascript:, etc.)
+ * - Caps inline data:image/ base64 payloads at <= 65,000 chars so 5 entries cannot exceed Firestore's 1 MiB doc limit
+ */
+function sanitizePhotoUrl(rawUrl) {
+  if (typeof rawUrl !== "string") return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(trimmed)) {
+    return trimmed.length <= MAX_INLINE_DATA_URL_CHARS ? trimmed : null;
+  }
+  if (trimmed.length > 2048) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:") {
+      return parsed.href;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/**
+ * Extract an optional verified event label (e.g. "Nov 2026 Combine") when verified.
+ */
+function extractVerifiedEvent(player) {
+  if (!isAthleteVerified(player)) return null;
+
+  if (typeof player.verifiedEvent === "string" && player.verifiedEvent.trim()) {
+    return player.verifiedEvent.trim().slice(0, 120);
+  }
+
+  const location =
+    (typeof player.combineEvent?.name === "string" && player.combineEvent.name.trim()) ||
+    (typeof player.combineEvent?.location === "string" && player.combineEvent.location.trim()) ||
+    (typeof player.combineLocation === "string" && player.combineLocation.trim()) ||
+    "";
+
+  const rawDate =
+    (typeof player.combineEvent?.date === "string" && player.combineEvent.date.trim()) ||
+    (typeof player.combineDate === "string" && player.combineDate.trim()) ||
+    (Array.isArray(player.combineHistory) && player.combineHistory.length > 0
+      ? String(player.combineHistory[player.combineHistory.length - 1]?.date || "").trim()
+      : "");
+
+  let formattedDate = "";
+  if (rawDate) {
+    const parsed = new Date(rawDate);
+    if (!Number.isNaN(parsed.getTime())) {
+      formattedDate = parsed.toLocaleDateString("en-US", {
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      });
+    } else {
+      formattedDate = rawDate.slice(0, 32);
+    }
+  }
+
+  if (formattedDate && location) {
+    if (location.toLowerCase().includes(formattedDate.toLowerCase())) {
+      return location.slice(0, 120);
+    }
+    return `${formattedDate} \u2022 ${location}`.slice(0, 120);
+  }
+
+  const result = (location || formattedDate).trim();
+  return result ? result.slice(0, 120) : null;
+}
+
+/**
+ * Parse a valid 4-digit graduation year (2020-2040) or return null.
+ */
+function normalizeGradYear(raw) {
+  const num = Number(raw);
+  if (!Number.isInteger(num) || num < 2020 || num > 2040) return null;
+  return num;
+}
+
+/**
+ * Pure aggregation & strict allow-list sanitizer for public_leaderboard/preview.
+ * Accepts an array of raw player records ({ id / playerId, ...data }).
+ * Strips all PII, combine splits, drill sub-scores, scoutNotes, and ranks #6+.
+ */
+function buildLeaderboardPreview(rawPlayers = [], { now = new Date() } = {}) {
+  const list = Array.isArray(rawPlayers) ? rawPlayers : [];
+  const active = [];
+  const gradYearSet = new Set();
+  let verifiedCount = 0;
+
+  for (const raw of list) {
+    if (!raw || typeof raw !== "object") continue;
+    if (raw.isHidden === true || raw.profileHidden === true) continue;
+
+    const playerId = String(raw.id ?? raw.playerId ?? "").trim();
+    if (!playerId) continue;
+
+    const displayName =
+      typeof raw.name === "string" && raw.name.trim()
+        ? raw.name.trim().slice(0, 120)
+        : "Athlete";
+    const gradYear = normalizeGradYear(raw.gradYear);
+    if (gradYear !== null) {
+      gradYearSet.add(gradYear);
+    }
+
+    const position =
+      typeof raw.primaryPos === "string" && raw.primaryPos.trim()
+        ? raw.primaryPos.trim().slice(0, 30)
+        : "ATH";
+    const state =
+      typeof raw.state === "string" && raw.state.trim()
+        ? raw.state.trim().toUpperCase().slice(0, 20)
+        : "";
+    const photoUrl = sanitizePhotoUrl(raw.avatar || raw.photo || null);
+    const overallRating = extractOverallRating(raw);
+    const isVerified = isAthleteVerified(raw);
+    const verifiedEvent = extractVerifiedEvent(raw);
+
+    if (isVerified) {
+      verifiedCount += 1;
+    }
+
+    active.push({
+      playerId,
+      displayName,
+      gradYear,
+      position,
+      state,
+      photoUrl,
+      overallRating,
+      isVerified,
+      verifiedEvent,
+    });
+  }
+
+  // Sort identically to authenticated leaderboard:
+  // 1) overallRating desc, 2) isVerified === true first on ties, 3) displayName asc, 4) playerId asc
+  active.sort((a, b) => {
+    if (b.overallRating !== a.overallRating) {
+      return b.overallRating - a.overallRating;
+    }
+    if (a.isVerified !== b.isVerified) {
+      return a.isVerified ? -1 : 1;
+    }
+    const nameDiff = a.displayName.localeCompare(b.displayName, "en", { sensitivity: "base" });
+    if (nameDiff !== 0) return nameDiff;
+    return a.playerId.localeCompare(b.playerId);
+  });
+
+  // Strict allow-list output (max 5 entries, 10 exact keys each)
+  const topFive = active.slice(0, MAX_PREVIEW_ENTRIES).map((entry, idx) => ({
+    rank: idx + 1,
+    playerId: entry.playerId,
+    displayName: entry.displayName,
+    gradYear: entry.gradYear,
+    position: entry.position,
+    state: entry.state,
+    photoUrl: entry.photoUrl,
+    overallRating: entry.overallRating,
+    isVerified: entry.isVerified,
+    verifiedEvent: entry.verifiedEvent,
+  }));
+
+  const gradYears = Array.from(gradYearSet).sort((a, b) => a - b);
+  const updatedAt =
+    now instanceof Date && !Number.isNaN(now.getTime())
+      ? now.toISOString()
+      : new Date().toISOString();
+
+  return {
+    totalActive: active.length,
+    verifiedCount,
+    gradYears,
+    updatedAt,
+    topFive,
+  };
+}
+
+/**
+ * Recompute and write /artifacts/{appId}/public/data/public_leaderboard/preview from /players.
+ */
+async function syncLeaderboardPreviewForApp(db, rawAppId, { now = new Date() } = {}) {
+  const cleanAppId = assertSafeId(rawAppId, "appId");
+  const playersSnap = await db
+    .collection(`artifacts/${cleanAppId}/public/data/players`)
+    .get();
+
+  const rawPlayers = playersSnap.docs.map((docSnap) => ({
+    id: docSnap.id,
+    ...docSnap.data(),
+  }));
+
+  const preview = buildLeaderboardPreview(rawPlayers, { now });
+
+  await db
+    .doc(`artifacts/${cleanAppId}/public/data/public_leaderboard/preview`)
+    .set(preview);
+
+  return preview;
+}
+
+module.exports = {
+  MAX_PREVIEW_ENTRIES,
+  MAX_INLINE_DATA_URL_CHARS,
+  PREVIEW_TOP_LEVEL_KEYS,
+  PREVIEW_ENTRY_KEYS,
+  PREVIEW_RELEVANT_FIELDS,
+  isAthleteVerified,
+  hasPreviewRelevantChange,
+  sanitizePhotoUrl,
+  extractOverallRating,
+  extractVerifiedEvent,
+  buildLeaderboardPreview,
+  syncLeaderboardPreviewForApp,
+};

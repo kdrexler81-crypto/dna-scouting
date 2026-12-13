@@ -308,6 +308,8 @@ async function seedEmulatorState() {
     state: 'NJ',
     gpa: '3.90',
     dnaScore: 8.6,
+    isVerified: true,
+    verifiedEvent: 'Oct 2026 Combine',
     height: `5'6"`,
     weight: 128,
     hudlLink: 'https://www.hudl.com/video/3/99999/testclip',
@@ -383,6 +385,7 @@ async function seedEmulatorState() {
     state: 'NJ',
     gpa: '3.70',
     dnaScore: 8.1,
+    isVerified: false,
     metrics: {
       sprint: '5.05s',
       shuttle: '4.45s',
@@ -493,6 +496,40 @@ async function seedEmulatorState() {
     title: 'DNA Flag Ratings Local Test Clinic Results Posted',
     category: 'GLOBAL',
     timestamp: Date.now() - 3600000,
+  });
+
+  // Seed sanitized public_leaderboard/preview matching the initial 2 seeded players
+  await setFirestoreDoc('public_leaderboard', 'preview', {
+    totalActive: 2,
+    verifiedCount: 1,
+    gradYears: [2028, 2029],
+    updatedAt: new Date().toISOString(),
+    topFive: [
+      {
+        rank: 1,
+        playerId: 'player-athlete-1',
+        displayName: CREDENTIALS.athlete.name,
+        gradYear: 2028,
+        position: 'QB',
+        state: 'NJ',
+        photoUrl: null,
+        overallRating: 8.6,
+        isVerified: true,
+        verifiedEvent: 'Oct 2026 Combine',
+      },
+      {
+        rank: 2,
+        playerId: 'player-disposable',
+        displayName: CREDENTIALS.disposable.name,
+        gradYear: 2029,
+        position: 'WR',
+        state: 'NJ',
+        photoUrl: null,
+        overallRating: 8.1,
+        isVerified: false,
+        verifiedEvent: null,
+      },
+    ],
   });
 
   return { athleteUser, scoutUser, parentUser, adminUser, disposableUser };
@@ -2173,5 +2210,122 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
     });
     await expect(page.getByText(/Not authorized as an administrator/i)).toBeVisible({ timeout: 10000 });
     await expect(page).toHaveURL(/\/$/);
+  });
+
+  test('Public Leaderboard Preview, Backfill Auth Gate, Verification Badges, and RecruiterPortal Verified Only Filter', async ({ page }) => {
+    // Seed 5 additional players (total 7 active) including a rating tie (9.1 Verified vs 9.1 Athlete Submitted) and ranks #6-#7
+    const extraPlayers = [
+      { id: 'player-extra-1', name: 'Avery Unverified Tie', primaryPos: 'WR', gradYear: 2027, city: 'Miami', state: 'FL', gpa: '3.80', dnaScore: 9.1, isVerified: false, isHidden: false, metrics: { sprint: '4.85s', shuttle: '4.30s' } },
+      { id: 'player-extra-2', name: 'Zoe Verified Tie', primaryPos: 'QB', gradYear: 2027, city: 'Newark', state: 'NJ', gpa: '3.95', dnaScore: 9.1, isVerified: true, verifiedEvent: 'Nov 2026 Combine', isHidden: false, metrics: { sprint: '4.88s', shuttle: '4.28s' } },
+      { id: 'player-extra-3', name: 'Maya Top Verified', primaryPos: 'DB', gradYear: 2026, city: 'Austin', state: 'TX', gpa: '4.00', dnaScore: 9.5, isVerified: true, verifiedEvent: 'Oct 2026 Showcase', isHidden: false, metrics: { sprint: '4.75s', shuttle: '4.18s' } },
+      { id: 'player-extra-4', name: 'Sienna Rank Five', primaryPos: 'ATH', gradYear: 2028, city: 'Tampa', state: 'FL', gpa: '3.60', dnaScore: 8.4, isVerified: false, isHidden: false, metrics: { sprint: '5.01s' } },
+      { id: 'player-extra-6', name: 'Rank Six Secret Prospect', primaryPos: 'LB', gradYear: 2029, city: 'Erie', state: 'PA', gpa: '3.50', dnaScore: 7.5, isVerified: false, isHidden: false, metrics: { sprint: '5.12s' } },
+    ];
+    for (const p of extraPlayers) {
+      await setFirestoreDoc('players', p.id, p);
+    }
+
+    // 1. Verify backfillLeaderboardPreview enforces Admin auth and path-traversal protection
+    const unauthBackfill = await invokeCallable('backfillLeaderboardPreview', { appId: APP_ID }, null);
+    expect(unauthBackfill.ok).toBe(false);
+    expect(unauthBackfill.body?.error?.status).toBe('UNAUTHENTICATED');
+
+    const scoutSignIn = await signInWithPasswordEmulator(CREDENTIALS.scout);
+    const scoutBackfill = await invokeCallable('backfillLeaderboardPreview', { appId: APP_ID }, scoutSignIn.idToken);
+    expect(scoutBackfill.ok).toBe(false);
+    expect(scoutBackfill.body?.error?.status).toBe('PERMISSION_DENIED');
+
+    const adminSignIn = await signInWithPasswordEmulator(CREDENTIALS.admin);
+    const badPathBackfill = await invokeCallable('backfillLeaderboardPreview', { appId: '../evil' }, adminSignIn.idToken);
+    expect(badPathBackfill.ok).toBe(false);
+
+    const okBackfill = await invokeCallable('backfillLeaderboardPreview', { appId: APP_ID }, adminSignIn.idToken);
+    expect(okBackfill.ok).toBe(true);
+    expect(okBackfill.body?.result?.totalActive).toBe(7);
+    expect(okBackfill.body?.result?.verifiedCount).toBe(3);
+    expect(okBackfill.body?.result?.topFiveCount).toBe(5);
+
+    // 2. Logged-out teaser-gated leaderboard: real counts, exactly 5 rows, Verified tie-breaker, locked splits, blurred #6+ gate, zero #6+ leaks
+    const consoleErrors = [];
+    page.on('console', (msg) => {
+      if (msg.type() !== 'error') return;
+      const text = msg.text();
+      const url = msg.location()?.url || '';
+      if (/(google\.com\/s2\/favicons|gstatic\.com\/faviconV2)/i.test(url) && /404/.test(text)) {
+        return;
+      }
+      if (url.includes('/_vercel/insights') || /_vercel\/insights/i.test(text)) {
+        return;
+      }
+      consoleErrors.push(url ? `${text} (${url})` : text);
+    });
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+    const headerStats = page.getByTestId('leaderboard-header-stats');
+    await expect(headerStats).toContainText('7', { timeout: 15000 });
+    await expect(headerStats).toContainText('Active Athletes');
+    await expect(headerStats).toContainText('3');
+    await expect(headerStats).toContainText('Verified');
+
+    const previewRows = page.getByTestId('leaderboard-preview-row');
+    await expect(previewRows).toHaveCount(5);
+
+    // Rank #1 Maya -> #2 Zoe Verified Tie -> #3 Avery Unverified Tie
+    await expect(previewRows.nth(0)).toContainText('Maya Top Verified');
+    await expect(previewRows.nth(1)).toContainText('Zoe Verified Tie');
+    await expect(previewRows.nth(2)).toContainText('Avery Unverified Tie');
+    await expect(page.getByTestId('locked-metric-cell').first()).toBeVisible();
+
+    const signupGate = page.getByTestId('leaderboard-signup-gate');
+    await expect(signupGate).toBeVisible();
+    await expect(signupGate).toContainText(/Create a free account to view all 7 ranked athletes/i);
+
+    const bodyText = await page.evaluate(() => document.body.innerText || '');
+    expect(bodyText).not.toContain('Rank Six Secret Prospect');
+    expect(bodyText).not.toContain('4.75s');
+
+    // Clicking Rank #2 opens sanitized preview profile with Verified badge + event attribution and zero errors
+    await previewRows.nth(1).click();
+    await expect(page).toHaveURL(/\/player\/player-extra-2$/);
+    await expect(page.getByRole('heading', { name: 'Zoe Verified Tie' })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('verification-badge-verified').first()).toContainText('Nov 2026 Combine');
+    await expect(page.getByText(/Verified Metrics & Contact Locked/i)).toBeVisible();
+
+    // 3. Log in as approved .edu Scout -> RecruiterPortal Verified Only defaults OFF, toggles ON cleanly, updates counts, shows unlocked metrics
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await loginViaModal(page, {
+      roleMenuLabel: 'College Scout Login',
+      email: CREDENTIALS.scout.email,
+      password: CREDENTIALS.scout.password,
+    });
+    await expect(page).toHaveURL(/\/scout(\?.*)?$/);
+    await dismissTutorialIfOpen(page);
+
+    const verifiedToggle = page.getByTestId('recruiter-verified-only-toggle');
+    await expect(verifiedToggle).toBeVisible();
+    await expect(verifiedToggle).toHaveAttribute('aria-pressed', 'false');
+
+    const filteredCount = page.getByTestId('recruiter-filtered-count');
+    await expect(filteredCount).toHaveText('Showing 7 athletes (3 verified)');
+    await expect(page.getByText('Avery Unverified Tie').first()).toBeVisible();
+    await expect(page.getByText('Rank Six Secret Prospect').first()).toBeVisible();
+
+    // Toggle Verified Only ON -> hides Athlete Submitted rows and updates count
+    await verifiedToggle.click();
+    await expect(verifiedToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(filteredCount).toHaveText('Showing 3 verified athletes');
+    await expect(page.getByText('Zoe Verified Tie').first()).toBeVisible();
+    await expect(page.getByText('Avery Unverified Tie')).toHaveCount(0);
+    await expect(page.getByText('Rank Six Secret Prospect')).toHaveCount(0);
+
+    // Authenticated profile view shows unlocked combine splits cleanly
+    await page.getByText('Zoe Verified Tie').first().click();
+    await expect(page).toHaveURL(/\/player\/player-extra-2$/);
+    await expect(page.getByText('4.88s').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/Verified Metrics & Contact Locked/i)).toHaveCount(0);
+
+    expect(consoleErrors, `Unexpected console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
   });
 });
