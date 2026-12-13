@@ -16,7 +16,7 @@ const DIVISIONS = [
   {
     name: 'NCAA D3',
     badgeClass: 'text-slate-800 bg-slate-100 border-slate-300',
-    eligibilityCenter: 'Institutional Admissions (no NCAA Eligibility Center required)',
+    eligibilityCenter: 'Institutional Admissions (Free NCAA Profile Page ID for domestic D3)',
     academicBaseline:
       'Set directly by each university’s admissions office—strong high school GPA and college-prep coursework drive acceptance and awards.',
     scholarshipStructure:
@@ -44,7 +44,7 @@ const DIVISIONS = [
     scholarshipStructure:
       'Varies by NJCAA division (D1/D2 offer athletic aid; D3 is non-scholarship) paired with lower two-year base tuition.',
     flagPathway:
-      'Growing two-year collegiate varsity pathway for immediate playing time, development, and four-year transfer.',
+      'Elevated to full NJCAA championship sport beginning in 2027–28 (inaugural championship Spring 2028); two-year varsity pathway for immediate playing time and transfer.',
   },
 ];
 

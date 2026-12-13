@@ -397,10 +397,13 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
       {
         route: '/guides/eligibility',
         expectedVisuals: [
+          'guide-visual-account-picker',
           'guide-visual-division-comparison',
+          'guide-visual-registration-checklist',
           'guide-visual-clearinghouse-milestones',
         ],
         minSvgs: 0,
+        officialResourcesMinLinks: 6,
       },
       {
         route: '/guides/verification-standards',
@@ -478,6 +481,27 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
               }
             )
             .toBe(true);
+        }
+      }
+
+      if (guide.officialResourcesMinLinks) {
+        const resourcesBox = page.getByTestId('guide-official-resources');
+        await resourcesBox.scrollIntoViewIfNeeded();
+        await expect(resourcesBox).toBeVisible();
+
+        const externalLinks = resourcesBox.locator('a[href]');
+        const linkCount = await externalLinks.count();
+        expect(
+          linkCount,
+          `Expected at least ${guide.officialResourcesMinLinks} official links on ${guide.route}`
+        ).toBeGreaterThanOrEqual(guide.officialResourcesMinLinks);
+
+        for (let i = 0; i < linkCount; i++) {
+          const link = externalLinks.nth(i);
+          const href = (await link.getAttribute('href')) || '';
+          const rel = (await link.getAttribute('rel')) || '';
+          expect(href, `Non-HTTPS official link at index ${i}: ${href}`).toMatch(/^https:\/\//);
+          expect(rel, `Missing noopener on official link at index ${i}: ${href}`).toMatch(/\bnoopener\b/);
         }
       }
 
