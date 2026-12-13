@@ -1,7 +1,7 @@
 // src/components/guides/FilmCameraAngleDiagram.jsx
 import React from 'react';
 
-export const FilmCameraAngleDiagram = () => {
+export const FilmCameraAngleDiagram = ({ showCaptions = true } = {}) => {
   return (
     <div
       data-testid="guide-visual-film-camera-angles"
@@ -209,36 +209,41 @@ export const FilmCameraAngleDiagram = () => {
           </svg>
         </div>
 
-        {/* 2-Column Takeaway Captions */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-          <div className="bg-emerald-50/50 border border-emerald-200 rounded-xl p-4 space-y-2">
-            <span className="inline-block font-metric text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 bg-white border border-emerald-200 px-2 py-0.5 rounded">
-              Coach-Ready Camera Angles
-            </span>
-            <ul className="space-y-1.5 text-xs sm:text-[13px] text-slate-700 leading-relaxed">
-              <li>
-                <strong className="text-slate-900">Elevated Midfield / Press Box:</strong> Shows the QB, 7-yard rusher, full route stems, and deep secondary in one wide landscape frame.
-              </li>
-              <li>
-                <strong className="text-slate-900">High End-Zone Angle:</strong> Ideal secondary view for evaluating hip transitions, defensive leverage, and open-field flag-pull angles.
-              </li>
-            </ul>
-          </div>
+        {showCaptions ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+            <div className="bg-emerald-50/50 border border-emerald-200 rounded-xl p-4 space-y-2">
+              <span className="inline-block font-metric text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 bg-white border border-emerald-200 px-2 py-0.5 rounded">
+                Coach-Ready Camera Angles
+              </span>
+              <ul className="space-y-1.5 text-xs sm:text-[13px] text-slate-700 leading-relaxed">
+                <li>
+                  <strong className="text-slate-900">Elevated Midfield / Press Box:</strong> Shows the QB, 7-yard rusher, full route stems, and deep secondary in one wide landscape frame.
+                </li>
+                <li>
+                  <strong className="text-slate-900">High End-Zone Angle:</strong> Ideal secondary view for evaluating hip transitions, defensive leverage, and open-field flag-pull angles.
+                </li>
+              </ul>
+            </div>
 
-          <div className="bg-rose-50/50 border border-rose-200 rounded-xl p-4 space-y-2">
-            <span className="inline-block font-metric text-[10px] font-extrabold uppercase tracking-wider text-rose-800 bg-white border border-rose-200 px-2 py-0.5 rounded">
-              Skip-Worthy Camera Angles
-            </span>
-            <ul className="space-y-1.5 text-xs sm:text-[13px] text-slate-700 leading-relaxed">
-              <li>
-                <strong className="text-slate-900">Ground-Level Tight Zoom:</strong> Hides defensive coverage shells and route spacing, making it impossible to grade play speed or reads.
-              </li>
-              <li>
-                <strong className="text-slate-900">Behind-the-Bench Obstructed:</strong> Players walking across the frame block the snap, pre-snap alignment, and finish of the play.
-              </li>
-            </ul>
+            <div className="bg-rose-50/50 border border-rose-200 rounded-xl p-4 space-y-2">
+              <span className="inline-block font-metric text-[10px] font-extrabold uppercase tracking-wider text-rose-800 bg-white border border-rose-200 px-2 py-0.5 rounded">
+                Skip-Worthy Camera Angles
+              </span>
+              <ul className="space-y-1.5 text-xs sm:text-[13px] text-slate-700 leading-relaxed">
+                <li>
+                  <strong className="text-slate-900">Ground-Level Tight Zoom:</strong> Hides defensive coverage shells and route spacing, making it impossible to grade play speed or reads.
+                </li>
+                <li>
+                  <strong className="text-slate-900">Behind-the-Bench Obstructed:</strong> Players walking across the frame block the snap, pre-snap alignment, and finish of the play.
+                </li>
+              </ul>
+            </div>
           </div>
-        </div>
+        ) : (
+          <p className="mt-3 text-xs text-slate-600 leading-relaxed">
+            Overhead field schematic showing camera viewing cones across the quarterback, 7-yard rusher, route stems, and deep secondary—see the real-field photo comparison directly below.
+          </p>
+        )}
       </div>
     </div>
   );

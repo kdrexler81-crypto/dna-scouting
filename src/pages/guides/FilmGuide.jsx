@@ -76,7 +76,7 @@ export const FilmGuide = () => {
         <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
           You do not need an expensive camera crew. A smartphone or camcorder on a sturdy tripod from elevated bleachers produces better recruiting film than handheld sideline zoom.
         </p>
-        <FilmCameraAngleDiagram />
+        <FilmCameraAngleDiagram showCaptions={false} />
         <FilmCameraAngleExamples />
         <ul className="space-y-2.5 text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-2xl p-5">
           <li><strong>Shoot landscape (horizontal) only:</strong> Vertical phone video cuts off receivers, safeties, and spacing—coaches cannot judge coverage or route leverage.</li>

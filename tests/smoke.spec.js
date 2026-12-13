@@ -444,6 +444,20 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
         await exampleContainer.scrollIntoViewIfNeeded();
         await expect(exampleContainer).toBeVisible();
 
+        await expect(
+          exampleContainer.getByText('COACH-READY CAMERA ANGLES (RECOMMENDED)', { exact: true })
+        ).toBeVisible();
+        await expect(
+          exampleContainer.getByText('SKIP-WORTHY CAMERA ANGLES (AVOID)', { exact: true })
+        ).toBeVisible();
+
+        const cards = exampleContainer.getByTestId('camera-angle-card');
+        await expect(cards).toHaveCount(guide.cameraExampleImages);
+        await expect(exampleContainer.getByRole('heading', { name: 'Elevated Midfield / Press Box' })).toBeVisible();
+        await expect(exampleContainer.getByRole('heading', { name: 'High End-Zone Angle' })).toBeVisible();
+        await expect(exampleContainer.getByRole('heading', { name: 'Ground-Level Tight Zoom' })).toBeVisible();
+        await expect(exampleContainer.getByRole('heading', { name: 'Behind-the-Bench Obstructed' })).toBeVisible();
+
         const imgs = exampleContainer.locator('img');
         const imgCount = await imgs.count();
         expect(
