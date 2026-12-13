@@ -279,4 +279,87 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
       await expect(council.getByText(/Founding Council Seat 01/i)).toBeVisible();
     }
   });
+
+  test('role hub visuals and screenshots load cleanly with zero broken images and zero 390x844 overflow', async ({ page }) => {
+    const pageErrors = [];
+    const consoleErrors = [];
+
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' && !isBenignExternalResourceError(msg)) {
+        const loc = msg.location()?.url ? ` (${msg.location().url})` : '';
+        consoleErrors.push(`${msg.text()}${loc}`);
+      }
+    });
+
+    const hubExpectations = [
+      {
+        route: '/for-athletes',
+        expectedVisuals: ['hub-visual-athlete-profile', 'hub-visual-scoring-weights'],
+        minImages: 1,
+      },
+      {
+        route: '/for-parents',
+        expectedVisuals: [
+          'hub-visual-parent-public-gated',
+          'hub-visual-parent-coach-unlocked',
+          'hub-visual-four-year-timeline',
+        ],
+        minImages: 2,
+      },
+      {
+        route: '/for-recruiters',
+        expectedVisuals: ['hub-visual-recruiter-leaderboard', 'hub-visual-recruiter-compliance-inbox'],
+        minImages: 2,
+      },
+    ];
+
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    for (const hub of hubExpectations) {
+      await page.goto(hub.route, { waitUntil: 'domcontentloaded' });
+
+      const allHubVisuals = page.locator('[data-testid^="hub-visual-"]');
+      await expect(allHubVisuals).toHaveCount(hub.expectedVisuals.length);
+
+      for (const testId of hub.expectedVisuals) {
+        const el = page.getByTestId(testId);
+        await el.scrollIntoViewIfNeeded();
+        await expect(el, `Visual ${testId} not visible on ${hub.route}`).toBeVisible();
+      }
+
+      const imgs = page.locator('[data-testid^="hub-visual-"] img');
+      const imgCount = await imgs.count();
+      expect(imgCount, `Expected at least ${hub.minImages} screenshots on ${hub.route}`).toBeGreaterThanOrEqual(
+        hub.minImages
+      );
+
+      for (let i = 0; i < imgCount; i++) {
+        const img = imgs.nth(i);
+        await img.scrollIntoViewIfNeeded();
+        await expect
+          .poll(
+            async () =>
+              img.evaluate((node) => node.complete && node.naturalWidth > 0),
+            {
+              timeout: 10000,
+              message: `Broken image at index ${i} on ${hub.route}`,
+            }
+          )
+          .toBe(true);
+      }
+
+      const overflow = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      expect(
+        overflow.scrollWidth,
+        `Horizontal overflow on ${hub.route}: scrollWidth=${overflow.scrollWidth}, innerWidth=${overflow.innerWidth}`
+      ).toBeLessThanOrEqual(overflow.innerWidth);
+    }
+
+    expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+    expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+  });
 });

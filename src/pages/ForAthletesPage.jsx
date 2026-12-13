@@ -3,6 +3,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { HubScreenshotFrame } from '../components/hubs/HubScreenshotFrame';
+import { ScoringWeightVisual } from '../components/hubs/ScoringWeightVisual';
 
 const VERIFIED_METRICS = [
   {
@@ -90,6 +92,36 @@ const ATHLETE_FAQS = [
   },
 ];
 
+const AthleteProfileFallback = () => (
+  <div className="space-y-3 text-left">
+    <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-200">
+      <div>
+        <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
+          Verified DNA Prospect
+        </span>
+        <p className="text-base font-extrabold text-slate-900 mt-1">Maya Brooks (Demo)</p>
+        <p className="text-xs text-slate-500">WR / DB • Class of 2028 • GPA 3.88</p>
+      </div>
+      <div className="text-right bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+        <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">DNA Score</span>
+        <span className="font-metric text-xl font-extrabold text-[#d6336c]">8.6</span>
+      </div>
+    </div>
+    <div className="grid grid-cols-3 gap-2">
+      {[
+        { label: '40-Yd Laser', val: '5.26s' },
+        { label: '5-10-5 Laser', val: '4.72s' },
+        { label: 'L-Drill Laser', val: '7.58s' },
+      ].map((m) => (
+        <div key={m.label} className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center">
+          <span className="block text-[10px] font-bold uppercase text-slate-500">{m.label}</span>
+          <span className="font-metric text-sm font-extrabold text-[#1c7ed6]">{m.val}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
 export const ForAthletesPage = ({ onOpenLogin }) => {
   usePageMeta({
     title: 'For Athletes | Verified Girls Flag Football Profiles — DNA Flag Ratings',
@@ -116,8 +148,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
               <button
                 type="button"
                 onClick={() => onOpenLogin && onOpenLogin('athlete_signup')}
-                className="min-h-[44px] px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white shadow-xs hover:opacity-95 transition-opacity inline-flex items-center gap-2"
-                style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+                className="min-h-[44px] px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-[#1c7ed6] hover:bg-[#1971c2] shadow-xs transition-colors inline-flex items-center gap-2"
               >
                 Claim Your Athlete Profile <ArrowRight size={15} />
               </button>
@@ -140,23 +171,52 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
 
       {/* MAIN CONTENT */}
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-16">
-        {/* SECTION 1: 3-STEP FLOW */}
-        <section aria-labelledby="athlete-steps-heading">
-          <div className="max-w-2xl mb-8">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#d6336c]">
-              3-Step Recruiting Workflow
-            </span>
-            <h2
-              id="athlete-steps-heading"
-              className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1.5"
-            >
-              How Your Verified Profile Works
-            </h2>
-            <p className="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed">
-              No complicated setup. Get tested once, keep your film and grades current, and let verified data do the talking.
-            </p>
+        {/* SECTION 1: ALTERNATING SPLIT — TEXT LEFT, PROFILE SCREENSHOT RIGHT */}
+        <section aria-labelledby="athlete-steps-heading" className="space-y-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            <div className="lg:col-span-5 space-y-4 min-w-0">
+              <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#d6336c]">
+                Your Verified Recruiting Card
+              </span>
+              <h2
+                id="athlete-steps-heading"
+                className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 leading-tight"
+              >
+                One Verified Link for Times, Film, and Academics
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                Coaches evaluate dozens of prospects in a single sitting. Instead of burying your numbers across social bios and emails, your DNA profile displays staff-locked laser splits right beside your GPA, clinic history, and highlight links.
+              </p>
+              <ul className="space-y-2 text-sm text-slate-700 pt-1">
+                <li className="flex items-start gap-2.5">
+                  <span className="font-metric text-xs font-bold text-[#1c7ed6] pt-0.5">01</span>
+                  <span>Electronic laser badges verify each timed combine station.</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="font-metric text-xs font-bold text-[#1c7ed6] pt-0.5">02</span>
+                  <span>Best verified marks carry forward automatically across events.</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="font-metric text-xs font-bold text-[#1c7ed6] pt-0.5">03</span>
+                  <span>Update your GPA, Hudl tape, and Instagram Reels anytime.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div className="lg:col-span-7 min-w-0">
+              <HubScreenshotFrame
+                testId="hub-visual-athlete-profile"
+                label="Verified Athlete Profile"
+                badge="Laser Verified"
+                src="/images/hubs/athlete-profile-verified.webp"
+                alt="Demo verified DNA Flag Ratings athlete profile showing laser-timed 40-yard dash, 5-10-5 shuttle, L-drill, catching percentage, flag pull percentage, and clinic history"
+                caption="Demo profile (fictional athlete): electronic laser-timed splits stay staff-locked while athletes keep academics, awards, and film updated."
+                fallbackPreview={<AthleteProfileFallback />}
+              />
+            </div>
           </div>
 
+          {/* 3-STEP WORKFLOW ROW */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {THREE_STEPS.map((step) => (
               <div
@@ -179,58 +239,44 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
           </div>
         </section>
 
-        {/* SECTION 2: WHAT GETS MEASURED */}
+        {/* SECTION 2: ALTERNATING SPLIT — SCORING WEIGHT DIAGRAM LEFT, STATION BREAKDOWN RIGHT */}
         <section aria-labelledby="athlete-metrics-heading">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
-            <div className="max-w-2xl">
-              <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
-                Combine Standards
-              </span>
-              <h2
-                id="athlete-metrics-heading"
-                className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1.5"
-              >
-                What Gets Tested on Clinic Day
-              </h2>
-              <p className="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed">
-                Your DNA Score weights laser-timed athletic measurables at{' '}
-                <span className="font-metric font-bold text-slate-900">70–75%</span> and clinic skill drills at{' '}
-                <span className="font-metric font-bold text-slate-900">25–30%</span>, adjusted by position so quarterbacks, receivers, defenders, and rushers are judged fairly.
-              </p>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+            <div className="lg:col-span-6 min-w-0">
+              <ScoringWeightVisual />
             </div>
-            <Link
-              to="/guides/verification-standards"
-              className="text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6] hover:underline inline-flex items-center gap-1.5 shrink-0"
-            >
-              Read Full Verification Standards <ArrowRight size={14} />
-            </Link>
-          </div>
 
-          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-            <div className="hidden md:grid md:grid-cols-12 bg-slate-50 border-b border-slate-200 px-6 py-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-              <div className="col-span-3">Station</div>
-              <div className="col-span-3">Timing / Standard</div>
-              <div className="col-span-6">Why College Coaches Care</div>
-            </div>
-            <div className="divide-y divide-slate-200">
-              {VERIFIED_METRICS.map((row) => (
-                <div
-                  key={row.metric}
-                  className="px-5 sm:px-6 py-4 grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-4 items-start"
+            <div className="lg:col-span-6 space-y-5 min-w-0">
+              <div>
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+                  Combine Standards
+                </span>
+                <h2
+                  id="athlete-metrics-heading"
+                  className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1.5"
                 >
-                  <div className="md:col-span-3 font-bold text-sm text-slate-900">
-                    {row.metric}
+                  What Gets Tested on Clinic Day
+                </h2>
+                <p className="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed">
+                  Every station has a clear purpose on a college recruiting board. Timed measurables drive <span className="font-metric font-bold text-slate-900">70–75%</span> of your DNA Score, and clinic drills contribute <span className="font-metric font-bold text-slate-900">25–30%</span>.
+                </p>
+              </div>
+
+              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden divide-y divide-slate-200">
+                {VERIFIED_METRICS.map((row) => (
+                  <div key={row.metric} className="px-5 py-4 space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold text-sm text-slate-900">{row.metric}</span>
+                      <span className="font-metric text-[11px] font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md">
+                        {row.standard}
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                      {row.why}
+                    </p>
                   </div>
-                  <div className="md:col-span-3">
-                    <span className="inline-block font-metric text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-md">
-                      {row.standard}
-                    </span>
-                  </div>
-                  <div className="md:col-span-6 text-sm text-slate-600 leading-relaxed">
-                    {row.why}
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
         </section>
@@ -245,7 +291,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
               id="athlete-guides-heading"
               className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1.5"
             >
-              Start With the Two Guides Every Prospect Needs
+              Start With the Guides Every Prospect Needs
             </h2>
           </div>
 
@@ -323,8 +369,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
             <button
               type="button"
               onClick={() => onOpenLogin && onOpenLogin('athlete_signup')}
-              className="min-h-[44px] px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white hover:opacity-95 transition-opacity inline-flex items-center gap-2"
-              style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+              className="min-h-[44px] px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-[#1c7ed6] hover:bg-[#1971c2] transition-colors inline-flex items-center gap-2"
             >
               Claim Profile <ArrowRight size={15} />
             </button>

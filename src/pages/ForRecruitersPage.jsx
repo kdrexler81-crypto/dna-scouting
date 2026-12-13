@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { AdvisoryCouncilSection } from '../components/AdvisoryCouncilSection';
+import { HubScreenshotFrame } from '../components/hubs/HubScreenshotFrame';
 
 const RECRUITER_CAPABILITIES = [
   {
@@ -65,6 +66,41 @@ const RECRUITER_FAQS = [
   },
 ];
 
+const RecruiterLeaderboardFallback = () => (
+  <div className="space-y-2 text-left text-xs">
+    <div className="grid grid-cols-4 font-extrabold uppercase tracking-wider text-slate-500 pb-2 border-b border-slate-200">
+      <span>Athlete</span>
+      <span>DNA</span>
+      <span>Shuttle</span>
+      <span>GPA</span>
+    </div>
+    {[
+      { name: 'Elena Carter (QB)', score: '8.9', shuttle: '4.68s', gpa: '3.95' },
+      { name: 'Maya Brooks (WR)', score: '8.6', shuttle: '4.72s', gpa: '3.88' },
+      { name: 'Jordan Hayes (RUSH)', score: '8.4', shuttle: '4.76s', gpa: '3.72' },
+    ].map((row) => (
+      <div key={row.name} className="grid grid-cols-4 py-1.5 border-b border-slate-100 items-center">
+        <span className="font-bold text-slate-900 truncate pr-2">{row.name}</span>
+        <span className="font-metric font-extrabold text-[#d6336c]">{row.score}</span>
+        <span className="font-metric text-slate-700">{row.shuttle}</span>
+        <span className="font-metric text-slate-700">{row.gpa}</span>
+      </div>
+    ))}
+  </div>
+);
+
+const ComplianceInboxFallback = () => (
+  <div className="space-y-2.5 text-left text-xs">
+    <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+      <span className="font-extrabold text-slate-900">Maya Brooks • WR • Class of 2028</span>
+      <span className="font-metric font-extrabold text-[#d6336c]">8.6</span>
+    </div>
+    <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700 leading-relaxed">
+      Compliance Engine Active: outbound college coach messages route through the athlete’s Parent/Guardian Dashboard for approval before delivery.
+    </div>
+  </div>
+);
+
 export const ForRecruitersPage = ({ onOpenLogin }) => {
   usePageMeta({
     title: 'For College Recruiters | Verified Girls Flag Football Scouting — DNA Flag Ratings',
@@ -115,37 +151,80 @@ export const ForRecruitersPage = ({ onOpenLogin }) => {
 
       {/* MAIN CONTENT */}
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-16">
-        {/* SECTION 1: SCOUTING CAPABILITIES */}
-        <section aria-labelledby="recruiter-tools-heading">
-          <div className="max-w-2xl mb-8">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
-              Scout Portal Overview
-            </span>
-            <h2
-              id="recruiter-tools-heading"
-              className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1.5"
-            >
-              Built Around How College Flag Staffs Actually Recruit
-            </h2>
+        {/* SECTION 1: ALTERNATING SPLIT — TEXT LEFT, RECRUITER LEADERBOARD RIGHT */}
+        <section aria-labelledby="recruiter-tools-heading" className="space-y-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            <div className="lg:col-span-5 space-y-4 min-w-0">
+              <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+                Verified Prospect Database
+              </span>
+              <h2
+                id="recruiter-tools-heading"
+                className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 leading-tight"
+              >
+                Filter Verified Speed, Agility, and GPA in Seconds
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                Sort the national pool by position, graduation year, state, minimum DNA Score, GPA, and exact laser-timed thresholds. Export your filtered shortlist to CSV or drag prospects straight onto your Priority, Interested, and Pass boards.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                {RECRUITER_CAPABILITIES.slice(0, 2).map((item) => (
+                  <div key={item.code} className="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                    <span className="font-metric text-[11px] font-bold text-[#1c7ed6]">{item.code}</span>
+                    <h3 className="text-sm font-extrabold text-slate-900 mt-1">{item.title}</h3>
+                    <p className="text-xs text-slate-600 mt-1 leading-relaxed">{item.body}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 min-w-0">
+              <HubScreenshotFrame
+                testId="hub-visual-recruiter-leaderboard"
+                label="Recruiter Leaderboard"
+                badge="Verified Database"
+                src="/images/hubs/recruiter-leaderboard.webp"
+                alt="Demo college recruiter database showing advanced metric sliders and a sortable table of verified girls flag football prospects with DNA Scores, 40-yard dash, shuttle, max speed, and GPA"
+                caption="Demo scout database (fictional prospects): filter by laser-timed marks, DNA Score, position, graduation class, state, and GPA."
+                fallbackPreview={<RecruiterLeaderboardFallback />}
+              />
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {RECRUITER_CAPABILITIES.map((item) => (
-              <div
-                key={item.code}
-                className="bg-white border border-slate-200 rounded-2xl p-6"
-              >
-                <span className="inline-block font-metric text-xs font-bold text-[#1c7ed6] bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-md mb-3">
-                  {item.code}
-                </span>
-                <h3 className="text-lg font-extrabold text-slate-900 leading-snug">
-                  {item.title}
-                </h3>
-                <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                  {item.body}
-                </p>
+          {/* ALTERNATING SPLIT 2 — COMPLIANCE INBOX LEFT, WORKFLOW RIGHT */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            <div className="lg:col-span-7 lg:order-1 order-2 min-w-0">
+              <HubScreenshotFrame
+                testId="hub-visual-recruiter-compliance-inbox"
+                label="Compliance Inbox"
+                badge="Parent-Moderated"
+                src="/images/hubs/recruiter-compliance-inbox.webp"
+                alt="Demo two-way recruiter compliance inbox showing active prospect conversations and the parent approval compliance engine notice"
+                caption="Demo compliance inbox: verified .edu staffs initiate outreach inside a documented, parent-moderated thread."
+                fallbackPreview={<ComplianceInboxFallback />}
+              />
+            </div>
+
+            <div className="lg:col-span-5 lg:order-2 order-1 space-y-4 min-w-0">
+              <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#d6336c]">
+                Two-Way Compliance Inbox
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 leading-tight">
+                Direct Outreach With Parent Moderation Built In
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                Keep recruiting communication clean, transparent, and compliant. When your staff messages a prospect, her parent or guardian reviews and approves the conversation before delivery—eliminating unmonitored direct messages.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                {RECRUITER_CAPABILITIES.slice(2, 4).map((item) => (
+                  <div key={item.code} className="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                    <span className="font-metric text-[11px] font-bold text-[#1c7ed6]">{item.code}</span>
+                    <h3 className="text-sm font-extrabold text-slate-900 mt-1">{item.title}</h3>
+                    <p className="text-xs text-slate-600 mt-1 leading-relaxed">{item.body}</p>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
           </div>
         </section>
 

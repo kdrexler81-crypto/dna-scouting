@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { AdvisoryCouncilSection } from '../components/AdvisoryCouncilSection';
+import { HubScreenshotFrame } from '../components/hubs/HubScreenshotFrame';
+import { FourYearTimelineGraphic } from '../components/hubs/FourYearTimelineGraphic';
 
 const REALITY_POINTS = [
   {
@@ -92,6 +94,52 @@ const PARENT_FAQS = [
   },
 ];
 
+const PublicGatedFallback = () => (
+  <div className="space-y-3 text-left">
+    <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+      <div>
+        <p className="text-sm font-extrabold text-slate-900">Maya Brooks (Demo)</p>
+        <p className="text-xs text-slate-500">WR / DB • Class of 2028</p>
+      </div>
+      <span className="font-metric text-base font-extrabold text-[#d6336c]">8.6</span>
+    </div>
+    <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center">
+      <p className="text-xs font-extrabold text-slate-900">Verified Metrics &amp; Contact Locked</p>
+      <p className="text-[11px] text-slate-500 mt-1">
+        Laser-timed splits, clinic history, and guardian contact stay blurred to public visitors.
+      </p>
+    </div>
+  </div>
+);
+
+const CoachUnlockedFallback = () => (
+  <div className="space-y-3 text-left">
+    <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+      <div>
+        <p className="text-sm font-extrabold text-slate-900">Maya Brooks (Demo)</p>
+        <p className="text-xs text-slate-500">WR / DB • Class of 2028 • GPA 3.88</p>
+      </div>
+      <span className="text-[10px] font-extrabold uppercase tracking-wider bg-[#1c7ed6] text-white px-2.5 py-1 rounded-lg">
+        Message Athlete
+      </span>
+    </div>
+    <div className="grid grid-cols-3 gap-2 text-center">
+      <div className="bg-slate-50 border border-slate-200 rounded-lg p-2">
+        <span className="block text-[9px] font-bold text-slate-500 uppercase">40-Yd</span>
+        <span className="font-metric text-xs font-extrabold text-[#1c7ed6]">5.26s</span>
+      </div>
+      <div className="bg-slate-50 border border-slate-200 rounded-lg p-2">
+        <span className="block text-[9px] font-bold text-slate-500 uppercase">Shuttle</span>
+        <span className="font-metric text-xs font-extrabold text-[#1c7ed6]">4.72s</span>
+      </div>
+      <div className="bg-slate-50 border border-slate-200 rounded-lg p-2">
+        <span className="block text-[9px] font-bold text-slate-500 uppercase">L-Drill</span>
+        <span className="font-metric text-xs font-extrabold text-slate-900">7.58s</span>
+      </div>
+    </div>
+  </div>
+);
+
 export const ForParentsPage = ({ onOpenLogin }) => {
   usePageMeta({
     title: 'For Parents | College Girls Flag Football Recruiting Guide — DNA Flag Ratings',
@@ -155,7 +203,66 @@ export const ForParentsPage = ({ onOpenLogin }) => {
 
       {/* MAIN CONTENT */}
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-16">
-        {/* SECTION 1: PROTECTING FAMILIES FROM HYPE */}
+        {/* SECTION 1: SIDE-BY-SIDE PRIVACY GATING COMPARISON */}
+        <section aria-labelledby="parent-privacy-comparison-heading" className="space-y-6">
+          <div className="max-w-3xl">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#059669]">
+              Privacy &amp; Safety Built In
+            </span>
+            <h2
+              id="parent-privacy-comparison-heading"
+              className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1.5"
+            >
+              What the Public Sees vs. Verified .edu College Coaches
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed">
+              Your daughter’s verified drill numbers and family contact pathways are never left open on the public internet. Compare the exact logged-out public view beside the approved `.edu` college coach view below.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <HubScreenshotFrame
+              testId="hub-visual-parent-public-gated"
+              label="Public Visitor View — Contact & Verified Data Gated"
+              badge="Public View"
+              src="/images/hubs/parent-public-gated.webp"
+              alt="Demo public visitor profile view showing verified laser metrics, clinic history, and guardian contact blurred and locked behind login"
+              caption="Logged-out visitors see basic overview info only. Verified laser metrics, clinic history, and contact pathways remain locked."
+              fallbackPreview={<PublicGatedFallback />}
+            />
+
+            <HubScreenshotFrame
+              testId="hub-visual-parent-coach-unlocked"
+              label="Verified .edu Coach View"
+              badge=".EDU Unlocked"
+              src="/images/hubs/parent-coach-unlocked.webp"
+              alt="Demo verified .edu college coach view showing unlocked laser-timed speed metrics, scouting notes, awards, and parent-moderated messaging"
+              caption="Approved .edu college coaches unlock full combine metrics and scouting notes—and every message still routes through your parent inbox."
+              fallbackPreview={<CoachUnlockedFallback />}
+            />
+          </div>
+        </section>
+
+        {/* SECTION 2: 4-YEAR TIMELINE VISUAL */}
+        <section aria-labelledby="parent-timeline-heading" className="space-y-5">
+          <div className="max-w-3xl">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+              When Things Actually Happen
+            </span>
+            <h2
+              id="parent-timeline-heading"
+              className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1.5"
+            >
+              The 4-Year Recruiting Timeline at a Glance
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed">
+              Save your travel budget and weekend schedule by matching each grade to the right milestone.
+            </p>
+          </div>
+          <FourYearTimelineGraphic />
+        </section>
+
+        {/* SECTION 3: PROTECTING FAMILIES FROM HYPE */}
         <section aria-labelledby="parent-reality-heading">
           <div className="max-w-2xl mb-6">
             <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
@@ -205,10 +312,10 @@ export const ForParentsPage = ({ onOpenLogin }) => {
           </div>
         </section>
 
-        {/* SECTION 2: ADVISORY COUNCIL MODULE (PARENTS VARIANT) */}
+        {/* SECTION 4: ADVISORY COUNCIL MODULE (PARENTS VARIANT) */}
         <AdvisoryCouncilSection variant="parents" />
 
-        {/* SECTION 3: ESSENTIAL GUIDES */}
+        {/* SECTION 5: ESSENTIAL GUIDES */}
         <section aria-labelledby="parent-guides-heading">
           <div className="max-w-2xl mb-6">
             <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
@@ -248,7 +355,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
           </div>
         </section>
 
-        {/* SECTION 4: PARENT FAQ */}
+        {/* SECTION 6: PARENT FAQ */}
         <section aria-labelledby="parent-faq-heading">
           <div className="max-w-2xl mb-6">
             <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#d6336c]">
