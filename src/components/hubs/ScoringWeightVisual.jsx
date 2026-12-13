@@ -9,10 +9,13 @@ const POSITION_GROUPS = [
   { group: 'Quarterback', timed: '60–70%*', drills: '30–40%*', focus: 'Shuttle, 3-Cone, 40-Yd + Throwing Accuracy' },
 ];
 
-export const ScoringWeightVisual = () => {
+export const ScoringWeightVisual = ({
+  testId = 'hub-visual-scoring-weights',
+  showGuideLink = true,
+} = {}) => {
   return (
     <div
-      data-testid="hub-visual-scoring-weights"
+      data-testid={testId}
       className="w-full max-w-full min-w-0 bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden"
     >
       <div className="bg-slate-50 border-b border-slate-200 px-5 py-3 flex items-center justify-between gap-2">
@@ -118,14 +121,16 @@ export const ScoringWeightVisual = () => {
           </div>
         </div>
 
-        <div className="pt-1 flex justify-end">
-          <Link
-            to="/guides/verification-standards"
-            className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6] hover:underline"
-          >
-            Full Verification Standards <ArrowRight size={13} />
-          </Link>
-        </div>
+        {showGuideLink && (
+          <div className="pt-1 flex justify-end">
+            <Link
+              to="/guides/verification-standards"
+              className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6] hover:underline"
+            >
+              Full Verification Standards <ArrowRight size={13} />
+            </Link>
+          </div>
+        )}
       </div>
     </div>
   );

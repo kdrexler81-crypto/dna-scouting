@@ -362,4 +362,92 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
     expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
     expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
   });
+
+  test('recruiting guide visuals render cleanly with zero console errors and zero 390x844 overflow', async ({ page }) => {
+    const pageErrors = [];
+    const consoleErrors = [];
+
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' && !isBenignExternalResourceError(msg)) {
+        const loc = msg.location()?.url ? ` (${msg.location().url})` : '';
+        consoleErrors.push(`${msg.text()}${loc}`);
+      }
+    });
+
+    const guideExpectations = [
+      {
+        route: '/guides/recruiting-timeline',
+        expectedVisuals: [
+          'guide-visual-four-year-overview',
+          'guide-visual-recruiting-tracks-matrix',
+        ],
+        minSvgs: 0,
+      },
+      {
+        route: '/guides/film-guide',
+        expectedVisuals: [
+          'guide-visual-highlight-reel-anatomy',
+          'guide-visual-film-camera-angles',
+        ],
+        minSvgs: 1,
+      },
+      {
+        route: '/guides/eligibility',
+        expectedVisuals: [
+          'guide-visual-division-comparison',
+          'guide-visual-clearinghouse-milestones',
+        ],
+        minSvgs: 0,
+      },
+      {
+        route: '/guides/verification-standards',
+        expectedVisuals: [
+          'guide-visual-scoring-weights',
+          'guide-visual-laser-verification',
+        ],
+        minSvgs: 1,
+      },
+    ];
+
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    for (const guide of guideExpectations) {
+      await page.goto(guide.route, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('h1').first()).toBeVisible();
+
+      const allGuideVisuals = page.locator('[data-testid^="guide-visual-"]');
+      await expect(allGuideVisuals).toHaveCount(guide.expectedVisuals.length);
+
+      for (const testId of guide.expectedVisuals) {
+        const el = page.getByTestId(testId);
+        await el.scrollIntoViewIfNeeded();
+        await expect(el, `Visual ${testId} not visible on ${guide.route}`).toBeVisible();
+      }
+
+      if (guide.minSvgs > 0) {
+        const diagramSvgs = page.locator('[data-testid^="guide-visual-"] svg[role="img"]');
+        expect(await diagramSvgs.count()).toBeGreaterThanOrEqual(guide.minSvgs);
+        for (let i = 0; i < (await diagramSvgs.count()); i++) {
+          const svg = diagramSvgs.nth(i);
+          await expect(svg).toBeVisible();
+          const ariaLabel = await svg.getAttribute('aria-label');
+          expect((ariaLabel || '').length).toBeGreaterThan(10);
+          await expect(svg.locator('title')).toHaveCount(1);
+        }
+      }
+
+      const overflow = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      expect(
+        overflow.scrollWidth,
+        `Horizontal overflow on ${guide.route}: scrollWidth=${overflow.scrollWidth}, innerWidth=${overflow.innerWidth}`
+      ).toBeLessThanOrEqual(overflow.innerWidth);
+    }
+
+    expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+    expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+  });
 });

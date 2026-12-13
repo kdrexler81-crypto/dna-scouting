@@ -2,6 +2,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { GuideLayout } from '../../components/GuideLayout';
+import { FourYearTimelineGraphic } from '../../components/hubs/FourYearTimelineGraphic';
+import { RecruitingTracksMatrix } from '../../components/guides/RecruitingTracksMatrix';
 
 const SECTIONS = [
   { id: 'freshman-year', label: '9th Grade: Build the Foundation' },
@@ -9,37 +11,6 @@ const SECTIONS = [
   { id: 'junior-year', label: '11th Grade: Active Outreach & Visits' },
   { id: 'senior-year', label: '12th Grade: Offers & Commitment' },
   { id: 'year-by-year-matrix', label: '4-Year Milestone Matrix' },
-];
-
-const YEAR_MATRIX = [
-  {
-    grade: '9th Grade',
-    academics: 'Protect GPA from day one; confirm college-prep core classes.',
-    testing: 'Optional baseline combine to learn drill mechanics.',
-    film: 'Record games from an elevated sideline angle; learn what good clips look like.',
-    outreach: 'No mass emailing yet; follow college programs to learn divisions.',
-  },
-  {
-    grade: '10th Grade',
-    academics: 'Target 3.2+ GPA; review NCAA/NAIA core courses with counselor.',
-    testing: 'Record first laser-timed 40, shuttle, and 3-cone at a verified event.',
-    film: 'Publish a clean 2.5–3 minute highlight reel after your season.',
-    outreach: 'Build a 25–30 school target list across NCAA, NAIA, and NJCAA; send intro emails.',
-  },
-  {
-    grade: '11th Grade',
-    academics: 'Register with NCAA Eligibility Center and/or PlayNAIA; take SAT/ACT if needed.',
-    testing: 'Re-test to show verified speed/agility progression for recruiting boards.',
-    film: 'Update top 5 clips first; add 1–2 full-game links if coaches request them.',
-    outreach: 'Email coaches consistently; attend targeted campus prospect days and unofficial visits.',
-  },
-  {
-    grade: '12th Grade',
-    academics: 'Submit college applications and FAFSA early; verify final core-course credits.',
-    testing: 'Optional final verification if still targeting open roster spots.',
-    film: 'Send senior mid-season updates to active staffs on your shortlist.',
-    outreach: 'Compare total financial aid packages (athletic + merit), ask roster questions, commit.',
-  },
 ];
 
 export const RecruitingTimelineGuide = () => {
@@ -65,6 +36,11 @@ export const RecruitingTimelineGuide = () => {
         secondaryTo: '/for-parents',
       }}
     >
+      <FourYearTimelineGraphic
+        testId="guide-visual-four-year-overview"
+        showGuideLink={false}
+      />
+
       <section id="freshman-year" className="scroll-mt-32 space-y-3">
         <span className="font-metric text-xs font-bold uppercase tracking-wider text-[#1c7ed6]">
           Year 01 • Grade 9
@@ -152,43 +128,10 @@ export const RecruitingTimelineGuide = () => {
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
           4-Year Recruiting Milestone Matrix
         </h2>
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-          <div className="divide-y divide-slate-200">
-            {YEAR_MATRIX.map((row) => (
-              <div key={row.grade} className="p-5 sm:p-6 space-y-3">
-                <div className="font-metric text-sm font-extrabold uppercase tracking-wider text-[#1c7ed6]">
-                  {row.grade}
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
-                  <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5">
-                    <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
-                      Academics
-                    </span>
-                    <span className="text-slate-800">{row.academics}</span>
-                  </div>
-                  <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5">
-                    <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
-                      Athletic Testing
-                    </span>
-                    <span className="text-slate-800">{row.testing}</span>
-                  </div>
-                  <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5">
-                    <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
-                      Highlight Film
-                    </span>
-                    <span className="text-slate-800">{row.film}</span>
-                  </div>
-                  <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5">
-                    <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
-                      Coach Outreach
-                    </span>
-                    <span className="text-slate-800">{row.outreach}</span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
+          Use this four-track matrix to coordinate academics, verified testing, game film, and coach outreach across every year of high school.
+        </p>
+        <RecruitingTracksMatrix />
       </section>
     </GuideLayout>
   );

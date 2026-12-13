@@ -1,6 +1,8 @@
 // src/pages/guides/FilmGuide.jsx
 import React from 'react';
 import { GuideLayout } from '../../components/GuideLayout';
+import { HighlightReelAnatomyBar } from '../../components/guides/HighlightReelAnatomyBar';
+import { FilmCameraAngleDiagram } from '../../components/guides/FilmCameraAngleDiagram';
 
 const SECTIONS = [
   { id: 'reel-length', label: 'Ideal Reel Length & First 30 Seconds' },
@@ -56,45 +58,24 @@ export const FilmGuide = () => {
         secondaryTo: '/guides/verification-standards',
       }}
     >
-      <section id="reel-length" className="scroll-mt-32 space-y-3">
+      <section id="reel-length" className="scroll-mt-32 space-y-4">
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
           Ideal Reel Length &amp; the First 30 Seconds
         </h2>
         <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
-          Keep your primary highlight reel between <span className="font-metric font-bold text-slate-900">2:30 and 3:30</span> (roughly 20–28 plays). A shorter reel packed with college-speed reps beats a 7-minute video padded with routine plays against weak competition.
+          Keep your primary highlight reel between <span className="font-metric font-bold text-slate-900">2:30 and 3:00</span> (roughly 20–26 plays). A tight reel packed with varsity-speed reps beats a 7-minute video padded with routine plays against weak competition.
         </p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5">
-            <div className="font-metric text-xl font-extrabold text-[#1c7ed6]">0:00 – 0:05</div>
-            <h3 className="text-sm font-extrabold text-slate-900 mt-1.5">Clean Title Slate</h3>
-            <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-              Full name, grad year, jersey number &amp; color, position(s), GPA, verified DNA Score/40 time, and parent/coach contact. Skip 20-second hype intros.
-            </p>
-          </div>
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5">
-            <div className="font-metric text-xl font-extrabold text-[#d6336c]">0:05 – 0:35</div>
-            <h3 className="text-sm font-extrabold text-slate-900 mt-1.5">Best 4–5 Plays First</h3>
-            <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-              Coaches decide in the first 30 seconds whether to keep watching or close the tab. Lead with your fastest, most decisive varsity plays.
-            </p>
-          </div>
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5">
-            <div className="font-metric text-xl font-extrabold text-slate-900">0:35 – 3:15</div>
-            <h3 className="text-sm font-extrabold text-slate-900 mt-1.5">Grouped by Skill</h3>
-            <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-              Group offensive and defensive reps cleanly so a coach evaluating you at DB does not have to hunt through 15 offensive snaps first.
-            </p>
-          </div>
-        </div>
+        <HighlightReelAnatomyBar />
       </section>
 
-      <section id="camera-angles" className="scroll-mt-32 space-y-3">
+      <section id="camera-angles" className="scroll-mt-32 space-y-4">
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
           Camera Angles &amp; Filming Setup
         </h2>
         <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
-          You do not need an expensive camera crew. A smartphone or camcorder on a sturdy tripod from the bleachers produces better recruiting film than handheld sideline zoom.
+          You do not need an expensive camera crew. A smartphone or camcorder on a sturdy tripod from elevated bleachers produces better recruiting film than handheld sideline zoom.
         </p>
+        <FilmCameraAngleDiagram />
         <ul className="space-y-2.5 text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-2xl p-5">
           <li><strong>Shoot landscape (horizontal) only:</strong> Vertical phone video cuts off receivers, safeties, and spacing—coaches cannot judge coverage or route leverage.</li>
           <li><strong>Get height:</strong> Top row of bleachers, press box, or an elevated tripod (8–12 ft) lets coaches see the whole field and how you read defenders.</li>

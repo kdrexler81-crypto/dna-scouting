@@ -2,6 +2,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { GuideLayout } from '../../components/GuideLayout';
+import { ScoringWeightVisual } from '../../components/hubs/ScoringWeightVisual';
+import { LaserVerificationDiagram } from '../../components/guides/LaserVerificationDiagram';
 
 const SECTIONS = [
   { id: 'why-verification', label: 'Why Verified Testing Exists' },
@@ -10,27 +12,6 @@ const SECTIONS = [
   { id: 'max-speed-display', label: 'Why Max Speed Is Display-Only' },
   { id: 'middle-school-scaling', label: 'Middle School Scaling (Grades 6–8)' },
   { id: 'profile-auditing', label: 'Profile Locking & Auditing' },
-];
-
-const WEIGHT_SUMMARY = [
-  {
-    bucket: 'Timed Athletic Measurables',
-    share: '70–75%',
-    stations: '5-10-5 Pro Shuttle, 3-Cone L-Drill, and 40-Yard Dash',
-    rationale: 'Repeatable, objective physical traits that translate directly to college play speed regardless of offensive scheme or opponent.',
-  },
-  {
-    bucket: 'Clinic Skill Drills',
-    share: '25–30%',
-    stations: 'Flag Pulling, Catching Consistency, and QB Throwing Accuracy',
-    rationale: 'Captures flag-specific execution across structured clinic reps, weighted to match each athlete’s primary position group (QB, WR/DB, Rusher, ATH).',
-  },
-  {
-    bucket: 'Max Speed (10m Fly)',
-    share: 'Display-Only',
-    stations: 'Flying top-end velocity reading',
-    rationale: 'Displayed transparently on the profile for scouting context without inflating or skewing the composite DNA Score.',
-  },
 ];
 
 export const VerificationStandardsGuide = () => {
@@ -75,41 +56,23 @@ export const VerificationStandardsGuide = () => {
         <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
           The composite DNA Score operates on a clear <span className="font-metric font-bold text-slate-900">1.0 to 10.0</span> scale. Because timed athletic testing is more repeatable across clinics than a small handful of live skill reps, measurables carry the primary weight while position-specific drills complete the picture.
         </p>
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-          <div className="divide-y divide-slate-200">
-            {WEIGHT_SUMMARY.map((item) => (
-              <div
-                key={item.bucket}
-                className="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-5 items-start"
-              >
-                <div className="md:col-span-4">
-                  <div className="text-sm font-extrabold text-slate-900">{item.bucket}</div>
-                  <span className="inline-block mt-1.5 font-metric text-xs font-bold text-[#1c7ed6] bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-md">
-                    {item.share}
-                  </span>
-                </div>
-                <div className="md:col-span-8 space-y-1.5">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    {item.stations}
-                  </p>
-                  <p className="text-sm text-slate-700 leading-relaxed">{item.rationale}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <ScoringWeightVisual
+          testId="guide-visual-scoring-weights"
+          showGuideLink={false}
+        />
         <p className="text-sm text-slate-600 leading-relaxed">
           Position weighting maintains scoring parity across the field: quarterbacks emphasize throwing accuracy alongside agility and speed, rushers emphasize 3-cone bend and flag pulling, and receivers/defensive backs balance shuttle, 3-cone, 40-yard speed, catching, and flag pulling.
         </p>
       </section>
 
-      <section id="laser-vs-hand" className="scroll-mt-32 space-y-3">
+      <section id="laser-vs-hand" className="scroll-mt-32 space-y-4">
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
           Electronic Laser Timing vs. Hand Timing
         </h2>
         <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
           Electronic laser gates are the DNA Flag Ratings standard. Human thumb reaction at the start and finish routinely makes hand-timed sprints look 0.15 to 0.25 seconds faster than true electronic times.
         </p>
+        <LaserVerificationDiagram />
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 text-sm text-slate-700 leading-relaxed">
           Whenever a station mark is logged via handheld stopwatch rather than electronic gates, DNA applies a standardized hand-timing adjustment before calculating the composite score—and labels the timing source clearly so college coaches know exactly how each mark was captured.
         </div>
