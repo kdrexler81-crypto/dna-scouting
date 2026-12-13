@@ -3,6 +3,7 @@ import React from 'react';
 import { GuideLayout } from '../../components/GuideLayout';
 import { HighlightReelAnatomyBar } from '../../components/guides/HighlightReelAnatomyBar';
 import { FilmCameraAngleDiagram } from '../../components/guides/FilmCameraAngleDiagram';
+import { FilmCameraAngleExamples } from '../../components/guides/FilmCameraAngleExamples';
 
 const SECTIONS = [
   { id: 'reel-length', label: 'Ideal Reel Length & First 30 Seconds' },
@@ -76,6 +77,7 @@ export const FilmGuide = () => {
           You do not need an expensive camera crew. A smartphone or camcorder on a sturdy tripod from elevated bleachers produces better recruiting film than handheld sideline zoom.
         </p>
         <FilmCameraAngleDiagram />
+        <FilmCameraAngleExamples />
         <ul className="space-y-2.5 text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-2xl p-5">
           <li><strong>Shoot landscape (horizontal) only:</strong> Vertical phone video cuts off receivers, safeties, and spacing—coaches cannot judge coverage or route leverage.</li>
           <li><strong>Get height:</strong> Top row of bleachers, press box, or an elevated tripod (8–12 ft) lets coaches see the whole field and how you read defenders.</li>

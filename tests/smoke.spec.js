@@ -389,8 +389,10 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
         expectedVisuals: [
           'guide-visual-highlight-reel-anatomy',
           'guide-visual-film-camera-angles',
+          'guide-visual-camera-examples',
         ],
         minSvgs: 1,
+        cameraExampleImages: 4,
       },
       {
         route: '/guides/eligibility',
@@ -434,6 +436,34 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
           const ariaLabel = await svg.getAttribute('aria-label');
           expect((ariaLabel || '').length).toBeGreaterThan(10);
           await expect(svg.locator('title')).toHaveCount(1);
+        }
+      }
+
+      if (guide.cameraExampleImages) {
+        const exampleContainer = page.getByTestId('guide-visual-camera-examples');
+        await exampleContainer.scrollIntoViewIfNeeded();
+        await expect(exampleContainer).toBeVisible();
+
+        const imgs = exampleContainer.locator('img');
+        const imgCount = await imgs.count();
+        expect(
+          imgCount,
+          `Expected ${guide.cameraExampleImages} camera example images on ${guide.route}`
+        ).toBe(guide.cameraExampleImages);
+
+        for (let i = 0; i < imgCount; i++) {
+          const img = imgs.nth(i);
+          await img.scrollIntoViewIfNeeded();
+          await expect
+            .poll(
+              async () =>
+                img.evaluate((node) => node.complete && node.naturalWidth > 0),
+              {
+                timeout: 10000,
+                message: `Broken camera example image at index ${i} on ${guide.route}`,
+              }
+            )
+            .toBe(true);
         }
       }
 
