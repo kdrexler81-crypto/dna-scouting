@@ -3,6 +3,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { GuideLayout } from '../../components/GuideLayout';
 import { FourYearTimelineGraphic } from '../../components/hubs/FourYearTimelineGraphic';
+import { HubScreenshotFrame } from '../../components/hubs/HubScreenshotFrame';
 import { RecruitingTracksMatrix } from '../../components/guides/RecruitingTracksMatrix';
 
 const SECTIONS = [
@@ -40,6 +41,30 @@ export const RecruitingTimelineGuide = () => {
         testId="guide-visual-four-year-overview"
         showGuideLink={false}
       />
+
+      <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="space-y-1.5">
+          <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#1c7ed6]">
+            How DNA Flag Ratings Helps • 4-Year Recruiting Roadmap
+          </span>
+          <h3 className="text-lg font-extrabold text-slate-900">
+            Turn This Timeline Into a Trackable Grade-by-Grade Checklist
+          </h3>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Inside your athlete dashboard, the Roadmap tab organizes profile setup, verified laser testing, highlight tape, target school lists, and eligibility center registration into clear milestones so nothing gets missed between 9th and 12th grade.
+          </p>
+        </div>
+        <HubScreenshotFrame
+          testId="guide-visual-timeline-roadmap"
+          label="4-Year Recruiting Roadmap Tab"
+          badge="Athlete Dashboard"
+          src="/images/hubs/feature-roadmap-tab.webp"
+          alt="Demo DNA Flag Ratings 4-Year Recruiting Roadmap tab showing completion progress and grade-by-grade recruiting milestones"
+          caption="Demo roadmap checklist (fictional athlete): check off milestones across all four years of high school."
+          ctaLabel="Create Athlete Profile"
+          ctaTo="/for-athletes"
+        />
+      </div>
 
       <section id="freshman-year" className="scroll-mt-32 space-y-3">
         <span className="font-metric text-xs font-bold uppercase tracking-wider text-[#1c7ed6]">
@@ -81,6 +106,30 @@ export const RecruitingTimelineGuide = () => {
             </Link>{' '}to shortlist NCAA, NAIA, and NJCAA programs that fit your academic major, geography, and playing level.</li>
           <li><strong>Start filling out recruiting questionnaires:</strong> Official athletics websites almost always have a free online recruiting questionnaire—complete them for every school on your list.</li>
         </ul>
+
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4 pt-5">
+          <div className="space-y-1.5">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
+              How DNA Flag Ratings Helps • Sophomore &amp; Junior Outreach
+            </span>
+            <h3 className="text-lg font-extrabold text-slate-900">
+              Email College Coaches With Verified Metrics &amp; Film Pre-Filled
+            </h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              When outreach picks up in late 10th and 11th grade, open any program in the College Directory to launch the Email Coaches modal. It inserts your verified DNA Score, laser 40-yard and shuttle splits, GPA, Hudl film, and profile link directly into Gmail, Outlook, Yahoo, or Apple Mail.
+            </p>
+          </div>
+          <HubScreenshotFrame
+            testId="guide-visual-timeline-email-coaches"
+            label="Email Coaches Modal"
+            badge="Outreach Milestone"
+            src="/images/hubs/feature-email-coaches.webp"
+            alt="Demo Email Coaches modal showing an auto-filled recruiting email with verified combine metrics, GPA, highlight film, and verified profile link"
+            caption="Demo coach email (fictional athlete and college): send structured outreach directly from your own inbox."
+            ctaLabel="Open College Directory"
+            ctaTo="/colleges"
+          />
+        </div>
       </section>
 
       <section id="junior-year" className="scroll-mt-32 space-y-3">
@@ -105,6 +154,30 @@ export const RecruitingTimelineGuide = () => {
             </Link>.</li>
           <li><strong>Re-test to show year-over-year growth:</strong> Dropping 0.15 seconds off your shuttle or 40-yard dash between 10th and 11th grade signals trainability to college staffs.</li>
         </ul>
+
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="space-y-1.5">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#d6336c]">
+              How DNA Flag Ratings Helps • Prospect Days &amp; Clinics
+            </span>
+            <h3 className="text-lg font-extrabold text-slate-900">
+              Filter Upcoming Verification Clinics &amp; College Prospect Days
+            </h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Match your junior-year travel budget to real opportunities. The Events tab filters official DNA Verification Clinics and NCAA, NAIA, and NJCAA campus ID camps by state, division, grade range, and cost.
+            </p>
+          </div>
+          <HubScreenshotFrame
+            testId="guide-visual-timeline-events"
+            label="Events & Prospect Days Calendar"
+            badge="Junior Year Camps"
+            src="/images/hubs/feature-events-calendar.webp"
+            alt="Demo Events calendar showing upcoming DNA Verification Clinics and NCAA/NAIA college prospect days with state and division filters"
+            caption="Demo events calendar (fictional dates): find regional verification clinics and target-school prospect days."
+            ctaLabel="View Verification Clinics"
+            ctaTo="/events"
+          />
+        </div>
       </section>
 
       <section id="senior-year" className="scroll-mt-32 space-y-3">
@@ -122,6 +195,30 @@ export const RecruitingTimelineGuide = () => {
           <li><strong>Ask direct coaching questions:</strong> How many players are at your position? What is the team’s practice and travel schedule? Is the program varsity-funded or transitioning from club?</li>
           <li><strong>Stay active if you are still uncommitted:</strong> Many NAIA, NCAA D2/D3, and NJCAA flag rosters fill late into winter and spring of senior year. Send updated fall/winter film and verified metrics.</li>
         </ul>
+
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="space-y-1.5">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#059669]">
+              How DNA Flag Ratings Helps • Profile Analytics
+            </span>
+            <h3 className="text-lg font-extrabold text-slate-900">
+              Track Which Verified .edu Coaches Are Viewing Your Profile
+            </h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Before prioritizing campus visits or final offers, check the Analytics tab to see 14-day .edu recruiter activity, distinct college programs reviewing your metrics, and follow up with coaches showing real interest.
+            </p>
+          </div>
+          <HubScreenshotFrame
+            testId="guide-visual-timeline-analytics"
+            label="Profile Analytics Tab"
+            badge=".EDU Coach Views"
+            src="/images/hubs/feature-analytics-tab.webp"
+            alt="Demo Profile Analytics tab showing 14-day verified .edu college coach activity chart and list of visiting college staffs"
+            caption="Demo analytics view (fictional schools): measure coach momentum and follow up after verified profile views."
+            ctaLabel="Explore Athlete Dashboard"
+            ctaTo="/for-athletes"
+          />
+        </div>
       </section>
 
       <section id="year-by-year-matrix" className="scroll-mt-32 space-y-4">

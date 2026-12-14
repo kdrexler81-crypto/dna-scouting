@@ -4,6 +4,9 @@ import { Link } from 'react-router-dom';
 import { GuideLayout } from '../../components/GuideLayout';
 import { ScoringWeightVisual } from '../../components/hubs/ScoringWeightVisual';
 import { LaserVerificationDiagram } from '../../components/guides/LaserVerificationDiagram';
+import { HubScreenshotFrame } from '../../components/hubs/HubScreenshotFrame';
+import { VerificationBadge } from '../../components/VerificationBadge';
+import { VERIFIED_BADGE_LABEL, UNVERIFIED_BADGE_LABEL } from '../../config/verification';
 
 const SECTIONS = [
   { id: 'why-verification', label: 'Why Verified Testing Exists' },
@@ -63,6 +66,30 @@ export const VerificationStandardsGuide = () => {
         <p className="text-sm text-slate-600 leading-relaxed">
           Position weighting maintains scoring parity across the field: quarterbacks emphasize throwing accuracy alongside agility and speed, rushers emphasize 3-cone bend and flag pulling, and receivers/defensive backs balance shuttle, 3-cone, 40-yard speed, catching, and flag pulling.
         </p>
+
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="space-y-1.5">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#1c7ed6]">
+              How DNA Flag Ratings Helps • Verified Leaderboard Filtering
+            </span>
+            <h3 className="text-lg font-extrabold text-slate-900">
+              How College Coaches Sort Verified Prospects by Position &amp; Laser Times
+            </h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Consistent weighting means college staffs can filter the national leaderboard by DNA Score, 40-yard dash, 5-10-5 shuttle, L-drill, broad jump, GPA, graduation class, and state with apples-to-apples confidence.
+            </p>
+          </div>
+          <HubScreenshotFrame
+            testId="guide-visual-verification-leaderboard"
+            label="Recruiter Leaderboard Filter View"
+            badge="Verified Sorting"
+            src="/images/hubs/recruiter-leaderboard.webp"
+            alt="Demo recruiter leaderboard showing metric sliders and sortable table of verified girls flag football prospects with DNA Scores, 40-yard dash, shuttle, max speed, and GPA"
+            caption="Demo leaderboard view (fictional prospects): verified staffs sort prospects across regions on one uniform standard."
+            ctaLabel="Explore National Leaderboard"
+            ctaTo="/leaderboard"
+          />
+        </div>
       </section>
 
       <section id="laser-vs-hand" className="scroll-mt-32 space-y-4">
@@ -110,6 +137,61 @@ export const VerificationStandardsGuide = () => {
           <li><strong>Family-managed recruiting details:</strong> Families freely update GPA, high school/club team, Hudl highlights, Instagram Reels, and profile photos from their dashboard.</li>
           <li><strong>Public privacy gate:</strong> Unauthenticated public visitors only see basic profile details and the composite score. Full verified splits, academic info, and direct recruiting communication remain gated behind account login.</li>
         </ul>
+
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="space-y-2">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
+              How DNA Flag Ratings Helps • Verified Profile Metrics View
+            </span>
+            <h3 className="text-lg font-extrabold text-slate-900">
+              Instant Clarity Between {VERIFIED_BADGE_LABEL} &amp; {UNVERIFIED_BADGE_LABEL} Data
+            </h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Every profile displays electronic laser tags on staff-locked combine stations and clearly distinguishes {VERIFIED_BADGE_LABEL} clinic results from {UNVERIFIED_BADGE_LABEL} family entries—so recruiters know the exact origin of every stat.
+            </p>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <VerificationBadge isVerified={true} size="md" />
+              <span className="text-xs font-semibold text-slate-500">Staff-locked laser clinic results</span>
+              <span className="text-slate-300">|</span>
+              <VerificationBadge isVerified={false} size="md" />
+              <span className="text-xs font-semibold text-slate-500">Family-submitted metrics</span>
+            </div>
+          </div>
+          <HubScreenshotFrame
+            testId="guide-visual-verification-profile-metrics"
+            label="Verified Profile Metrics View"
+            badge={VERIFIED_BADGE_LABEL}
+            src="/images/hubs/athlete-profile-verified.webp"
+            alt="Demo verified athlete profile showing laser-timed 40-yard dash, 5-10-5 shuttle, L-drill, display-only max speed, catching percentage, flag pull percentage, and clinic history"
+            caption="Demo verified profile (fictional athlete): electronic laser badges lock official combine results beside clinic history."
+            ctaLabel="See Athlete Profile Standards"
+            ctaTo="/for-athletes"
+          />
+        </div>
+
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="space-y-1.5">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#d6336c]">
+              How DNA Flag Ratings Helps • Get Verified
+            </span>
+            <h3 className="text-lg font-extrabold text-slate-900">
+              Register for an Official DNA Verification Clinic on the Events Tab
+            </h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Ready to post electronic laser times and lock verified metrics onto your profile? Filter upcoming DNA Verification Clinics and college prospect days by state and division on the Events calendar.
+            </p>
+          </div>
+          <HubScreenshotFrame
+            testId="guide-visual-verification-events"
+            label="Events Tab — Official Verification Clinics"
+            badge="Laser Timing Events"
+            src="/images/hubs/feature-events-calendar.webp"
+            alt="Demo Events calendar featuring official DNA Verification Clinics and NCAA/NAIA campus prospect days with dates, locations, grade ranges, and registration buttons"
+            caption="Demo events calendar (fictional dates): register directly for upcoming laser verification clinics."
+            ctaLabel="View Verification Clinics"
+            ctaTo="/events"
+          />
+        </div>
       </section>
     </GuideLayout>
   );

@@ -332,17 +332,30 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
     const hubExpectations = [
       {
         route: '/for-athletes',
-        expectedVisuals: ['hub-visual-athlete-profile', 'hub-visual-scoring-weights'],
-        minImages: 1,
+        expectedVisuals: [
+          'hub-visual-athlete-profile',
+          'hub-visual-scoring-weights',
+          'hub-visual-athlete-email-coaches',
+          'hub-visual-athlete-college-directory',
+          'hub-visual-athlete-analytics',
+          'hub-visual-athlete-roadmap',
+          'hub-visual-athlete-social-toolkit',
+          'hub-visual-athlete-events',
+        ],
+        minImages: 7,
       },
       {
         route: '/for-parents',
         expectedVisuals: [
           'hub-visual-parent-public-gated',
           'hub-visual-parent-coach-unlocked',
+          'hub-visual-parent-compliance-inbox',
+          'hub-visual-parent-email-coaches',
+          'hub-visual-parent-college-directory',
+          'hub-visual-parent-events',
           'hub-visual-four-year-timeline',
         ],
-        minImages: 2,
+        minImages: 6,
       },
       {
         route: '/for-recruiters',
@@ -417,8 +430,13 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
         route: '/guides/recruiting-timeline',
         expectedVisuals: [
           'guide-visual-four-year-overview',
+          'guide-visual-timeline-roadmap',
+          'guide-visual-timeline-email-coaches',
+          'guide-visual-timeline-events',
+          'guide-visual-timeline-analytics',
           'guide-visual-recruiting-tracks-matrix',
         ],
+        minImages: 4,
         minSvgs: 0,
       },
       {
@@ -427,7 +445,11 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
           'guide-visual-highlight-reel-anatomy',
           'guide-visual-film-camera-angles',
           'guide-visual-camera-examples',
+          'guide-visual-film-profile',
+          'guide-visual-film-email-coaches',
+          'guide-visual-film-social-toolkit',
         ],
+        minImages: 7,
         minSvgs: 1,
         cameraExampleImages: 4,
       },
@@ -436,9 +458,13 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
         expectedVisuals: [
           'guide-visual-account-picker',
           'guide-visual-division-comparison',
+          'guide-visual-eligibility-college-directory',
           'guide-visual-registration-checklist',
           'guide-visual-clearinghouse-milestones',
+          'guide-visual-eligibility-profile-academics',
+          'guide-visual-eligibility-compliance-inbox',
         ],
+        minImages: 3,
         minSvgs: 0,
         officialResourcesMinLinks: 6,
       },
@@ -446,8 +472,12 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
         route: '/guides/verification-standards',
         expectedVisuals: [
           'guide-visual-scoring-weights',
+          'guide-visual-verification-leaderboard',
           'guide-visual-laser-verification',
+          'guide-visual-verification-profile-metrics',
+          'guide-visual-verification-events',
         ],
+        minImages: 3,
         minSvgs: 1,
       },
     ];
@@ -465,6 +495,30 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
         const el = page.getByTestId(testId);
         await el.scrollIntoViewIfNeeded();
         await expect(el, `Visual ${testId} not visible on ${guide.route}`).toBeVisible();
+      }
+
+      if (guide.minImages > 0) {
+        const allGuideImgs = page.locator('[data-testid^="guide-visual-"] img');
+        const totalGuideImgs = await allGuideImgs.count();
+        expect(
+          totalGuideImgs,
+          `Expected at least ${guide.minImages} images on ${guide.route}`
+        ).toBeGreaterThanOrEqual(guide.minImages);
+
+        for (let i = 0; i < totalGuideImgs; i++) {
+          const img = allGuideImgs.nth(i);
+          await img.scrollIntoViewIfNeeded();
+          await expect
+            .poll(
+              async () =>
+                img.evaluate((node) => node.complete && node.naturalWidth > 0),
+              {
+                timeout: 10000,
+                message: `Broken feature/guide image at index ${i} on ${guide.route}`,
+              }
+            )
+            .toBe(true);
+        }
       }
 
       if (guide.minSvgs > 0) {
@@ -551,6 +605,77 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
         `Horizontal overflow on ${guide.route}: scrollWidth=${overflow.scrollWidth}, innerWidth=${overflow.innerWidth}`
       ).toBeLessThanOrEqual(overflow.innerWidth);
     }
+
+    expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+    expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+  });
+
+  test('embedded platform feature showcase CTAs route cleanly across all 6 hubs & guides without auth', async ({ page }) => {
+    const pageErrors = [];
+    const consoleErrors = [];
+
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' && !isBenignExternalResourceError(msg)) {
+        const loc = msg.location()?.url ? ` (${msg.location().url})` : '';
+        consoleErrors.push(`${msg.text()}${loc}`);
+      }
+    });
+
+    const ctaChecks = [
+      {
+        route: '/for-athletes',
+        visualId: 'hub-visual-athlete-college-directory',
+        expectedUrl: /\/colleges$/,
+      },
+      {
+        route: '/for-parents',
+        visualId: 'hub-visual-parent-events',
+        expectedUrl: /\/events$/,
+      },
+      {
+        route: '/guides/recruiting-timeline',
+        visualId: 'guide-visual-timeline-email-coaches',
+        expectedUrl: /\/colleges$/,
+      },
+      {
+        route: '/guides/film-guide',
+        visualId: 'guide-visual-film-profile',
+        expectedUrl: /\/for-athletes$/,
+      },
+      {
+        route: '/guides/eligibility',
+        visualId: 'guide-visual-eligibility-compliance-inbox',
+        expectedUrl: /\/for-parents$/,
+      },
+      {
+        route: '/guides/verification-standards',
+        visualId: 'guide-visual-verification-leaderboard',
+        expectedUrl: /\/leaderboard$/,
+      },
+    ];
+
+    for (const check of ctaChecks) {
+      await page.goto(check.route, { waitUntil: 'domcontentloaded' });
+      const card = page.getByTestId(check.visualId);
+      await card.scrollIntoViewIfNeeded();
+      const ctaLink = card.locator('figcaption a').first();
+      await expect(ctaLink, `Missing CTA link inside ${check.visualId} on ${check.route}`).toBeVisible();
+      await ctaLink.click();
+      await expect(page).toHaveURL(check.expectedUrl);
+      await expect(page.locator('h1').first()).toBeVisible({ timeout: 10000 });
+    }
+
+    // Verify modal-triggering CTA on /for-athletes opens LoginModal cleanly without auth errors
+    await page.goto('/for-athletes', { waitUntil: 'domcontentloaded' });
+    const analyticsCard = page.getByTestId('hub-visual-athlete-analytics');
+    await analyticsCard.scrollIntoViewIfNeeded();
+    const modalBtn = analyticsCard.locator('figcaption button').first();
+    await expect(modalBtn).toBeVisible();
+    await modalBtn.click();
+    await expect(page.getByRole('button', { name: /Sign In|Create Account|Claim/i }).first()).toBeVisible({
+      timeout: 5000,
+    });
 
     expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
     expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);

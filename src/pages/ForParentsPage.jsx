@@ -6,6 +6,8 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import { AdvisoryCouncilSection } from '../components/AdvisoryCouncilSection';
 import { HubScreenshotFrame } from '../components/hubs/HubScreenshotFrame';
 import { FourYearTimelineGraphic } from '../components/hubs/FourYearTimelineGraphic';
+import { VerificationBadge } from '../components/VerificationBadge';
+import { VERIFIED_BADGE_LABEL, UNVERIFIED_BADGE_LABEL } from '../config/verification';
 
 const REALITY_POINTS = [
   {
@@ -234,12 +236,160 @@ export const ForParentsPage = ({ onOpenLogin }) => {
             <HubScreenshotFrame
               testId="hub-visual-parent-coach-unlocked"
               label="Verified .edu Coach View"
-              badge=".EDU Unlocked"
+              badge=".EDU Verified"
               src="/images/hubs/parent-coach-unlocked.webp"
-              alt="Demo verified .edu college coach view showing unlocked laser-timed speed metrics, scouting notes, awards, and parent-moderated messaging"
-              caption="Approved .edu college coaches unlock full combine metrics and scouting notes—and every message still routes through your parent inbox."
+              alt="Demo verified .edu college coach view showing laser-timed speed metrics, scouting notes, awards, and parent-moderated messaging"
+              caption="Approved .edu college coaches view full combine metrics and scouting notes—and every message still routes through your parent inbox."
               fallbackPreview={<CoachUnlockedFallback />}
             />
+          </div>
+
+          {/* VERIFIED VS ATHLETE SUBMITTED BADGE CLARITY */}
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div className="space-y-2 max-w-3xl">
+              <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
+                How DNA Flag Ratings Helps • Transparent Data Labels
+              </span>
+              <h3 className="text-lg font-extrabold text-slate-900">
+                Clear Separation Between {VERIFIED_BADGE_LABEL} and {UNVERIFIED_BADGE_LABEL} Metrics
+              </h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Parents can build a free profile right away with {UNVERIFIED_BADGE_LABEL} GPA, film, and baseline info. Once your daughter tests on electronic laser gates at a clinic, her staff-locked combine metrics display the {VERIFIED_BADGE_LABEL} badge so college staffs trust the exact source of every number.
+              </p>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <VerificationBadge isVerified={true} size="md" />
+                <span className="text-xs font-semibold text-slate-500">Laser-timed at official clinic</span>
+                <span className="text-slate-300">|</span>
+                <VerificationBadge isVerified={false} size="md" />
+                <span className="text-xs font-semibold text-slate-500">Entered by athlete or family</span>
+              </div>
+            </div>
+            <Link
+              to="/guides/verification-standards"
+              className="shrink-0 self-start lg:self-center min-h-[44px] px-5 py-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs font-extrabold uppercase tracking-wider text-slate-900 inline-flex items-center gap-2 transition-colors"
+            >
+              Read Verification Standards <ArrowRight size={14} />
+            </Link>
+          </div>
+        </section>
+
+        {/* SECTION 1B: PARENT OVERSIGHT & OUTREACH TOOLS */}
+        <section aria-labelledby="parent-platform-tools-heading" className="space-y-10">
+          <div className="max-w-3xl">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+              How DNA Flag Ratings Helps Families
+            </span>
+            <h2
+              id="parent-platform-tools-heading"
+              className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1.5"
+            >
+              Built-In Oversight for Messaging, Outreach, School Research &amp; Travel
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed">
+              Instead of paying thousands for third-party recruiting packages, families get four practical tools that keep communication parent-moderated and spending focused on real college opportunities.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            {/* 1. TWO-WAY COMPLIANCE INBOX */}
+            <div className="space-y-3 min-w-0">
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#059669]">
+                  How DNA Flag Ratings Helps • Minor Safety
+                </span>
+                <h3 className="text-lg font-extrabold text-slate-900">
+                  Two-Way Compliance Inbox With Parent Approval
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Every message from a verified .edu college coach routes to your Parent Dashboard first. You review and approve both incoming messages and your daughter&apos;s replies—leaving a clear, SafeSport-aligned record.
+                </p>
+              </div>
+              <HubScreenshotFrame
+                testId="hub-visual-parent-compliance-inbox"
+                label="Two-Way Compliance Inbox"
+                badge="Parent-Visible"
+                src="/images/hubs/recruiter-compliance-inbox.webp"
+                alt="Demo two-way compliance inbox showing active college coach conversations and the parent approval notice before delivery"
+                caption="Demo compliance inbox: no unmonitored social DMs or exposed personal phone numbers."
+                ctaLabel="Create Parent Account"
+                onCtaClick={() => onOpenLogin && onOpenLogin('parent_signup')}
+              />
+            </div>
+
+            {/* 2. EMAIL COACHES MODAL */}
+            <div className="space-y-3 min-w-0">
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
+                  How DNA Flag Ratings Helps • Direct Outreach
+                </span>
+                <h3 className="text-lg font-extrabold text-slate-900">
+                  Structured Coach Emails Without Paid Blast Services
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Review your daughter&apos;s coach outreach before it goes out. The Email Coaches modal formats verified laser times, GPA, highlight film, and her profile link into a clean message sent from your own email app.
+                </p>
+              </div>
+              <HubScreenshotFrame
+                testId="hub-visual-parent-email-coaches"
+                label="Email Coaches Modal"
+                badge="Family Controlled"
+                src="/images/hubs/feature-email-coaches.webp"
+                alt="Demo Email Coaches modal showing an auto-filled recruiting email with Maya Brooks verified combine metrics, GPA, highlight film, and profile link"
+                caption="Demo coach email preview (fictional athlete and school): open directly in Gmail, Outlook, Yahoo, or Apple Mail."
+                ctaLabel="Open College Directory"
+                ctaTo="/colleges"
+              />
+            </div>
+
+            {/* 3. COLLEGE DIRECTORY (VARSITY VS CLUB) */}
+            <div className="space-y-3 min-w-0">
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#1c7ed6]">
+                  How DNA Flag Ratings Helps • Cost &amp; Program Clarity
+                </span>
+                <h3 className="text-lg font-extrabold text-slate-900">
+                  Separate Varsity Programs From Club Teams Up Front
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Filter all 320+ programs by NCAA D1–D3, NAIA, NJCAA, 3C2A, or Club status so your family knows whether a school offers varsity support and scholarships before scheduling visits.
+                </p>
+              </div>
+              <HubScreenshotFrame
+                testId="hub-visual-parent-college-directory"
+                label="College Directory — Varsity vs. Club Filter"
+                badge="320+ Programs"
+                src="/images/hubs/feature-college-directory.webp"
+                alt="Demo College Directory showing Varsity and Club program filters across NCAA D1, D2, D3, NAIA, NJCAA, 3C2A, and Club teams"
+                caption="Demo directory view (fictional schools): verify division, varsity vs. club status, and recruiting questionnaires."
+                ctaLabel="Filter College Programs"
+                ctaTo="/colleges"
+              />
+            </div>
+
+            {/* 4. EVENTS TAB */}
+            <div className="space-y-3 min-w-0">
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#d6336c]">
+                  How DNA Flag Ratings Helps • Travel Budget Planning
+                </span>
+                <h3 className="text-lg font-extrabold text-slate-900">
+                  Compare Official Verification Clinics &amp; Campus Prospect Days
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Filter upcoming camps by state, division, grade range, and posted price so you spend travel weekends on schools your daughter actually wants to attend—not overpriced national showcases.
+                </p>
+              </div>
+              <HubScreenshotFrame
+                testId="hub-visual-parent-events"
+                label="Events & Prospect Days Tab"
+                badge="Transparent Cost"
+                src="/images/hubs/feature-events-calendar.webp"
+                alt="Demo Events calendar showing upcoming DNA Verification Clinics and NCAA/NAIA college prospect days with dates, locations, grade ranges, and prices"
+                caption="Demo events calendar (fictional dates): official registration links with automatic past-event cleanup."
+                ctaLabel="View Upcoming Events"
+                ctaTo="/events"
+              />
+            </div>
           </div>
         </section>
 

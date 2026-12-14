@@ -5,6 +5,8 @@ import { ArrowRight } from 'lucide-react';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { HubScreenshotFrame } from '../components/hubs/HubScreenshotFrame';
 import { ScoringWeightVisual } from '../components/hubs/ScoringWeightVisual';
+import { VerificationBadge } from '../components/VerificationBadge';
+import { VERIFIED_BADGE_LABEL, UNVERIFIED_BADGE_LABEL } from '../config/verification';
 
 const VERIFIED_METRICS = [
   {
@@ -207,10 +209,12 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
               <HubScreenshotFrame
                 testId="hub-visual-athlete-profile"
                 label="Verified Athlete Profile"
-                badge="Laser Verified"
+                badge={VERIFIED_BADGE_LABEL}
                 src="/images/hubs/athlete-profile-verified.webp"
                 alt="Demo verified DNA Flag Ratings athlete profile showing laser-timed 40-yard dash, 5-10-5 shuttle, L-drill, catching percentage, flag pull percentage, and clinic history"
                 caption="Demo profile (fictional athlete): electronic laser-timed splits stay staff-locked while athletes keep academics, awards, and film updated."
+                ctaLabel="Claim Athlete Profile"
+                onCtaClick={() => onOpenLogin && onOpenLogin('athlete_signup')}
                 fallbackPreview={<AthleteProfileFallback />}
               />
             </div>
@@ -277,6 +281,188 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
                   </div>
                 ))}
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 2B: PLATFORM WORKSPACE SHOWCASE FOR ATHLETES */}
+        <section aria-labelledby="athlete-platform-tools-heading" className="space-y-12">
+          <div className="max-w-3xl">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+              How DNA Flag Ratings Helps
+            </span>
+            <h2
+              id="athlete-platform-tools-heading"
+              className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1.5"
+            >
+              Every Tool You Need From First Combine to College Commitment
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed">
+              Your athlete account connects verified testing directly to 320+ college programs, pre-written coach outreach, live .edu coach view analytics, shareable social graphics, and the national Events calendar.
+            </p>
+            <div className="mt-4 inline-flex flex-wrap items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                Profile Badges:
+              </span>
+              <VerificationBadge isVerified={true} />
+              <span className="text-xs text-slate-500">vs.</span>
+              <VerificationBadge isVerified={false} />
+              <span className="text-xs text-slate-600">
+                ({VERIFIED_BADGE_LABEL} marks are laser-timed by staff; {UNVERIFIED_BADGE_LABEL} fields are updated by your family.)
+              </span>
+            </div>
+          </div>
+
+          {/* 1. EMAIL COACHES MODAL + COLLEGE DIRECTORY */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <div className="space-y-3 min-w-0">
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
+                  How DNA Flag Ratings Helps • Coach Outreach
+                </span>
+                <h3 className="text-lg font-extrabold text-slate-900">
+                  Email Coaches With Verified Times &amp; Film Pre-Filled
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Click any school in the directory to launch the Email Coaches modal. It pulls your laser-timed 40-yard dash, 5-10-5 shuttle, GPA, DNA Score, Hudl link, and verified profile URL directly into Gmail, Outlook, Yahoo, or Apple Mail.
+                </p>
+              </div>
+              <HubScreenshotFrame
+                testId="hub-visual-athlete-email-coaches"
+                label="Email Coaches Modal"
+                badge="1-Click Outreach"
+                src="/images/hubs/feature-email-coaches.webp"
+                alt="Demo DNA Flag Ratings Email Coaches modal showing an auto-filled recruiting email with Maya Brooks verified laser times, GPA, Hudl film link, and verified profile URL"
+                caption="Demo outreach preview (fictional athlete and college): send from your own email address with zero paid blast services."
+                ctaLabel="Open College Directory"
+                ctaTo="/colleges"
+              />
+            </div>
+
+            <div className="space-y-3 min-w-0">
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#1c7ed6]">
+                  How DNA Flag Ratings Helps • School Research
+                </span>
+                <h3 className="text-lg font-extrabold text-slate-900">
+                  Filter 320+ College Flag Programs by Division &amp; State
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Narrow NCAA D1–D3, NAIA, NJCAA, 3C2A, and Club programs by state, active recruiting status, and live recruiting questionnaires—then save your top 20–30 target schools in one place.
+                </p>
+              </div>
+              <HubScreenshotFrame
+                testId="hub-visual-athlete-college-directory"
+                label="College Directory Filters"
+                badge="320+ Programs"
+                src="/images/hubs/feature-college-directory.webp"
+                alt="Demo DNA Flag Ratings College Directory showing division filter pills for NCAA D1, D2, D3, NAIA, NJCAA, 3C2A, and Club alongside Varsity and Club program cards"
+                caption="Demo directory cards (fictional schools): filter Varsity vs. Club programs, check roster needs, and open questionnaires."
+                ctaLabel="Browse College Directory"
+                ctaTo="/colleges"
+              />
+            </div>
+          </div>
+
+          {/* 2. ANALYTICS & 4-YEAR ROADMAP */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <div className="space-y-3 min-w-0">
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#d6336c]">
+                  How DNA Flag Ratings Helps • Recruiting Analytics
+                </span>
+                <h3 className="text-lg font-extrabold text-slate-900">
+                  See Which Verified .edu Coaches Viewed Your Profile
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Stop guessing whether coaches opened your link. The Analytics tab tracks 14-day .edu recruiter activity, distinct college programs visiting your profile, and lets you follow up directly.
+                </p>
+              </div>
+              <HubScreenshotFrame
+                testId="hub-visual-athlete-analytics"
+                label="Profile Analytics Tab"
+                badge=".EDU Radar"
+                src="/images/hubs/feature-analytics-tab.webp"
+                alt="Demo DNA Flag Ratings Analytics tab showing 14-day verified .edu college coach activity chart, total profile views, and list of visiting college staffs"
+                caption="Demo analytics view (fictional schools): monitor real .edu recruiter traffic and pitch interested staffs back."
+                ctaLabel="Create Athlete Profile"
+                onCtaClick={() => onOpenLogin && onOpenLogin('athlete_signup')}
+              />
+            </div>
+
+            <div className="space-y-3 min-w-0">
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#059669]">
+                  How DNA Flag Ratings Helps • 4-Year Roadmap
+                </span>
+                <h3 className="text-lg font-extrabold text-slate-900">
+                  Follow a Grade-by-Grade Recruiting Checklist
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Keep 9th through 12th grade simple. Your Roadmap tab tracks profile setup, laser combine benchmarks, highlight film, target school lists, and NCAA/NAIA registration in order.
+                </p>
+              </div>
+              <HubScreenshotFrame
+                testId="hub-visual-athlete-roadmap"
+                label="4-Year Recruiting Roadmap Tab"
+                badge="Grades 9–12"
+                src="/images/hubs/feature-roadmap-tab.webp"
+                alt="Demo DNA Flag Ratings 4-Year Recruiting Roadmap tab showing completion progress bar and grade-by-grade recruiting milestones from 9th through 12th grade"
+                caption="Demo roadmap checklist: stay on schedule for testing, film, eligibility registration, and prospect days."
+                ctaLabel="Read 4-Year Timeline"
+                ctaTo="/guides/recruiting-timeline"
+              />
+            </div>
+          </div>
+
+          {/* 3. SOCIAL BIO TOOLKIT + EVENTS TAB */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <div className="space-y-3 min-w-0">
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
+                  How DNA Flag Ratings Helps • Social Bio Toolkit
+                </span>
+                <h3 className="text-lg font-extrabold text-slate-900">
+                  Turn Instagram &amp; X Into a Clean Coach Landing Strip
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Copy a ready-to-paste Instagram and X bio linking straight to your verified profile, and export verified combine stat graphics for Stories and posts without hiring a designer.
+                </p>
+              </div>
+              <HubScreenshotFrame
+                testId="hub-visual-athlete-social-toolkit"
+                label="Social Bio Toolkit & Shareable Graphics"
+                badge="IG & X Ready"
+                src="/images/hubs/feature-social-bio-toolkit.webp"
+                alt="Demo DNA Flag Ratings Social Bio Toolkit showing a copy-paste Instagram recruiting bio with verified profile link beside a shareable verified stat graphic card"
+                caption="Demo toolkit preview (fictional athlete): put your class year, position, GPA, verified metrics, and film link in one tap."
+                ctaLabel="Claim Profile for Toolkit"
+                onCtaClick={() => onOpenLogin && onOpenLogin('athlete_signup')}
+              />
+            </div>
+
+            <div className="space-y-3 min-w-0">
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#1c7ed6]">
+                  How DNA Flag Ratings Helps • Events Calendar
+                </span>
+                <h3 className="text-lg font-extrabold text-slate-900">
+                  Find Verification Clinics &amp; College Prospect Days
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Filter upcoming DNA laser verification clinics and college-hosted ID camps by state and division. Expired dates drop off automatically so every listing is current.
+                </p>
+              </div>
+              <HubScreenshotFrame
+                testId="hub-visual-athlete-events"
+                label="Events & Prospect Days Calendar"
+                badge="Updated Weekly"
+                src="/images/hubs/feature-events-calendar.webp"
+                alt="Demo DNA Flag Ratings Events calendar showing upcoming DNA Verification Clinics and NCAA/NAIA campus prospect days with state and division filters"
+                caption="Demo events calendar (fictional upcoming dates): compare clinic costs, grade ranges, and direct registration links."
+                ctaLabel="View Verification Clinics"
+                ctaTo="/events"
+              />
             </div>
           </div>
         </section>

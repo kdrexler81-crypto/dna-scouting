@@ -32,3 +32,9 @@ Before reporting any task complete:
 - Read `../brain/DECISIONS.md` before changing scoring math, theme styling, public profile gating, or `.edu` / admin rules so intentional choices are never undone.
 - **Stop & Report:** If `npm run build`, Vitest, or Playwright fails twice on the same error, stop immediately and report the exact error log instead of rewriting unrelated files or loosening tests.
 
+## Changelog Rule
+Before finishing any feature, UI edit, Firestore schema/rule change, or deploy:
+1. Prepend a dated entry to `C:\Users\kdrex\brain\changelog.md` (What changed, Why, Files touched).
+2. Update the `## Current Live State` section at the top if live behavior, routes, or defaults changed.
+3. Never include secrets, tokens, or athlete PII.
+

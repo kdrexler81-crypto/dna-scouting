@@ -4,6 +4,7 @@ import { GuideLayout } from '../../components/GuideLayout';
 import { HighlightReelAnatomyBar } from '../../components/guides/HighlightReelAnatomyBar';
 import { FilmCameraAngleDiagram } from '../../components/guides/FilmCameraAngleDiagram';
 import { FilmCameraAngleExamples } from '../../components/guides/FilmCameraAngleExamples';
+import { HubScreenshotFrame } from '../../components/hubs/HubScreenshotFrame';
 
 const SECTIONS = [
   { id: 'reel-length', label: 'Ideal Reel Length & First 30 Seconds' },
@@ -107,6 +108,30 @@ export const FilmGuide = () => {
             </div>
           ))}
         </div>
+
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="space-y-1.5">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#1c7ed6]">
+              How DNA Flag Ratings Helps • Profile Film Section
+            </span>
+            <h3 className="text-lg font-extrabold text-slate-900">
+              Host Hudl, YouTube &amp; Instagram Reels Beside Your Verified Splits
+            </h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Once your clips are ordered cleanly, link your primary Hudl or YouTube highlight tape and up to three playable Instagram Reels directly in the Film &amp; Reels tab of your athlete profile so coaches evaluate game speed right beside your laser times.
+            </p>
+          </div>
+          <HubScreenshotFrame
+            testId="guide-visual-film-profile"
+            label="Athlete Profile — Film & Reels Section"
+            badge="Hudl & Reels"
+            src="/images/hubs/feature-profile-film.webp"
+            alt="Demo athlete profile Film and Reels section showing an embedded primary Hudl highlight player alongside three playable Instagram Reels and verified laser speed splits"
+            caption="Demo profile film tab (fictional athlete): one clean recruiting link carries both game film and verified speed."
+            ctaLabel="Create Athlete Profile"
+            ctaTo="/for-athletes"
+          />
+        </div>
       </section>
 
       <section id="what-coaches-look-for" className="scroll-mt-32 space-y-3">
@@ -141,6 +166,30 @@ export const FilmGuide = () => {
             </div>
           ))}
         </div>
+
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="space-y-1.5">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
+              How DNA Flag Ratings Helps • Sending Film to Coaches
+            </span>
+            <h3 className="text-lg font-extrabold text-slate-900">
+              Send Highlight Film, Verified Times &amp; Profile Link in One Email
+            </h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Coaches rarely open heavy video attachments or vague links. Pick any school in the College Directory to launch the Email Coaches modal—it pairs your Hudl link with your graduation year, position, GPA, laser splits, and profile URL automatically.
+            </p>
+          </div>
+          <HubScreenshotFrame
+            testId="guide-visual-film-email-coaches"
+            label="Email Coaches Modal"
+            badge="Film + Metrics"
+            src="/images/hubs/feature-email-coaches.webp"
+            alt="Demo Email Coaches modal showing an auto-filled college coach email containing a Hudl highlight link, verified laser splits, GPA, and verified athlete profile URL"
+            caption="Demo outreach email (fictional athlete and college): send directly through Gmail, Outlook, Yahoo, or Apple Mail."
+            ctaLabel="Open College Directory"
+            ctaTo="/colleges"
+          />
+        </div>
       </section>
 
       <section id="common-mistakes" className="scroll-mt-32 space-y-3">
@@ -153,6 +202,30 @@ export const FilmGuide = () => {
           <li><strong>Only showing touchdowns on blown coverages:</strong> A 60-yard walk-in touchdown where no defender is within 15 yards tells a coach less than a sharp 12-yard dig against tight man coverage.</li>
           <li><strong>Private or login-walled links:</strong> Always test your Hudl, YouTube, or Instagram Reel link in a logged-out browser window before emailing coaches.</li>
         </ul>
+
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="space-y-1.5">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#d6336c]">
+              How DNA Flag Ratings Helps • Social Bio Toolkit
+            </span>
+            <h3 className="text-lg font-extrabold text-slate-900">
+              Share Your Highlight Film Cleanly in Your Instagram &amp; X Bio
+            </h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              College coaches frequently check Instagram after reading an email. Use the Social Bio Toolkit inside your athlete portal to copy a formatted bio linking straight to your playable film, verified metrics, and shareable stat graphics.
+            </p>
+          </div>
+          <HubScreenshotFrame
+            testId="guide-visual-film-social-toolkit"
+            label="Social Bio Toolkit & Shareable Graphics"
+            badge="Instagram & X"
+            src="/images/hubs/feature-social-bio-toolkit.webp"
+            alt="Demo Social Bio Toolkit showing a formatted copy-paste Instagram recruiting bio with profile link beside a shareable verified stat graphic card"
+            caption="Demo toolkit preview (fictional athlete): route coaches straight from Instagram to your public highlight film."
+            ctaLabel="Explore Athlete Tools"
+            ctaTo="/for-athletes"
+          />
+        </div>
       </section>
     </GuideLayout>
   );

@@ -1,5 +1,7 @@
 // src/components/hubs/HubScreenshotFrame.jsx
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 
 export const HubScreenshotFrame = ({
   testId,
@@ -8,12 +10,16 @@ export const HubScreenshotFrame = ({
   src,
   alt,
   caption,
+  ctaLabel,
+  ctaTo,
+  onCtaClick,
   width = 1200,
   height = 750,
   fallbackPreview = null,
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
   const showFallback = !src || imgFailed;
+  const hasCta = Boolean(ctaLabel && (ctaTo || onCtaClick));
 
   return (
     <figure
@@ -45,7 +51,7 @@ export const HubScreenshotFrame = ({
             </div>
           )
         ) : (
-          <div className="w-full bg-slate-50 border-b border-slate-100">
+          <div className="w-full aspect-[16/10] bg-slate-50 border-b border-slate-100 overflow-hidden">
             <img
               src={src}
               alt={alt}
@@ -54,15 +60,37 @@ export const HubScreenshotFrame = ({
               loading="lazy"
               decoding="async"
               onError={() => setImgFailed(true)}
-              className="block w-full h-auto object-cover"
+              className="block w-full h-full object-cover object-top"
             />
           </div>
         )}
       </div>
 
-      {caption && (
-        <figcaption className="px-4 py-3 bg-white border-t border-slate-100 text-xs text-slate-600 leading-relaxed">
-          {caption}
+      {(caption || hasCta) && (
+        <figcaption className="px-4 py-3 bg-white border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          {caption && (
+            <span className="text-xs text-slate-600 leading-relaxed min-w-0">
+              {caption}
+            </span>
+          )}
+          {hasCta && (
+            ctaTo ? (
+              <Link
+                to={ctaTo}
+                className="shrink-0 self-start sm:self-center inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#1c7ed6] hover:text-[#0f172a] transition-colors whitespace-nowrap"
+              >
+                {ctaLabel} <ArrowRight size={13} aria-hidden="true" />
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={onCtaClick}
+                className="shrink-0 self-start sm:self-center inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#1c7ed6] hover:text-[#0f172a] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                {ctaLabel} <ArrowRight size={13} aria-hidden="true" />
+              </button>
+            )
+          )}
         </figcaption>
       )}
     </figure>

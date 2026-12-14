@@ -7,6 +7,7 @@ import { EligibilityAccountPicker } from '../../components/guides/EligibilityAcc
 import { DivisionComparisonMatrix } from '../../components/guides/DivisionComparisonMatrix';
 import { RegistrationChecklistCard } from '../../components/guides/RegistrationChecklistCard';
 import { ClearinghouseMilestoneStrip } from '../../components/guides/ClearinghouseMilestoneStrip';
+import { HubScreenshotFrame } from '../../components/hubs/HubScreenshotFrame';
 
 const SECTIONS = [
   { id: 'landscape-overview', label: 'Girls Flag Status Snapshot' },
@@ -150,6 +151,30 @@ export const EligibilityGuide = () => {
           Side-by-Side Division &amp; Eligibility Comparison
         </h2>
         <DivisionComparisonMatrix />
+
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="space-y-1.5">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#1c7ed6]">
+              How DNA Flag Ratings Helps • College Directory
+            </span>
+            <h3 className="text-lg font-extrabold text-slate-900">
+              Filter 320+ Programs by NCAA D1–D3, NAIA, NJCAA &amp; Club Status
+            </h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Before paying clearinghouse fees, filter the College Directory by division and varsity vs. club status to see exactly which governing bodies cover your target school list.
+            </p>
+          </div>
+          <HubScreenshotFrame
+            testId="guide-visual-eligibility-college-directory"
+            label="College Directory — Division Filter"
+            badge="NCAA • NAIA • NJCAA"
+            src="/images/hubs/feature-college-directory.webp"
+            alt="Demo College Directory showing filters for NCAA D1, D2, D3, NAIA, NJCAA, 3C2A, and Club women's flag football programs"
+            caption="Demo directory view (fictional schools): verify each program's division and varsity status before registering."
+            ctaLabel="Open College Directory"
+            ctaTo="/colleges"
+          />
+        </div>
       </section>
 
       {/* SECTION 4: REGISTRATION CHECKLIST & 3-STEP MILESTONES */}
@@ -181,6 +206,30 @@ export const EligibilityGuide = () => {
           <p>
             <strong>Check Approved Core Courses Early:</strong> For NCAA D1 and D2 eligibility, make sure English, math, natural science, and social science classes appear on your high school’s approved NCAA core-course list by 10th grade.
           </p>
+        </div>
+
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="space-y-1.5">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
+              How DNA Flag Ratings Helps • Academic &amp; Eligibility Profile
+            </span>
+            <h3 className="text-lg font-extrabold text-slate-900">
+              Put GPA, Grad Year &amp; Eligibility Status Right in Front of Coaches
+            </h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Your Recruiting &amp; Contact tab displays cumulative GPA, graduation year, optional SAT/ACT scores, target divisions, and clearinghouse status to logged-in .edu college coaches—while keeping personal contact info protected behind parent moderation.
+            </p>
+          </div>
+          <HubScreenshotFrame
+            testId="guide-visual-eligibility-profile-academics"
+            label="Profile Academic & Eligibility Fields"
+            badge="GPA & Clearinghouse"
+            src="/images/hubs/feature-profile-academics.webp"
+            alt="Demo athlete profile Recruiting and Contact tab showing cumulative GPA, graduation year, SAT score, NCAA and PlayNAIA registration status, and protected guardian compliance contact"
+            caption="Demo academic profile (fictional athlete): help coaches confirm academic merit fit alongside verified speed."
+            ctaLabel="Create Athlete Profile"
+            ctaTo="/for-athletes"
+          />
         </div>
       </section>
 
@@ -219,6 +268,30 @@ export const EligibilityGuide = () => {
               Have your high school counselor upload official transcripts directly through the <strong>High School Portal</strong> (after sophomore year, junior year, and graduation). Student- or parent-emailed transcripts are treated as unofficial.
             </p>
           </div>
+        </div>
+
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="space-y-1.5">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#059669]">
+              How DNA Flag Ratings Helps • Compliance Inbox
+            </span>
+            <h3 className="text-lg font-extrabold text-slate-900">
+              Keep Every College Coach Message Parent-Approved &amp; Logged
+            </h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              When verified .edu college staffs reach out to discuss rosters, visits, or eligibility timelines, every message routes through the Two-Way Compliance Inbox for parent review and approval—eliminating unmonitored direct messages.
+            </p>
+          </div>
+          <HubScreenshotFrame
+            testId="guide-visual-eligibility-compliance-inbox"
+            label="Two-Way Compliance Inbox"
+            badge="Parent-Moderated"
+            src="/images/hubs/recruiter-compliance-inbox.webp"
+            alt="Demo two-way compliance inbox showing active prospect conversations and parent approval notice before message delivery"
+            caption="Demo compliance inbox: documented, SafeSport-aligned communication between .edu coaches and families."
+            ctaLabel="Review Parent Safety Controls"
+            ctaTo="/for-parents"
+          />
         </div>
       </section>
 
