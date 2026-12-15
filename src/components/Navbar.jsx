@@ -5,7 +5,6 @@ import {
   Menu, X, Trophy, GraduationCap, Home, Shield, Users,
   LogOut, LayoutDashboard, Building, Lock, Calendar, Settings, ChevronDown
 } from 'lucide-react';
-import { RushLineWordmark } from './BrandMark';
 
 const FAMILIES_HUB_LINKS = [
   {
@@ -110,14 +109,25 @@ export const Navbar = ({
       {/* Midnight Navy & Electric Cyan Top Banner */}
       <header className="sticky top-0 z-40 w-full max-w-full box-border bg-[#0B162C] text-slate-300 shadow-md border-b border-[#112240] print:hidden">
         <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-6 h-20 sm:h-24 xl:h-24 flex items-center justify-between gap-2 sm:gap-3 lg:gap-4 min-w-0 box-border">
-          {/* Left: RushLine Ratings Lockup */}
-          <button
-            type="button"
-            onClick={() => goTo('/')}
-            className="flex items-center gap-2 sm:gap-3 text-left group min-w-0 flex-1 xl:flex-initial shrink overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF] rounded-lg"
+          {/* Left: RushLine Ratings Logo */}
+          <Link
+            to="/"
+            onClick={() => {
+              setMenuOpen(false);
+              setFamiliesDropdownOpen(false);
+            }}
+            aria-label="RushLine Ratings Home"
+            className="flex items-center shrink-0 overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF] rounded-lg"
           >
-            <RushLineWordmark theme="dark" size="lg" showAttribution={true} />
-          </button>
+            <img
+              data-testid="navbar-brand-logo"
+              src="/images/brand/logo-dark.webp"
+              alt="RushLine Ratings"
+              loading="eager"
+              fetchPriority="high"
+              className="block h-11 sm:h-12 xl:h-14 w-auto max-w-[205px] sm:max-w-[235px] xl:max-w-[265px] object-contain shrink-0"
+            />
+          </Link>
 
           {/* Center: Option A 5-Item Desktop Navigation */}
           <nav

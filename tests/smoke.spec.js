@@ -775,11 +775,89 @@ test.describe('RushLine Ratings — Production Build QC Gate', () => {
 
       const hero = page.getByTestId('homepage-hero');
       await expect(hero).toBeVisible();
+      await expect(page.locator('h1')).toHaveCount(1);
       await expect(hero.locator('h1')).toHaveText(/RushLine Ratings/i);
       await expect(hero.getByTestId('hero-subscript')).toHaveText(/Powered by DNA Athletics/i);
       await expect(hero.getByTestId('hero-tagline')).toHaveText(
         'The Standard for Verified Flag Football Rankings & Recruiting.'
       );
+
+      // Verify navbar logo-dark.webp renders with non-zero bounding box and naturalWidth > 0
+      const navbarLogo = page
+        .locator('header img[src="/images/brand/logo-dark.webp"][alt="RushLine Ratings"]')
+        .first();
+      await expect(navbarLogo).toBeVisible();
+      const navbarLogoBox = await navbarLogo.boundingBox();
+      expect(navbarLogoBox && navbarLogoBox.width > 0 && navbarLogoBox.height > 0).toBe(true);
+      await expect
+        .poll(async () => navbarLogo.evaluate((node) => node.complete && node.naturalWidth > 0), {
+          timeout: 10000,
+          message: 'Navbar logo-dark.webp failed to load with naturalWidth > 0',
+        })
+        .toBe(true);
+
+      // Verify hero <h1> logo-dark.webp renders with commanding width, tight aspect ratio, and naturalWidth > 0
+      const heroLogo = hero.locator('h1 img[src^="/images/brand/logo-dark.webp"][alt="RushLine Ratings"]');
+      await expect(heroLogo).toBeVisible();
+      const heroLogoBox = await heroLogo.boundingBox();
+      expect(heroLogoBox && heroLogoBox.width > 0 && heroLogoBox.height > 0).toBe(true);
+      await expect
+        .poll(async () => heroLogo.evaluate((node) => node.complete && node.naturalWidth > 0), {
+          timeout: 10000,
+          message: 'Hero logo-dark.webp failed to load with naturalWidth > 0',
+        })
+        .toBe(true);
+      const heroLogoMeta = await heroLogo.evaluate((node) => ({
+        naturalWidth: node.naturalWidth,
+        naturalHeight: node.naturalHeight,
+      }));
+      expect(heroLogoMeta.naturalWidth / heroLogoMeta.naturalHeight).toBeGreaterThanOrEqual(2.2);
+
+      const subscriptBox = await hero.getByTestId('hero-subscript').boundingBox();
+      expect(subscriptBox && subscriptBox.width > 0 && subscriptBox.height > 0).toBe(true);
+
+      const taglineBox = await hero.getByTestId('hero-tagline').boundingBox();
+      expect(taglineBox && taglineBox.width > 0).toBe(true);
+
+      const heroToSubscriptGap = subscriptBox.y - (heroLogoBox.y + heroLogoBox.height);
+
+      console.log(
+        `[Hero BoundingBox ${viewport.width}x${viewport.height}] headerLogo=${Math.round(
+          navbarLogoBox.width
+        )}x${Math.round(navbarLogoBox.height)}px | heroLogo=${Math.round(
+          heroLogoBox.width
+        )}x${Math.round(heroLogoBox.height)}px (natural ${heroLogoMeta.naturalWidth}x${
+          heroLogoMeta.naturalHeight
+        }) | heroToSubscriptGap=${Number(
+          heroToSubscriptGap.toFixed(1)
+        )}px | taglineWidth=${Math.round(taglineBox.width)}px`
+      );
+
+      // Tight vertical gap between hero logo bottom edge and POWERED BY DNA ATHLETICS top edge
+      expect(
+        heroToSubscriptGap,
+        `Hero logo to subscript gap too large at ${viewport.width}x${viewport.height}: ${heroToSubscriptGap}px`
+      ).toBeGreaterThanOrEqual(0);
+      expect(
+        heroToSubscriptGap,
+        `Hero logo to subscript gap exceeded 16px at ${viewport.width}x${viewport.height}: ${heroToSubscriptGap}px`
+      ).toBeLessThanOrEqual(16);
+
+      if (viewport.width >= 1024) {
+        // Preserve approved header logo size & hero dominance on desktop
+        expect(navbarLogoBox.width).toBeGreaterThanOrEqual(210);
+        expect(navbarLogoBox.height).toBeGreaterThanOrEqual(54);
+        expect(heroLogoBox.width).toBeGreaterThanOrEqual(480);
+        expect(heroLogoBox.width).toBeGreaterThan(navbarLogoBox.width * 2);
+        expect(heroLogoBox.width).toBeGreaterThanOrEqual(taglineBox.width);
+      } else {
+        // Preserve approved header logo size & hero dominance on 390x844 mobile
+        expect(navbarLogoBox.width).toBeGreaterThanOrEqual(165);
+        expect(navbarLogoBox.height).toBeGreaterThanOrEqual(42);
+        expect(heroLogoBox.width).toBeGreaterThanOrEqual(280);
+        expect(heroLogoBox.width).toBeGreaterThan(navbarLogoBox.width);
+        expect(heroLogoBox.width).toBeGreaterThanOrEqual(taglineBox.width);
+      }
 
       // Confirm static branded background loads cleanly and legacy athlete slideshow is absent
       const heroBg = hero.getByTestId('homepage-hero-bg');
@@ -791,7 +869,7 @@ test.describe('RushLine Ratings — Production Build QC Gate', () => {
         })
         .toBe(true);
       await expect(hero.locator('img[src^="/hero/"]')).toHaveCount(0);
-      await expect(hero.locator('img')).toHaveCount(1);
+      await expect(hero.locator('img')).toHaveCount(2);
 
       const metaAndLayout = await page.evaluate(() => ({
         title: document.title,

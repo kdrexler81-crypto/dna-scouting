@@ -9,7 +9,7 @@ export const HeroSlideshow = ({ onScrollToLeaderboard }) => {
   return (
     <section
       data-testid="homepage-hero"
-      className="relative w-full min-h-[380px] sm:min-h-[460px] lg:min-h-[520px] py-16 sm:py-24 lg:py-28 overflow-hidden bg-[#0B162C] border-b border-[#112240]"
+      className="relative w-full py-10 sm:py-14 lg:py-16 flex items-center overflow-hidden bg-[#0B162C] border-b border-[#112240]"
     >
       {/* Static RushLine Branded Background (text-free WebP) */}
       <img
@@ -30,31 +30,41 @@ export const HeroSlideshow = ({ onScrollToLeaderboard }) => {
         className="absolute inset-0 z-[1] bg-gradient-to-b from-[#071021]/65 via-[#0B162C]/45 to-[#071021]/80"
       />
 
-      {/* Centered Native Hero Lockup, Subscript, Tagline & CTAs */}
+      {/* Centered Hero Logo Lockup, Subscript, Tagline & CTAs */}
       <div className="relative z-10 max-w-[1600px] mx-auto px-4 sm:px-6 flex flex-col items-center justify-center text-center">
-        {/* Title + Tight Subscript Lockup */}
+        {/* Width-First Commanding Logo + Tight Subscript Lockup */}
         <div className="flex flex-col items-center">
-          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tight text-white leading-none font-display">
-            RUSHLINE <span className="text-[#00E5FF]">RATINGS</span>
+          <h1 className="m-0 p-0 leading-none">
+            <span className="sr-only">RushLine Ratings</span>
+            <img
+              data-testid="hero-brand-logo"
+              src="/images/brand/logo-dark.webp?v=2"
+              alt="RushLine Ratings"
+              width={2116}
+              height={549}
+              loading="eager"
+              fetchPriority="high"
+              className="block w-[88vw] max-w-[350px] sm:w-[520px] sm:max-w-[92vw] md:w-[620px] lg:w-[680px] h-auto select-none"
+            />
           </h1>
           <p
             data-testid="hero-subscript"
-            className="mt-1 sm:mt-1.5 text-xs sm:text-sm font-medium tracking-[0.18em] uppercase text-cyan-300/90"
+            className="mt-2 sm:mt-2.5 text-xs sm:text-sm font-medium tracking-wider uppercase text-cyan-300/90"
           >
             Powered by DNA Athletics
           </p>
         </div>
 
-        {/* Deliberately Separated Tagline */}
+        {/* Deliberately Separated Narrower Tagline */}
         <p
           data-testid="hero-tagline"
-          className="mt-4 sm:mt-5 text-base sm:text-xl font-medium text-slate-100 max-w-2xl leading-relaxed"
+          className="mt-4 sm:mt-5 text-sm sm:text-lg font-medium text-slate-100 max-w-[310px] sm:max-w-xl leading-relaxed"
         >
           The Standard for Verified Flag Football Rankings &amp; Recruiting.
         </p>
 
         {/* Primary Action Buttons */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-3.5 mt-7 sm:mt-8 w-full max-w-xs sm:max-w-none sm:w-auto">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-3.5 mt-6 sm:mt-8 w-full max-w-xs sm:max-w-none sm:w-auto">
           <button
             type="button"
             onClick={onScrollToLeaderboard}
