@@ -9,8 +9,8 @@ const GENERIC_DOMAINS = new Set([
 ]);
 
 const CREST_COLORS = [
-  'bg-[#1c7ed6]', 'bg-[#d6336c]', 'bg-slate-800', 'bg-emerald-700',
-  'bg-violet-700', 'bg-amber-600', 'bg-cyan-700', 'bg-rose-700'
+  'bg-[#0A192F]', 'bg-[#132F4C]', 'bg-[#007A99]', 'bg-slate-800',
+  'bg-emerald-700', 'bg-amber-600', 'bg-cyan-800', 'bg-slate-700'
 ];
 
 const extractDomain = (school = {}) => {

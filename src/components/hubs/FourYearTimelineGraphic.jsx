@@ -7,7 +7,7 @@ const TIMELINE_STAGES = [
   {
     grade: '9th Grade',
     tag: 'Foundation',
-    accent: 'border-[#1c7ed6] text-[#1c7ed6]',
+    accent: 'border-[#007A99] text-[#007A99]',
     bullets: [
       'Protect GPA & college-prep core classes',
       'Build multi-sport speed & agility habits',
@@ -17,7 +17,7 @@ const TIMELINE_STAGES = [
   {
     grade: '10th Grade',
     tag: 'Baseline & Film',
-    accent: 'border-[#1c7ed6] text-[#1c7ed6]',
+    accent: 'border-[#007A99] text-[#007A99]',
     bullets: [
       'Record verified laser combine times',
       'Cut first 2.5–3 min varsity highlight reel',
@@ -27,7 +27,7 @@ const TIMELINE_STAGES = [
   {
     grade: '11th Grade',
     tag: 'Active Outreach',
-    accent: 'border-[#d6336c] text-[#d6336c]',
+    accent: 'border-[#007A99] text-[#007A99]',
     bullets: [
       'Register with NCAA / PlayNAIA centers',
       'Email coaches with verified data & film',
@@ -64,12 +64,12 @@ export const FourYearTimelineGraphic = ({
         {showGuideLink ? (
           <Link
             to="/guides/recruiting-timeline"
-            className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6] hover:underline shrink-0"
+            className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#007A99] hover:underline shrink-0"
           >
             Read Full Timeline Guide <ArrowRight size={13} />
           </Link>
         ) : (
-          <span className="font-metric text-[10px] font-bold uppercase tracking-wider text-[#1c7ed6] bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md self-start sm:self-auto">
+          <span className="font-metric text-[10px] font-bold uppercase tracking-wider text-[#007A99] bg-slate-100 border border-[#B8C4D0] px-2 py-0.5 rounded-md self-start sm:self-auto">
             At-a-Glance Overview
           </span>
         )}
@@ -113,7 +113,7 @@ export const FourYearTimelineGraphic = ({
             </p>
             <Link
               to="/guides/recruiting-timeline"
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-[#1c7ed6] text-white text-xs font-extrabold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition-colors shrink-0"
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-[#132F4C] text-white text-xs font-extrabold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition-colors shrink-0"
             >
               Open 4-Year Recruiting Timeline <ArrowRight size={13} />
             </Link>

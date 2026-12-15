@@ -3,19 +3,23 @@ import React, { useState, useRef, useEffect } from 'react';
 import { MessageCircle, X, Send, Sparkles, Loader2, HelpCircle } from 'lucide-react';
 import { BRAND_NAME, SUPPORT_EMAIL } from '../config/site';
 
-const displayFont = { fontFamily: "'Outfit', sans-serif" };
+const displayFont = { fontFamily: "'Barlow Condensed', 'Inter', sans-serif" };
 const MAX_SESSION_MESSAGES = 20;
 const MAX_CHAR_LENGTH = 500;
 
+const SHARED_RUSHLINE_THEME = {
+  accent: '#007A99',
+  accentHover: 'hover:bg-[#132F4C]',
+  badgeClass: 'bg-[#132F4C] text-[#00E5FF] border-[#00E5FF]/40',
+  chipHoverClass: 'hover:border-[#007A99] hover:text-[#007A99]',
+  userBubbleStyle: { backgroundColor: '#0A192F' },
+  buttonStyle: { backgroundColor: '#0A192F' },
+};
+
 const ROLE_THEMES = {
   scout: {
+    ...SHARED_RUSHLINE_THEME,
     label: 'Scout Assistant',
-    accent: '#1c7ed6',
-    accentHover: 'hover:bg-blue-700',
-    badgeClass: 'bg-[#1c7ed6]/20 text-blue-300 border-blue-400/30',
-    chipHoverClass: 'hover:border-[#1c7ed6] hover:text-[#1c7ed6]',
-    userBubbleStyle: { backgroundColor: '#1c7ed6' },
-    buttonStyle: { backgroundColor: '#1c7ed6' },
     starters: [
       'How do I message an athlete?',
       'How does the Kanban board work?',
@@ -23,13 +27,8 @@ const ROLE_THEMES = {
     ],
   },
   parent: {
+    ...SHARED_RUSHLINE_THEME,
     label: 'Family Assistant',
-    accent: '#059669',
-    accentHover: 'hover:bg-emerald-700',
-    badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30',
-    chipHoverClass: 'hover:border-emerald-600 hover:text-emerald-700',
-    userBubbleStyle: { backgroundColor: '#059669' },
-    buttonStyle: { backgroundColor: '#059669' },
     starters: [
       'How do I claim my profile?',
       'Where is the Recruiting Roadmap?',
@@ -37,13 +36,8 @@ const ROLE_THEMES = {
     ],
   },
   athlete: {
+    ...SHARED_RUSHLINE_THEME,
     label: 'Locker Room Assistant',
-    accent: '#8b5cf6',
-    accentHover: 'hover:bg-violet-700',
-    badgeClass: 'bg-violet-500/20 text-violet-300 border-violet-400/30',
-    chipHoverClass: 'hover:border-violet-600 hover:text-violet-700',
-    userBubbleStyle: { backgroundColor: '#8b5cf6' },
-    buttonStyle: { backgroundColor: '#8b5cf6' },
     starters: [
       'How do I claim my profile?',
       'Where is the Recruiting Roadmap?',
@@ -51,13 +45,8 @@ const ROLE_THEMES = {
     ],
   },
   public: {
+    ...SHARED_RUSHLINE_THEME,
     label: 'RushLine Guide',
-    accent: '#0E7490',
-    accentHover: 'hover:opacity-95',
-    badgeClass: 'bg-[#00E5FF]/15 text-[#22D3EE] border-[#00E5FF]/30',
-    chipHoverClass: 'hover:border-[#0E7490] hover:text-[#0E7490]',
-    userBubbleStyle: { backgroundColor: '#0B162C' },
-    buttonStyle: { background: 'linear-gradient(135deg, #0B162C 0%, #0E7490 100%)' },
     starters: [
       'What is a RushLine Score?',
       'How do I sign up for an evaluation?',
@@ -183,11 +172,10 @@ export const SiteAssistant = ({ userRole }) => {
           className="mb-3 w-[calc(100vw-2rem)] sm:w-96 max-h-[70vh] bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in slide-in-from-bottom-4"
         >
           {/* Header */}
-          <div className="bg-[#0B162C] text-white px-4 py-3.5 border-b border-[#112240] flex items-center justify-between gap-3 shrink-0">
+          <div className="bg-[#0A192F] text-white px-4 py-3.5 border-b border-[#132F4C] flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
               <div
-                className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-white shadow-xs"
-                style={theme.buttonStyle}
+                className="w-8 h-8 rounded-xl bg-[#132F4C] border border-[#00E5FF]/50 flex items-center justify-center shrink-0 text-[#00E5FF] shadow-xs"
               >
                 <Sparkles size={16} />
               </div>
@@ -205,7 +193,7 @@ export const SiteAssistant = ({ userRole }) => {
                     {theme.label}
                   </span>
                 </div>
-                <p className="text-[10px] font-medium text-slate-400 truncate">
+                <p className="text-[10px] font-medium text-[#B8C4D0] truncate">
                   Ask how to navigate {BRAND_NAME}
                 </p>
               </div>
@@ -215,7 +203,7 @@ export const SiteAssistant = ({ userRole }) => {
               type="button"
               onClick={() => setIsOpen(false)}
               aria-label="Close AI Assistant"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+              className="p-1.5 rounded-lg text-[#B8C4D0] hover:text-white hover:bg-[#132F4C] transition-colors shrink-0"
             >
               <X size={17} />
             </button>
@@ -307,7 +295,7 @@ export const SiteAssistant = ({ userRole }) => {
                   Need more help? Email{' '}
                   <a
                     href={`mailto:${SUPPORT_EMAIL}`}
-                    className="font-bold text-[#0E7490] hover:underline"
+                    className="font-bold text-[#007A99] hover:underline"
                   >
                     {SUPPORT_EMAIL}
                   </a>
@@ -324,14 +312,13 @@ export const SiteAssistant = ({ userRole }) => {
                   onChange={(e) => setInput(e.target.value)}
                   disabled={loading}
                   placeholder="Ask a question..."
-                  className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#1c7ed6] transition-colors"
+                  className="flex-1 min-w-0 bg-slate-50 border border-[#B8C4D0] rounded-xl px-3.5 py-2 text-xs font-medium text-[#0A192F] placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#00E5FF] focus:ring-2 focus:ring-[#00E5FF]/30 transition-colors"
                 />
                 <button
                   type="submit"
                   disabled={loading || !input.trim()}
                   aria-label="Send message"
-                  className="w-9 h-9 rounded-xl text-white flex items-center justify-center shrink-0 disabled:opacity-40 transition-opacity shadow-xs"
-                  style={theme.buttonStyle}
+                  className="w-9 h-9 rounded-xl bg-[#0A192F] hover:bg-[#132F4C] border border-[#00E5FF]/40 text-[#00E5FF] flex items-center justify-center shrink-0 disabled:opacity-40 transition-colors shadow-xs"
                 >
                   {loading ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
                 </button>
@@ -352,19 +339,18 @@ export const SiteAssistant = ({ userRole }) => {
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-label={isOpen ? 'Close RushLine AI Assistant' : 'Open RushLine AI Assistant'}
-        className="px-4 py-3 rounded-full text-white shadow-2xl border border-white/15 flex items-center gap-2 hover:opacity-95 transition-all hover:-translate-y-0.5"
-        style={theme.buttonStyle}
+        className="px-4 py-3 rounded-full bg-[#0A192F] hover:bg-[#132F4C] text-white shadow-2xl border border-[#00E5FF]/60 flex items-center gap-2 transition-all hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
       >
         {isOpen ? (
           <>
-            <X size={16} />
+            <X size={16} className="text-[#00E5FF]" />
             <span className="text-xs font-extrabold uppercase tracking-wider" style={displayFont}>
               Close
             </span>
           </>
         ) : (
           <>
-            <MessageCircle size={16} />
+            <MessageCircle size={16} className="text-[#00E5FF]" />
             <span className="text-xs font-extrabold uppercase tracking-wider" style={displayFont}>
               Ask RushLine AI
             </span>

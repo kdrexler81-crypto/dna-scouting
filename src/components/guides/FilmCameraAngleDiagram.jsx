@@ -93,9 +93,9 @@ export const FilmCameraAngleDiagram = ({ showCaptions = true } = {}) => {
             {/* Recommended Cone 1: Elevated Midfield / Press Box */}
             <polygon
               points="380,62 195,270 555,270"
-              fill="#1c7ed6"
+              fill="#007A99"
               fillOpacity="0.11"
-              stroke="#1c7ed6"
+              stroke="#007A99"
               strokeWidth="1.5"
               strokeDasharray="6 4"
             />
@@ -137,18 +137,18 @@ export const FilmCameraAngleDiagram = ({ showCaptions = true } = {}) => {
             </text>
 
             {/* Offensive Players (Blue) + Route Stems */}
-            <circle cx="268" cy="190" r="6" fill="#1c7ed6" />
+            <circle cx="268" cy="190" r="6" fill="#007A99" />
             <text x="268" y="193" textAnchor="middle" fill="#ffffff" fontSize="7.5" fontWeight="800" fontFamily="Inter, sans-serif">QB</text>
 
-            <circle cx="288" cy="126" r="5.5" fill="#1c7ed6" />
-            <path d="M 294 126 L 378 126 L 404 150" fill="none" stroke="#1c7ed6" strokeWidth="1.75" strokeDasharray="3 2" />
+            <circle cx="288" cy="126" r="5.5" fill="#007A99" />
+            <path d="M 294 126 L 378 126 L 404 150" fill="none" stroke="#007A99" strokeWidth="1.75" strokeDasharray="3 2" />
 
-            <circle cx="288" cy="190" r="5.5" fill="#1c7ed6" />
-            <circle cx="288" cy="246" r="5.5" fill="#1c7ed6" />
-            <path d="M 294 246 L 368 246 L 392 222" fill="none" stroke="#1c7ed6" strokeWidth="1.75" strokeDasharray="3 2" />
+            <circle cx="288" cy="190" r="5.5" fill="#007A99" />
+            <circle cx="288" cy="246" r="5.5" fill="#007A99" />
+            <path d="M 294 246 L 368 246 L 392 222" fill="none" stroke="#007A99" strokeWidth="1.75" strokeDasharray="3 2" />
 
             {/* Defensive Players (Slate/Magenta) */}
-            <circle cx="332" cy="190" r="5.5" fill="#d6336c" />
+            <circle cx="332" cy="190" r="5.5" fill="#007A99" />
             <text x="332" y="179" textAnchor="middle" fill="#9f1239" fontSize="8" fontWeight="700" fontFamily="IBM Plex Mono, monospace">7-YD RUSH</text>
 
             <circle cx="388" cy="126" r="5.5" fill="#0f172a" />
@@ -158,10 +158,10 @@ export const FilmCameraAngleDiagram = ({ showCaptions = true } = {}) => {
 
             {/* CAMERA MARKER 1 (Recommended): Elevated Midfield */}
             <g>
-              <rect x="364" y="45" width="32" height="22" rx="5" fill="#1c7ed6" stroke="#ffffff" strokeWidth="2" />
+              <rect x="364" y="45" width="32" height="22" rx="5" fill="#007A99" stroke="#ffffff" strokeWidth="2" />
               <circle cx="380" cy="56" r="4.5" fill="#ffffff" />
-              <rect x="404" y="40" width="144" height="22" rx="4" fill="#eff6ff" stroke="#93c5fd" strokeWidth="1" />
-              <text x="476" y="54" textAnchor="middle" fill="#1e40af" fontSize="9.5" fontWeight="800" fontFamily="Inter, sans-serif">
+              <rect x="404" y="40" width="144" height="22" rx="4" fill="#F1F5F9" stroke="#00E5FF" strokeWidth="1" />
+              <text x="476" y="54" textAnchor="middle" fill="#0A192F" fontSize="9.5" fontWeight="800" fontFamily="Inter, sans-serif">
                 1. ELEVATED MIDFIELD (BEST)
               </text>
             </g>

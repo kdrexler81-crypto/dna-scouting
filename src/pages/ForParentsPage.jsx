@@ -103,7 +103,7 @@ const PublicGatedFallback = () => (
         <p className="text-sm font-extrabold text-slate-900">Maya Brooks (Demo)</p>
         <p className="text-xs text-slate-500">WR / DB • Class of 2028</p>
       </div>
-      <span className="font-metric text-base font-extrabold text-[#d6336c]">8.6</span>
+      <span className="font-metric text-base font-extrabold text-[#007A99]">8.6</span>
     </div>
     <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center">
       <p className="text-xs font-extrabold text-slate-900">Verified Metrics &amp; Contact Locked</p>
@@ -121,18 +121,18 @@ const CoachUnlockedFallback = () => (
         <p className="text-sm font-extrabold text-slate-900">Maya Brooks (Demo)</p>
         <p className="text-xs text-slate-500">WR / DB • Class of 2028 • GPA 3.88</p>
       </div>
-      <span className="text-[10px] font-extrabold uppercase tracking-wider bg-[#1c7ed6] text-white px-2.5 py-1 rounded-lg">
+      <span className="text-[10px] font-extrabold uppercase tracking-wider bg-[#0A192F] text-white px-2.5 py-1 rounded-lg">
         Message Athlete
       </span>
     </div>
     <div className="grid grid-cols-3 gap-2 text-center">
       <div className="bg-slate-50 border border-slate-200 rounded-lg p-2">
         <span className="block text-[9px] font-bold text-slate-500 uppercase">40-Yd</span>
-        <span className="font-metric text-xs font-extrabold text-[#1c7ed6]">5.26s</span>
+        <span className="font-metric text-xs font-extrabold text-[#007A99]">5.26s</span>
       </div>
       <div className="bg-slate-50 border border-slate-200 rounded-lg p-2">
         <span className="block text-[9px] font-bold text-slate-500 uppercase">Shuttle</span>
-        <span className="font-metric text-xs font-extrabold text-[#1c7ed6]">4.72s</span>
+        <span className="font-metric text-xs font-extrabold text-[#007A99]">4.72s</span>
       </div>
       <div className="bg-slate-50 border border-slate-200 rounded-lg p-2">
         <span className="block text-[9px] font-bold text-slate-500 uppercase">L-Drill</span>
@@ -191,7 +191,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
                 <div className="font-metric text-2xl sm:text-3xl font-extrabold text-slate-900">
                   {item.stat}
                 </div>
-                <div className="text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6] mt-1">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-[#007A99] mt-1">
                   {item.label}
                 </div>
                 <p className="text-xs text-slate-600 mt-2 leading-relaxed">
@@ -247,7 +247,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
           {/* VERIFIED VS ATHLETE SUBMITTED BADGE CLARITY */}
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
             <div className="space-y-2 max-w-3xl">
-              <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
+              <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
                 How RushLine Ratings Helps • Transparent Data Labels
               </span>
               <h3 className="text-lg font-extrabold text-slate-900">
@@ -276,7 +276,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
         {/* SECTION 1B: PARENT OVERSIGHT & OUTREACH TOOLS */}
         <section aria-labelledby="parent-platform-tools-heading" className="space-y-10">
           <div className="max-w-3xl">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#0E7490]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               How RushLine Ratings Helps Families
             </span>
             <h2
@@ -319,7 +319,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
             {/* 2. EMAIL COACHES MODAL */}
             <div className="space-y-3 min-w-0">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
-                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
                   How RushLine Ratings Helps • Direct Outreach
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900">
@@ -344,7 +344,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
             {/* 3. COLLEGE DIRECTORY (VARSITY VS CLUB) */}
             <div className="space-y-3 min-w-0">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
-                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#1c7ed6]">
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
                   How RushLine Ratings Helps • Cost &amp; Program Clarity
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900">
@@ -369,7 +369,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
             {/* 4. EVENTS TAB */}
             <div className="space-y-3 min-w-0">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
-                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#d6336c]">
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
                   How RushLine Ratings Helps • Travel Budget Planning
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900">
@@ -396,7 +396,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
         {/* SECTION 2: 4-YEAR TIMELINE VISUAL */}
         <section aria-labelledby="parent-timeline-heading" className="space-y-5">
           <div className="max-w-3xl">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               When Things Actually Happen
             </span>
             <h2
@@ -415,7 +415,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
         {/* SECTION 3: PROTECTING FAMILIES FROM HYPE */}
         <section aria-labelledby="parent-reality-heading">
           <div className="max-w-2xl mb-6">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               Cost, Safety &amp; Data Clarity
             </span>
             <h2
@@ -468,7 +468,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
         {/* SECTION 5: ESSENTIAL GUIDES */}
         <section aria-labelledby="parent-guides-heading">
           <div className="max-w-2xl mb-6">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               Family Reference Library
             </span>
             <h2
@@ -484,20 +484,20 @@ export const ForParentsPage = ({ onOpenLogin }) => {
               <Link
                 key={guide.to}
                 to={guide.to}
-                className="group bg-white border border-slate-200 hover:border-[#1c7ed6] rounded-2xl p-6 flex flex-col justify-between transition-colors"
+                className="group bg-white border border-slate-200 hover:border-[#007A99] rounded-2xl p-6 flex flex-col justify-between transition-colors"
               >
                 <div>
-                  <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-[#1c7ed6] bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-md mb-3">
+                  <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-[#007A99] bg-slate-100 border border-[#B8C4D0] px-2.5 py-0.5 rounded-md mb-3">
                     {guide.tag}
                   </span>
-                  <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-[#1c7ed6] transition-colors">
+                  <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-[#007A99] transition-colors">
                     {guide.title}
                   </h3>
                   <p className="text-sm text-slate-600 mt-2 leading-relaxed">
                     {guide.summary}
                   </p>
                 </div>
-                <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6]">
+                <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#007A99]">
                   Read Guide <ArrowRight size={14} />
                 </span>
               </Link>
@@ -508,7 +508,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
         {/* SECTION 6: PARENT FAQ */}
         <section aria-labelledby="parent-faq-heading">
           <div className="max-w-2xl mb-6">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#d6336c]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               Parent Questions
             </span>
             <h2

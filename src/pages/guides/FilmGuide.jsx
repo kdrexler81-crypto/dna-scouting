@@ -111,7 +111,7 @@ export const FilmGuide = () => {
 
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-1.5">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0E7490]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
               How RushLine Ratings Helps • Profile Film Section
             </span>
             <h3 className="text-lg font-extrabold text-slate-900">
@@ -169,7 +169,7 @@ export const FilmGuide = () => {
 
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-1.5">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
               How RushLine Ratings Helps • Sending Film to Coaches
             </span>
             <h3 className="text-lg font-extrabold text-slate-900">
@@ -205,7 +205,7 @@ export const FilmGuide = () => {
 
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-1.5">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#d6336c]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
               How RushLine Ratings Helps • Social Bio Toolkit
             </span>
             <h3 className="text-lg font-extrabold text-slate-900">

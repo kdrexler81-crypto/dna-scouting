@@ -4,7 +4,7 @@ import React from 'react';
 const DIVISIONS = [
   {
     name: 'NCAA D1 & D2',
-    badgeClass: 'text-[#1c7ed6] bg-blue-50 border-blue-200',
+    badgeClass: 'text-[#007A99] bg-slate-100 border-[#B8C4D0]',
     eligibilityCenter: 'NCAA Eligibility Center',
     academicBaseline:
       '16 NCAA-approved core courses with minimum core-course GPA baselines (2.3+ D1 / 2.2+ D2). Stronger grades expand admissions and merit aid.',
@@ -26,7 +26,7 @@ const DIVISIONS = [
   },
   {
     name: 'NAIA',
-    badgeClass: 'text-[#d6336c] bg-rose-50 border-rose-200',
+    badgeClass: 'text-[#007A99] bg-rose-50 border-rose-200',
     eligibilityCenter: 'PlayNAIA (NAIA Eligibility Center)',
     academicBaseline:
       'High school graduate meeting NAIA academic criteria (typically 2.3+ GPA path, or 2 of 3: 2.0+ GPA, top 50% class rank, or minimum test score).',

@@ -39,12 +39,12 @@ const ROLE_CONFIG = {
   scout: {
     label: 'College Scout Guide',
     title: 'Welcome to the Scout Portal',
-    accent: '#1c7ed6',
-    ringClass: 'ring-[#1c7ed6]',
+    accent: '#007A99',
+    ringClass: 'ring-[#00E5FF]',
     softBg: 'bg-slate-50',
     softBorder: 'border-slate-200',
-    softText: 'text-[#1c7ed6]',
-    badgeBg: 'bg-[#1c7ed6]/15 text-blue-300 border-blue-400/30',
+    softText: 'text-[#007A99]',
+    badgeBg: 'bg-[#132F4C] text-[#00E5FF] border-[#00E5FF]/40',
     HeaderIcon: Building,
     steps: [
       {
@@ -180,12 +180,12 @@ const ROLE_CONFIG = {
   athlete: {
     label: 'Athlete Locker Room Guide',
     title: 'Welcome to Your Locker Room',
-    accent: '#8b5cf6',
-    ringClass: 'ring-[#8b5cf6]',
+    accent: '#007A99',
+    ringClass: 'ring-[#007A99]',
     softBg: 'bg-slate-50',
     softBorder: 'border-slate-200',
-    softText: 'text-violet-700',
-    badgeBg: 'bg-violet-500/15 text-violet-300 border-violet-400/30',
+    softText: 'text-[#007A99]',
+    badgeBg: 'bg-[#0A192F]/15 text-[#00E5FF] border-[#00E5FF]/40',
     HeaderIcon: Trophy,
     steps: [
       {

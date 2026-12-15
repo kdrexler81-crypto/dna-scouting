@@ -455,7 +455,7 @@ const handleRunRadarNow = async () => {
             Sync {COLLEGES_JSON.length} from JSON
           </button>
 
-          <label className="cursor-pointer bg-[#1c7ed6] hover:bg-blue-500 text-white text-[11px] font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl flex items-center gap-2 transition-colors shadow-md">
+          <label className="cursor-pointer bg-[#0A192F] hover:bg-[#132F4C] text-white text-[11px] font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl flex items-center gap-2 transition-colors shadow-md">
             <Upload size={14} /> Bulk Upload CSV
             <input
               type="file"
@@ -493,7 +493,7 @@ const handleRunRadarNow = async () => {
             type="button"
             onClick={handleRunRadarNow}
             disabled={scanningRadar}
-            className="bg-slate-900 hover:bg-[#1c7ed6] disabled:bg-slate-400 text-white text-[10px] font-bold uppercase tracking-wider px-4 py-2 rounded-xl flex items-center gap-1.5 transition-colors shadow-sm"
+            className="bg-slate-900 hover:bg-[#132F4C] disabled:bg-slate-400 text-white text-[10px] font-bold uppercase tracking-wider px-4 py-2 rounded-xl flex items-center gap-1.5 transition-colors shadow-sm"
           >
             {scanningRadar ? <><Loader2 size={13} className="animate-spin" /> Scanning News...</> : <><Radar size={13} /> Scan Now</>}
           </button>
@@ -509,7 +509,7 @@ const handleRunRadarNow = async () => {
             type="button"
             onClick={handleEnrichBatch}
             disabled={enriching}
-            className="bg-[#1c7ed6] hover:bg-blue-700 disabled:bg-slate-400 text-white text-[11px] font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl flex items-center gap-2 transition-colors shadow-sm"
+            className="bg-[#0A192F] hover:bg-[#132F4C] disabled:bg-slate-400 text-white text-[11px] font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl flex items-center gap-2 transition-colors shadow-sm"
           >
             {enriching ? (
               <><Loader2 size={13} className="animate-spin" /> Enriching 4 Schools...</>
@@ -526,7 +526,7 @@ const handleRunRadarNow = async () => {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2 mb-1">
                     <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${
-                      item.type === 'COACH HIRE' ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700'
+                      item.type === 'COACH HIRE' ? 'bg-slate-100 text-[#007A99]' : 'bg-emerald-100 text-emerald-700'
                     }`}>
                       {item.type}
                     </span>
@@ -535,7 +535,7 @@ const handleRunRadarNow = async () => {
                         href={safeHttpUrl(item.link)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[10px] font-bold text-[#1c7ed6] hover:underline flex items-center gap-1"
+                        className="text-[10px] font-bold text-[#007A99] hover:underline flex items-center gap-1"
                       >
                         Read Article <ExternalLink size={10} />
                       </a>
@@ -573,7 +573,7 @@ const handleRunRadarNow = async () => {
       <form onSubmit={handleSaveCollege} className="bg-slate-50/80 border border-slate-200 rounded-2xl p-6 space-y-5">
         <div className="flex items-center justify-between">
           <h4 className="text-xs font-extrabold uppercase tracking-widest text-slate-800 flex items-center gap-2">
-            <Plus size={15} className="text-[#1c7ed6]" />
+            <Plus size={15} className="text-[#007A99]" />
             {editingId ? `Editing: ${form.name}` : 'Add or Update Single Program'}
           </h4>
           {editingId && (
@@ -596,7 +596,7 @@ const handleRunRadarNow = async () => {
               placeholder="e.g. Montclair State University"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#1c7ed6]"
+              className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#00E5FF]"
             />
           </div>
 
@@ -609,7 +609,7 @@ const handleRunRadarNow = async () => {
               placeholder="NJ"
               value={form.state}
               onChange={(e) => setForm({ ...form, state: e.target.value.toUpperCase() })}
-              className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold uppercase focus:outline-none focus:border-[#1c7ed6]"
+              className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold uppercase focus:outline-none focus:border-[#00E5FF]"
             />
           </div>
 
@@ -618,7 +618,7 @@ const handleRunRadarNow = async () => {
             <select
               value={form.division}
               onChange={(e) => setForm({ ...form, division: e.target.value })}
-              className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#1c7ed6]"
+              className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#00E5FF]"
             >
               {DIVISIONS.map((d) => <option key={d} value={d}>{d}</option>)}
             </select>
@@ -631,7 +631,7 @@ const handleRunRadarNow = async () => {
               placeholder="e.g. Jane Smith"
               value={form.coach}
               onChange={(e) => setForm({ ...form, coach: e.target.value })}
-              className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#1c7ed6]"
+              className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#00E5FF]"
             />
           </div>
 
@@ -642,7 +642,7 @@ const handleRunRadarNow = async () => {
               placeholder="coach@university.edu"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#1c7ed6]"
+              className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#00E5FF]"
             />
           </div>
 
@@ -653,7 +653,7 @@ const handleRunRadarNow = async () => {
               placeholder="e.g. NJAC"
               value={form.conference}
               onChange={(e) => setForm({ ...form, conference: e.target.value })}
-              className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#1c7ed6]"
+              className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#00E5FF]"
             />
           </div>
 
@@ -664,7 +664,7 @@ const handleRunRadarNow = async () => {
               placeholder="https://..."
               value={form.questionnaireUrl}
               onChange={(e) => setForm({ ...form, questionnaireUrl: e.target.value })}
-              className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#1c7ed6]"
+              className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#00E5FF]"
             />
           </div>
         </div>
@@ -673,7 +673,7 @@ const handleRunRadarNow = async () => {
           <button
             type="submit"
             disabled={saving}
-            className="bg-slate-900 hover:bg-[#1c7ed6] disabled:bg-slate-400 text-white text-xs font-bold uppercase tracking-wider px-6 py-3 rounded-xl flex items-center gap-2 transition-colors shadow-sm"
+            className="bg-slate-900 hover:bg-[#132F4C] disabled:bg-slate-400 text-white text-xs font-bold uppercase tracking-wider px-6 py-3 rounded-xl flex items-center gap-2 transition-colors shadow-sm"
           >
             {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
             {editingId ? 'Save Changes' : 'Add Program'}
@@ -691,13 +691,13 @@ const handleRunRadarNow = async () => {
               placeholder="Search live colleges by name, state, or coach..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-11 pr-4 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#1c7ed6]"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-11 pr-4 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#00E5FF]"
             />
           </div>
           <select
             value={divisionFilter}
             onChange={(e) => setDivisionFilter(e.target.value)}
-            className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+            className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 focus:outline-none focus:border-[#00E5FF]"
           >
             <option value="All">All Divisions ({colleges.length})</option>
             {DIVISIONS.map((d) => <option key={d} value={d}>{d}</option>)}
@@ -721,13 +721,13 @@ const handleRunRadarNow = async () => {
                       {school.division}
                     </span>
                     <span className="text-[11px] font-bold text-slate-500 flex items-center gap-0.5">
-                      <MapPin size={11} className="text-[#1c7ed6]" /> {school.state}
+                      <MapPin size={11} className="text-[#007A99]" /> {school.state}
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 font-semibold mt-1 flex flex-wrap items-center gap-3">
                     <span>Coach: <strong className="text-slate-800">{school.coach || 'TBA'}</strong></span>
                     {school.email && (
-                      <span className="flex items-center gap-1 text-[#1c7ed6]">
+                      <span className="flex items-center gap-1 text-[#007A99]">
                         <Mail size={11} /> {school.email}
                       </span>
                     )}
@@ -738,7 +738,7 @@ const handleRunRadarNow = async () => {
                   <button
                     type="button"
                     onClick={() => handleEditClick(school)}
-                    className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-[#1c7ed6] text-slate-700 hover:text-white text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 transition-colors"
+                    className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-[#132F4C] text-slate-700 hover:text-white text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 transition-colors"
                   >
                     <Edit3 size={12} /> Edit
                   </button>

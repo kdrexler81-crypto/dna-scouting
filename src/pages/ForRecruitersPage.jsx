@@ -81,7 +81,7 @@ const RecruiterLeaderboardFallback = () => (
     ].map((row) => (
       <div key={row.name} className="grid grid-cols-4 py-1.5 border-b border-slate-100 items-center">
         <span className="font-bold text-slate-900 truncate pr-2">{row.name}</span>
-        <span className="font-metric font-extrabold text-[#d6336c]">{row.score}</span>
+        <span className="font-metric font-extrabold text-[#007A99]">{row.score}</span>
         <span className="font-metric text-slate-700">{row.shuttle}</span>
         <span className="font-metric text-slate-700">{row.gpa}</span>
       </div>
@@ -93,7 +93,7 @@ const ComplianceInboxFallback = () => (
   <div className="space-y-2.5 text-left text-xs">
     <div className="flex items-center justify-between pb-2 border-b border-slate-200">
       <span className="font-extrabold text-slate-900">Maya Brooks • WR • Class of 2028</span>
-      <span className="font-metric font-extrabold text-[#d6336c]">8.6</span>
+      <span className="font-metric font-extrabold text-[#007A99]">8.6</span>
     </div>
     <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700 leading-relaxed">
       Compliance Engine Active: outbound college coach messages route through the athlete’s Parent/Guardian Dashboard for approval before delivery.
@@ -114,7 +114,7 @@ export const ForRecruitersPage = ({ onOpenLogin }) => {
       <section className="bg-slate-50 border-b border-slate-200 py-12 sm:py-16">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
           <div className="max-w-3xl">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#0E7490]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               For College Recruiters &amp; Staffs • Powered by DNA Athletics
             </span>
             <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 mt-2 leading-[1.08]">
@@ -127,7 +127,7 @@ export const ForRecruitersPage = ({ onOpenLogin }) => {
               <button
                 type="button"
                 onClick={() => onOpenLogin && onOpenLogin('recruiter_signup')}
-                className="min-h-[44px] px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-[#1c7ed6] hover:bg-[#1971c2] shadow-xs transition-colors inline-flex items-center gap-2"
+                className="min-h-[44px] px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-[#0A192F] hover:bg-[#132F4C] shadow-xs transition-colors inline-flex items-center gap-2"
               >
                 Request .edu Scout Access <ArrowRight size={15} />
               </button>
@@ -140,7 +140,7 @@ export const ForRecruitersPage = ({ onOpenLogin }) => {
               </button>
               <Link
                 to="/guides/verification-standards"
-                className="min-h-[44px] px-4 py-3 text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6] hover:underline inline-flex items-center gap-1"
+                className="min-h-[44px] px-4 py-3 text-xs font-extrabold uppercase tracking-wider text-[#007A99] hover:underline inline-flex items-center gap-1"
               >
                 Review Verification Standards <ArrowRight size={14} />
               </Link>
@@ -155,7 +155,7 @@ export const ForRecruitersPage = ({ onOpenLogin }) => {
         <section aria-labelledby="recruiter-tools-heading" className="space-y-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
             <div className="lg:col-span-5 space-y-4 min-w-0">
-              <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+              <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
                 Verified Prospect Database
               </span>
               <h2
@@ -170,7 +170,7 @@ export const ForRecruitersPage = ({ onOpenLogin }) => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 {RECRUITER_CAPABILITIES.slice(0, 2).map((item) => (
                   <div key={item.code} className="bg-slate-50 border border-slate-200 rounded-xl p-4">
-                    <span className="font-metric text-[11px] font-bold text-[#1c7ed6]">{item.code}</span>
+                    <span className="font-metric text-[11px] font-bold text-[#007A99]">{item.code}</span>
                     <h3 className="text-sm font-extrabold text-slate-900 mt-1">{item.title}</h3>
                     <p className="text-xs text-slate-600 mt-1 leading-relaxed">{item.body}</p>
                   </div>
@@ -206,7 +206,7 @@ export const ForRecruitersPage = ({ onOpenLogin }) => {
             </div>
 
             <div className="lg:col-span-5 lg:order-2 order-1 space-y-4 min-w-0">
-              <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#d6336c]">
+              <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
                 Two-Way Compliance Inbox
               </span>
               <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 leading-tight">
@@ -218,7 +218,7 @@ export const ForRecruitersPage = ({ onOpenLogin }) => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 {RECRUITER_CAPABILITIES.slice(2, 4).map((item) => (
                   <div key={item.code} className="bg-slate-50 border border-slate-200 rounded-xl p-4">
-                    <span className="font-metric text-[11px] font-bold text-[#1c7ed6]">{item.code}</span>
+                    <span className="font-metric text-[11px] font-bold text-[#007A99]">{item.code}</span>
                     <h3 className="text-sm font-extrabold text-slate-900 mt-1">{item.title}</h3>
                     <p className="text-xs text-slate-600 mt-1 leading-relaxed">{item.body}</p>
                   </div>
@@ -231,7 +231,7 @@ export const ForRecruitersPage = ({ onOpenLogin }) => {
         {/* SECTION 2: .EDU ACCESS FLOW */}
         <section aria-labelledby="edu-access-heading">
           <div className="max-w-2xl mb-6">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#d6336c]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               Account Verification
             </span>
             <h2
@@ -248,7 +248,7 @@ export const ForRecruitersPage = ({ onOpenLogin }) => {
                 key={item.step}
                 className="bg-slate-50 border border-slate-200 rounded-2xl p-6"
               >
-                <span className="font-metric text-xs font-bold uppercase tracking-wider text-[#1c7ed6]">
+                <span className="font-metric text-xs font-bold uppercase tracking-wider text-[#007A99]">
                   {item.step}
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900 mt-2">
@@ -268,7 +268,7 @@ export const ForRecruitersPage = ({ onOpenLogin }) => {
         {/* SECTION 4: QUICK STAFF RESOURCES */}
         <section aria-labelledby="recruiter-resources-heading">
           <div className="max-w-2xl mb-6">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               Documentation &amp; Tools
             </span>
             <h2
@@ -282,54 +282,54 @@ export const ForRecruitersPage = ({ onOpenLogin }) => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <Link
               to="/guides/verification-standards"
-              className="group bg-white border border-slate-200 hover:border-[#1c7ed6] rounded-2xl p-6 transition-colors"
+              className="group bg-white border border-slate-200 hover:border-[#007A99] rounded-2xl p-6 transition-colors"
             >
-              <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-[#1c7ed6] bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-md mb-3">
+              <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-[#007A99] bg-slate-100 border border-[#B8C4D0] px-2.5 py-0.5 rounded-md mb-3">
                 Methodology
               </span>
-              <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-[#1c7ed6] transition-colors">
+              <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-[#007A99] transition-colors">
                 Verification Standards
               </h3>
               <p className="text-sm text-slate-600 mt-2 leading-relaxed">
                 Full breakdown of laser-timed weighting, clinic drill percentages, hand-timing penalties, and profile auditing.
               </p>
-              <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6]">
+              <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#007A99]">
                 Read Standards <ArrowRight size={14} />
               </span>
             </Link>
 
             <Link
               to="/events"
-              className="group bg-white border border-slate-200 hover:border-[#1c7ed6] rounded-2xl p-6 transition-colors"
+              className="group bg-white border border-slate-200 hover:border-[#007A99] rounded-2xl p-6 transition-colors"
             >
-              <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-[#d6336c] bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-md mb-3">
+              <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-[#007A99] bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-md mb-3">
                 Free Listing
               </span>
-              <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-[#1c7ed6] transition-colors">
+              <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-[#007A99] transition-colors">
                 Post Your Campus Prospect Day
               </h3>
               <p className="text-sm text-slate-600 mt-2 leading-relaxed">
                 List your NCAA, NAIA, or NJCAA ID camp on the national Events calendar where families filter by state and division.
               </p>
-              <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6]">
+              <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#007A99]">
                 Open Events Calendar <ArrowRight size={14} />
               </span>
             </Link>
 
             <Link
               to="/colleges"
-              className="group bg-white border border-slate-200 hover:border-[#1c7ed6] rounded-2xl p-6 transition-colors"
+              className="group bg-white border border-slate-200 hover:border-[#007A99] rounded-2xl p-6 transition-colors"
             >
               <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-slate-700 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-md mb-3">
                 320+ Schools
               </span>
-              <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-[#1c7ed6] transition-colors">
+              <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-[#007A99] transition-colors">
                 Verify Your Program Listing
               </h3>
               <p className="text-sm text-slate-600 mt-2 leading-relaxed">
                 Confirm your school’s division, head coach contact, and recruiting details in the national College Directory.
               </p>
-              <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6]">
+              <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#007A99]">
                 View College Directory <ArrowRight size={14} />
               </span>
             </Link>
@@ -339,7 +339,7 @@ export const ForRecruitersPage = ({ onOpenLogin }) => {
         {/* SECTION 5: RECRUITER FAQ */}
         <section aria-labelledby="recruiter-faq-heading">
           <div className="max-w-2xl mb-6">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#d6336c]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               Staff Questions
             </span>
             <h2
@@ -370,7 +370,7 @@ export const ForRecruitersPage = ({ onOpenLogin }) => {
         {/* BOTTOM CTA */}
         <section className="bg-slate-50 border border-slate-200 rounded-2xl sm:rounded-3xl p-6 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="max-w-2xl">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               Free .edu Scout Account
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1.5">
@@ -378,7 +378,7 @@ export const ForRecruitersPage = ({ onOpenLogin }) => {
             </h2>
             <p className="text-sm text-slate-600 mt-2 leading-relaxed">
               Register with your university .edu email in under two minutes. Questions about staff access or data standards? Email{' '}
-              <a href="mailto:support@rushlineratings.com" className="font-bold text-[#0E7490] hover:underline">
+              <a href="mailto:support@rushlineratings.com" className="font-bold text-[#007A99] hover:underline">
                 support@rushlineratings.com
               </a>.
             </p>
@@ -387,7 +387,7 @@ export const ForRecruitersPage = ({ onOpenLogin }) => {
             <button
               type="button"
               onClick={() => onOpenLogin && onOpenLogin('recruiter_signup')}
-              className="min-h-[44px] px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-[#1c7ed6] hover:bg-[#1971c2] transition-colors inline-flex items-center gap-2"
+              className="min-h-[44px] px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-[#0A192F] hover:bg-[#132F4C] transition-colors inline-flex items-center gap-2"
             >
               Request .edu Access <ArrowRight size={15} />
             </button>

@@ -5,8 +5,8 @@ import { ArrowRight } from 'lucide-react';
 
 const TRACKS = [
   { key: 'academics', label: 'Academics', accent: 'text-slate-800 bg-slate-100 border-slate-300', bar: 'bg-slate-700' },
-  { key: 'testing', label: 'Verified Testing', accent: 'text-[#1c7ed6] bg-blue-50 border-blue-200', bar: 'bg-[#1c7ed6]' },
-  { key: 'film', label: 'Game Film', accent: 'text-[#d6336c] bg-rose-50 border-rose-200', bar: 'bg-[#d6336c]' },
+  { key: 'testing', label: 'Verified Testing', accent: 'text-[#007A99] bg-slate-100 border-[#B8C4D0]', bar: 'bg-[#0A192F]' },
+  { key: 'film', label: 'Game Film', accent: 'text-[#007A99] bg-rose-50 border-rose-200', bar: 'bg-[#0A192F]' },
   { key: 'outreach', label: 'Coach Outreach', accent: 'text-emerald-700 bg-emerald-50 border-emerald-200', bar: 'bg-emerald-600' },
 ];
 
@@ -15,7 +15,7 @@ const MATRIX_ROWS = [
     step: '01',
     grade: '9th Grade',
     phase: 'Foundation',
-    gradeBadge: 'border-[#1c7ed6] text-[#1c7ed6]',
+    gradeBadge: 'border-[#007A99] text-[#007A99]',
     academics: 'Protect GPA from day one; confirm college-prep core classes on your schedule.',
     testing: 'Optional baseline combine to learn 5-10-5, 3-cone, and 40-yard mechanics.',
     film: 'Record games from an elevated sideline angle; learn what clean clips look like.',
@@ -25,7 +25,7 @@ const MATRIX_ROWS = [
     step: '02',
     grade: '10th Grade',
     phase: 'Baseline & Film',
-    gradeBadge: 'border-[#1c7ed6] text-[#1c7ed6]',
+    gradeBadge: 'border-[#007A99] text-[#007A99]',
     academics: 'Target a 3.2+ GPA; verify NCAA/NAIA approved core courses with your counselor.',
     testing: 'Record first laser-timed 40-yard dash, shuttle, and 3-cone at a verified event.',
     film: 'Publish your first 2:30–3:00 highlight reel with your top 5–6 plays up front.',
@@ -35,7 +35,7 @@ const MATRIX_ROWS = [
     step: '03',
     grade: '11th Grade',
     phase: 'Active Outreach',
-    gradeBadge: 'border-[#d6336c] text-[#d6336c]',
+    gradeBadge: 'border-[#007A99] text-[#007A99]',
     academics: 'Register with NCAA Eligibility Center and/or PlayNAIA; upload 6th-semester transcripts.',
     testing: 'Re-test at a verified event to document year-over-year speed and agility gains.',
     film: 'Lead with updated varsity reps; keep 1–2 full-game links ready when staffs ask.',
@@ -142,7 +142,7 @@ export const RecruitingTracksMatrix = () => {
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Link
             to="/for-athletes"
-            className="min-h-[38px] px-3.5 py-2 rounded-xl bg-[#1c7ed6] hover:bg-[#1971c2] text-white text-xs font-extrabold uppercase tracking-wider inline-flex items-center gap-1.5 transition-colors"
+            className="min-h-[38px] px-3.5 py-2 rounded-xl bg-[#0A192F] hover:bg-[#132F4C] text-white text-xs font-extrabold uppercase tracking-wider inline-flex items-center gap-1.5 transition-colors"
           >
             For Athletes <ArrowRight size={13} />
           </Link>

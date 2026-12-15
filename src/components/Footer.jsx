@@ -45,24 +45,24 @@ export const Footer = () => {
 
   return (
     <>
-      <footer className="w-full max-w-full overflow-x-clip bg-[#0B162C] text-slate-300 border-t border-[#112240] mt-16 print:hidden">
+      <footer className="w-full max-w-full overflow-x-clip bg-[#0A192F] text-[#B8C4D0] border-t border-[#132F4C] mt-16 print:hidden">
         <div className="max-w-[1600px] mx-auto px-4 py-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
           {/* Column 1: Brand */}
           <div className="space-y-3">
             <RushLineWordmark theme="dark" size="lg" showAttribution={true} />
-            <p className="text-xs text-slate-400 leading-relaxed pt-1">
+            <p className="text-xs text-[#B8C4D0] leading-relaxed pt-1">
               Verified clinic metrics, national prospect rankings, and a live college directory built for women&apos;s flag football.
             </p>
-            <p className="flex items-center gap-2 text-xs font-semibold text-slate-400 pt-1">
+            <p className="flex items-center gap-2 text-xs font-semibold text-[#B8C4D0] pt-1">
               <MapPin size={14} className="text-[#00E5FF]" /> National Rankings • HQ in Northern NJ
             </p>
-            <p className="text-[11px] text-slate-400 pt-1">
+            <p className="text-[11px] text-[#B8C4D0] pt-1">
               Local NJ clinics &amp; leagues:{' '}
               <a
                 href="https://www.dnaflagfootball.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#22D3EE] hover:underline font-semibold"
+                className="text-[#00E5FF] hover:underline font-semibold"
               >
                 dnaflagfootball.com
               </a>
@@ -74,7 +74,7 @@ export const Footer = () => {
             <h4 className="text-[11px] font-black uppercase tracking-widest text-white">
               Links & Policies
             </h4>
-            <ul className="space-y-2 text-xs font-semibold text-slate-400">
+            <ul className="space-y-2 text-xs font-semibold text-[#B8C4D0]">
               <li>
                 <button onClick={() => navigate('/')} className="hover:text-white transition-colors">
                   Prospect Leaderboard
@@ -110,7 +110,7 @@ export const Footer = () => {
                   Recruiting Guides
                 </button>
               </li>
-              <li className="pt-2 border-t border-slate-800/80">
+              <li className="pt-2 border-t border-[#132F4C]">
                 <button onClick={() => setActiveLegal('privacy')} className="hover:text-white transition-colors">
                   Privacy Policy
                 </button>
@@ -133,12 +133,12 @@ export const Footer = () => {
             <h4 className="text-[11px] font-black uppercase tracking-widest text-white">
               Weekly Flag Briefing
             </h4>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-xs text-[#B8C4D0] leading-relaxed">
               Weekly women's flag football news, clinic dates, and new college programs. Unsubscribe anytime.
             </p>
 
             {subscribed ? (
-              <div className="flex items-center gap-2 text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#00E5FF] bg-[#132F4C] border border-[#00E5FF]/40 rounded-xl p-3">
                 <CheckCircle2 size={15} /> You're subscribed!
               </div>
             ) : (
@@ -149,11 +149,11 @@ export const Footer = () => {
                   placeholder="Enter your email..."
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-[#112240] border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-white placeholder:text-slate-400 focus:outline-none focus:border-[#00E5FF]"
+                  className="w-full bg-[#132F4C] border border-[#B8C4D0]/30 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-white placeholder:text-[#B8C4D0]/70 focus:outline-none focus:border-[#00E5FF]"
                 />
                 <button
                   type="submit"
-                  className="w-full py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-[#0E7490] hover:bg-[#0891B2] border border-[#00E5FF]/40 flex items-center justify-center gap-1.5 transition-colors"
+                  className="w-full py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-[#132F4C] hover:bg-[#007A99] border border-[#00E5FF]/50 flex items-center justify-center gap-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
                 >
                   Subscribe <ArrowRight size={13} />
                 </button>
@@ -171,13 +171,13 @@ export const Footer = () => {
                 href={CONTACT_FORM_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#132F4C] hover:bg-[#007A99] border border-[#00E5FF]/40 text-white transition-colors"
               >
                 <FileText size={14} className="text-[#00E5FF]" /> Fill out our Contact Form
               </a>
               <a
                 href={`mailto:${SUPPORT_EMAIL}`}
-                className="flex items-center gap-2 text-slate-300 hover:text-white transition-colors pt-1"
+                className="flex items-center gap-2 text-[#B8C4D0] hover:text-white transition-colors pt-1"
               >
                 <Mail size={14} className="text-[#00E5FF]" /> {SUPPORT_EMAIL}
               </a>
@@ -185,17 +185,17 @@ export const Footer = () => {
                 href="https://www.instagram.com/rushline_ratings/"
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-2 text-slate-300 hover:text-white transition-colors"
+                className="flex items-center gap-2 text-[#B8C4D0] hover:text-white transition-colors"
               >
-                <Camera size={14} className="text-[#22D3EE]" /> {SOCIAL_HANDLE}
+                <Camera size={14} className="text-[#00E5FF]" /> {SOCIAL_HANDLE}
               </a>
             </div>
           </div>
         </div>
 
         {/* Bottom Copyright Bar */}
-        <div className="border-t border-[#112240] py-5 px-4">
-          <div className="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-semibold text-slate-400">
+        <div className="border-t border-[#132F4C] py-5 px-4">
+          <div className="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-semibold text-[#B8C4D0]">
             <p>© {new Date().getFullYear()} RushLine Ratings — {BRAND_ATTRIBUTION}. All rights reserved.</p>
             <p>Built for Girls&apos; Flag Football</p>
           </div>
@@ -225,7 +225,7 @@ export const Footer = () => {
               <button
                 type="button"
                 onClick={() => setActiveLegal(null)}
-                className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-[#1c7ed6] text-white text-xs font-bold uppercase tracking-wider transition-colors"
+                className="px-5 py-2.5 rounded-xl bg-[#0A192F] hover:bg-[#132F4C] text-white text-xs font-bold uppercase tracking-wider transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
               >
                 Close
               </button>

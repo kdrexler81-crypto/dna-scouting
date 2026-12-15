@@ -69,7 +69,7 @@ export const VerificationStandardsGuide = () => {
 
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-1.5">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0E7490]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
               How RushLine Ratings Helps • Verified Leaderboard Filtering
             </span>
             <h3 className="text-lg font-extrabold text-slate-900">
@@ -120,7 +120,7 @@ export const VerificationStandardsGuide = () => {
         </h2>
         <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
           A 6th or 7th grader should never be graded on the same physical benchmark as an 18-year-old high school senior. Middle school prospects compete on a separate{' '}
-          <Link to="/" className="font-bold text-[#1c7ed6] hover:underline">
+          <Link to="/" className="font-bold text-[#007A99] hover:underline">
             Middle School Leaderboard
           </Link>{' '}
           using age-adjusted developmental benchmarks for 6th, 7th, and 8th grade. Once an athlete enters 9th grade, her profile transitions automatically to the High School National Leaderboard standard.
@@ -140,7 +140,7 @@ export const VerificationStandardsGuide = () => {
 
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-2">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
               How RushLine Ratings Helps • Verified Profile Metrics View
             </span>
             <h3 className="text-lg font-extrabold text-slate-900">
@@ -171,7 +171,7 @@ export const VerificationStandardsGuide = () => {
 
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-1.5">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#d6336c]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
               How RushLine Ratings Helps • Get Verified
             </span>
             <h3 className="text-lg font-extrabold text-slate-900">

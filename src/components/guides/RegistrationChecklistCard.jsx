@@ -57,7 +57,7 @@ export const RegistrationChecklistCard = () => {
             key={item.num}
             className="px-5 py-4 flex items-start gap-3.5 bg-white"
           >
-            <span className="font-metric text-xs font-extrabold text-[#1c7ed6] bg-blue-50 border border-blue-200 rounded-lg px-2 py-1 shrink-0 mt-0.5">
+            <span className="font-metric text-xs font-extrabold text-[#007A99] bg-slate-100 border border-[#B8C4D0] rounded-lg px-2 py-1 shrink-0 mt-0.5">
               {item.num}
             </span>
             <div className="min-w-0 space-y-1">

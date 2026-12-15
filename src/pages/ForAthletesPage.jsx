@@ -106,7 +106,7 @@ const AthleteProfileFallback = () => (
       </div>
       <div className="text-right bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
         <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">RushLine Score</span>
-        <span className="font-metric text-xl font-extrabold text-[#d6336c]">8.6</span>
+        <span className="font-metric text-xl font-extrabold text-[#007A99]">8.6</span>
       </div>
     </div>
     <div className="grid grid-cols-3 gap-2">
@@ -117,7 +117,7 @@ const AthleteProfileFallback = () => (
       ].map((m) => (
         <div key={m.label} className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center">
           <span className="block text-[10px] font-bold uppercase text-slate-500">{m.label}</span>
-          <span className="font-metric text-sm font-extrabold text-[#1c7ed6]">{m.val}</span>
+          <span className="font-metric text-sm font-extrabold text-[#007A99]">{m.val}</span>
         </div>
       ))}
     </div>
@@ -137,7 +137,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
       <section className="bg-slate-50 border-b border-slate-200 py-12 sm:py-16">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
           <div className="max-w-3xl">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#0E7490]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               For Athletes • Powered by DNA Athletics
             </span>
             <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 mt-2 leading-[1.08]">
@@ -150,7 +150,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
               <button
                 type="button"
                 onClick={() => onOpenLogin && onOpenLogin('athlete_signup')}
-                className="min-h-[44px] px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-[#1c7ed6] hover:bg-[#1971c2] shadow-xs transition-colors inline-flex items-center gap-2"
+                className="min-h-[44px] px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-[#0A192F] hover:bg-[#132F4C] shadow-xs transition-colors inline-flex items-center gap-2"
               >
                 Claim Your Athlete Profile <ArrowRight size={15} />
               </button>
@@ -162,7 +162,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
               </Link>
               <Link
                 to="/"
-                className="min-h-[44px] px-4 py-3 text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6] hover:underline inline-flex items-center gap-1"
+                className="min-h-[44px] px-4 py-3 text-xs font-extrabold uppercase tracking-wider text-[#007A99] hover:underline inline-flex items-center gap-1"
               >
                 View National Leaderboard <ArrowRight size={14} />
               </Link>
@@ -177,7 +177,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
         <section aria-labelledby="athlete-steps-heading" className="space-y-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
             <div className="lg:col-span-5 space-y-4 min-w-0">
-              <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#d6336c]">
+              <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
                 Your Verified Recruiting Card
               </span>
               <h2
@@ -191,15 +191,15 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
               </p>
               <ul className="space-y-2 text-sm text-slate-700 pt-1">
                 <li className="flex items-start gap-2.5">
-                  <span className="font-metric text-xs font-bold text-[#1c7ed6] pt-0.5">01</span>
+                  <span className="font-metric text-xs font-bold text-[#007A99] pt-0.5">01</span>
                   <span>Electronic laser badges verify each timed combine station.</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <span className="font-metric text-xs font-bold text-[#1c7ed6] pt-0.5">02</span>
+                  <span className="font-metric text-xs font-bold text-[#007A99] pt-0.5">02</span>
                   <span>Best verified marks carry forward automatically across events.</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <span className="font-metric text-xs font-bold text-[#1c7ed6] pt-0.5">03</span>
+                  <span className="font-metric text-xs font-bold text-[#007A99] pt-0.5">03</span>
                   <span>Update your GPA, Hudl tape, and Instagram Reels anytime.</span>
                 </li>
               </ul>
@@ -228,7 +228,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
                 className="bg-slate-50 border border-slate-200 rounded-2xl p-6 flex flex-col justify-between"
               >
                 <div>
-                  <span className="inline-block font-metric text-xs font-bold text-[#1c7ed6] bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-md mb-4">
+                  <span className="inline-block font-metric text-xs font-bold text-[#007A99] bg-slate-100 border border-[#B8C4D0] px-2.5 py-1 rounded-md mb-4">
                     STEP {step.num}
                   </span>
                   <h3 className="text-lg font-extrabold text-slate-900 leading-snug">
@@ -252,7 +252,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
 
             <div className="lg:col-span-6 space-y-5 min-w-0">
               <div>
-                <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
                   Combine Standards
                 </span>
                 <h2
@@ -288,7 +288,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
         {/* SECTION 2B: PLATFORM WORKSPACE SHOWCASE FOR ATHLETES */}
         <section aria-labelledby="athlete-platform-tools-heading" className="space-y-12">
           <div className="max-w-3xl">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#0E7490]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               How RushLine Ratings Helps
             </span>
             <h2
@@ -317,7 +317,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             <div className="space-y-3 min-w-0">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
-                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
                   How RushLine Ratings Helps • Coach Outreach
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900">
@@ -341,7 +341,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
 
             <div className="space-y-3 min-w-0">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
-                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#1c7ed6]">
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
                   How RushLine Ratings Helps • School Research
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900">
@@ -368,7 +368,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             <div className="space-y-3 min-w-0">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
-                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#d6336c]">
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
                   How RushLine Ratings Helps • Recruiting Analytics
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900">
@@ -419,7 +419,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             <div className="space-y-3 min-w-0">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
-                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
                   How RushLine Ratings Helps • Social Bio Toolkit
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900">
@@ -443,7 +443,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
 
             <div className="space-y-3 min-w-0">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
-                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#1c7ed6]">
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
                   How RushLine Ratings Helps • Events Calendar
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900">
@@ -470,7 +470,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
         {/* SECTION 3: GUIDES FOR ATHLETES */}
         <section aria-labelledby="athlete-guides-heading">
           <div className="max-w-2xl mb-6">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               Recruiting Playbook
             </span>
             <h2
@@ -486,20 +486,20 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
               <Link
                 key={guide.to}
                 to={guide.to}
-                className="group bg-white border border-slate-200 hover:border-[#1c7ed6] rounded-2xl p-6 flex flex-col justify-between transition-colors"
+                className="group bg-white border border-slate-200 hover:border-[#007A99] rounded-2xl p-6 flex flex-col justify-between transition-colors"
               >
                 <div>
-                  <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-[#1c7ed6] bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-md mb-3">
+                  <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-[#007A99] bg-slate-100 border border-[#B8C4D0] px-2.5 py-0.5 rounded-md mb-3">
                     {guide.tag}
                   </span>
-                  <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-[#1c7ed6] transition-colors">
+                  <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-[#007A99] transition-colors">
                     {guide.title}
                   </h3>
                   <p className="text-sm text-slate-600 mt-2 leading-relaxed">
                     {guide.summary}
                   </p>
                 </div>
-                <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6]">
+                <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#007A99]">
                   Read Guide <ArrowRight size={14} />
                 </span>
               </Link>
@@ -510,7 +510,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
         {/* SECTION 4: ATHLETE FAQ */}
         <section aria-labelledby="athlete-faq-heading">
           <div className="max-w-2xl mb-6">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#d6336c]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               Common Questions
             </span>
             <h2
@@ -541,7 +541,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
         {/* BOTTOM CTA */}
         <section className="bg-slate-50 border border-slate-200 rounded-2xl sm:rounded-3xl p-6 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="max-w-2xl">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               Ready to Build Your Profile?
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1.5">
@@ -555,7 +555,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
             <button
               type="button"
               onClick={() => onOpenLogin && onOpenLogin('athlete_signup')}
-              className="min-h-[44px] px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-[#1c7ed6] hover:bg-[#1971c2] transition-colors inline-flex items-center gap-2"
+              className="min-h-[44px] px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-[#0A192F] hover:bg-[#132F4C] transition-colors inline-flex items-center gap-2"
             >
               Claim Profile <ArrowRight size={15} />
             </button>

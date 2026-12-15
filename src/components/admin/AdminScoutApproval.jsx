@@ -59,7 +59,7 @@ export const AdminScoutApproval = ({ db, appId }) => {
   return (
     <div className="animate-in fade-in slide-in-from-right-4">
       <h3 className="text-2xl font-extrabold text-slate-900 uppercase tracking-tight mb-6 flex items-center gap-3 font-display">
-        <Building size={24} className="text-[#1c7ed6]"/> Scout Database Approvals
+        <Building size={24} className="text-[#007A99]"/> Scout Database Approvals
       </h3>
       
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
@@ -94,7 +94,7 @@ export const AdminScoutApproval = ({ db, appId }) => {
                   <button 
                     onClick={() => handleApprove(scout.id)}
                     disabled={processingId === scout.id}
-                    className="flex items-center gap-2 bg-[#1c7ed6] hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-bold text-sm uppercase tracking-wider transition-colors shadow-sm disabled:opacity-50"
+                    className="flex items-center gap-2 bg-[#0A192F] hover:bg-[#132F4C] text-white px-4 py-2 rounded-lg font-bold text-sm uppercase tracking-wider transition-colors shadow-sm disabled:opacity-50"
                   >
                     {processingId === scout.id ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle size={16} />}
                     Approve

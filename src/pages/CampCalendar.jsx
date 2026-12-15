@@ -160,7 +160,7 @@ export const CampCalendar = () => {
       <div className="bg-slate-50 border-b border-slate-200 py-10 sm:py-14">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               <Calendar size={13} /> National Recruiting Calendar
             </span>
             <h1 className="text-3xl sm:text-5xl font-extrabold uppercase tracking-tight text-slate-900 font-display mt-1.5">
@@ -179,7 +179,7 @@ export const CampCalendar = () => {
               setIsModalOpen(true);
             }}
             className="self-start lg:self-auto inline-flex items-center gap-2 px-5 py-3.5 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white shadow-md hover:opacity-95 transition-opacity"
-            style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+            style={{ background: 'linear-gradient(135deg, #0A192F 0%, #132F4C 100%)' }}
           >
             <Plus size={15} /> College Coach? Post Your Camp Free
           </button>
@@ -197,7 +197,7 @@ export const CampCalendar = () => {
               placeholder="Search school, camp name, or city..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-xs font-medium text-slate-900 focus:outline-none focus:border-[#1c7ed6]"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-xs font-medium text-slate-900 focus:outline-none focus:border-[#00E5FF]"
             />
           </div>
 
@@ -207,7 +207,7 @@ export const CampCalendar = () => {
             <select
               value={selectedState}
               onChange={(e) => setSelectedState(e.target.value)}
-              className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#1c7ed6]"
+              className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#00E5FF]"
             >
               {availableStates.map((st) => (
                 <option key={st} value={st}>
@@ -220,7 +220,7 @@ export const CampCalendar = () => {
             <select
               value={selectedDivision}
               onChange={(e) => setSelectedDivision(e.target.value)}
-              className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#1c7ed6]"
+              className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#00E5FF]"
             >
               {DIVISIONS.map((div) => (
                 <option key={div} value={div}>
@@ -239,7 +239,7 @@ export const CampCalendar = () => {
         {/* CAMP CARDS GRID */}
         {loading ? (
           <div className="py-20 text-center">
-            <div className="animate-spin w-8 h-8 border-2 border-[#1c7ed6] border-t-transparent rounded-full mx-auto mb-3" />
+            <div className="animate-spin w-8 h-8 border-2 border-[#007A99] border-t-transparent rounded-full mx-auto mb-3" />
             <p className="text-xs font-medium text-slate-500">Loading upcoming prospect days...</p>
           </div>
         ) : filteredCamps.length === 0 ? (
@@ -257,15 +257,15 @@ export const CampCalendar = () => {
                 key={camp.id}
                 className={`rounded-2xl p-6 border flex flex-col justify-between gap-5 transition-all ${
                   camp.isDnaFeatured
-                    ? 'bg-slate-950 text-white border-slate-800 shadow-lg ring-1 ring-[#1c7ed6]/40'
-                    : 'bg-white text-slate-900 border-slate-200 hover:border-[#1c7ed6]/50 hover:shadow-md shadow-xs'
+                    ? 'bg-slate-950 text-white border-slate-800 shadow-lg ring-1 ring-[#00E5FF]/40'
+                    : 'bg-white text-slate-900 border-slate-200 hover:border-[#007A99]/60 hover:shadow-md shadow-xs'
                 }`}
               >
                 <div>
                   {/* Top Badges */}
                   <div className="flex items-center justify-between gap-2 mb-3">
                     {camp.isDnaFeatured ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1c7ed6]/20 text-[#38bdf8] border border-[#1c7ed6]/40 text-[10px] font-extrabold uppercase tracking-wider">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#132F4C] text-[#00E5FF] border border-[#007A99]/40 text-[10px] font-extrabold uppercase tracking-wider">
                         <Zap size={11} /> RushLine Verified Clinic
                       </span>
                     ) : (
@@ -279,7 +279,7 @@ export const CampCalendar = () => {
                         camp.isDnaFeatured ? 'text-slate-300' : 'text-slate-500'
                       }`}
                     >
-                      <MapPin size={12} className="text-[#1c7ed6]" />
+                      <MapPin size={12} className="text-[#007A99]" />
                       {camp.city ? `${camp.city}, ` : ''}
                       {camp.state || 'US'}
                     </span>
@@ -294,7 +294,7 @@ export const CampCalendar = () => {
                       camp.isDnaFeatured ? 'text-slate-300' : 'text-slate-500'
                     }`}
                   >
-                    <GraduationCap size={13} className="text-[#d6336c] shrink-0" />
+                    <GraduationCap size={13} className="text-[#007A99] shrink-0" />
                     {camp.host}
                   </p>
 
@@ -305,7 +305,7 @@ export const CampCalendar = () => {
                     }`}
                   >
                     <div className="col-span-2 flex items-center gap-2 font-bold">
-                      <Calendar size={13} className="text-[#1c7ed6] shrink-0" />
+                      <Calendar size={13} className="text-[#007A99] shrink-0" />
                       <span className="font-metric">{formatDate(camp.date)}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -328,11 +328,11 @@ export const CampCalendar = () => {
                     className={`w-full py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
                       camp.isDnaFeatured
                         ? 'text-white hover:opacity-95'
-                        : 'bg-slate-900 hover:bg-[#1c7ed6] text-white'
+                        : 'bg-slate-900 hover:bg-[#132F4C] text-white'
                     }`}
                     style={
                       camp.isDnaFeatured
-                        ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }
+                        ? { background: 'linear-gradient(135deg, #0A192F 0%, #132F4C 100%)' }
                         : undefined
                     }
                   >
@@ -351,7 +351,7 @@ export const CampCalendar = () => {
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-5">
               <div>
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1c7ed6]">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#007A99]">
                   Free For College Staffs
                 </span>
                 <h2 className="text-2xl font-extrabold text-slate-900 font-display uppercase tracking-tight">
@@ -402,7 +402,7 @@ export const CampCalendar = () => {
                     placeholder="e.g., Spring Women's Flag Football Prospect Day"
                     value={form.title}
                     onChange={(e) => setForm({ ...form, title: e.target.value })}
-                    className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                    className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
                   />
                 </div>
 
@@ -417,7 +417,7 @@ export const CampCalendar = () => {
                       placeholder="e.g., Keiser University"
                       value={form.host}
                       onChange={(e) => setForm({ ...form, host: e.target.value })}
-                      className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                      className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
                     />
                   </div>
                   <div>
@@ -427,7 +427,7 @@ export const CampCalendar = () => {
                     <select
                       value={form.division}
                       onChange={(e) => setForm({ ...form, division: e.target.value })}
-                      className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold focus:outline-none focus:border-[#1c7ed6]"
+                      className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold focus:outline-none focus:border-[#00E5FF]"
                     >
                       {DIVISIONS.filter((d) => d !== 'All' && d !== 'DNA Clinic').map((d) => (
                         <option key={d} value={d}>{d}</option>
@@ -446,7 +446,7 @@ export const CampCalendar = () => {
                       required
                       value={form.date}
                       onChange={(e) => setForm({ ...form, date: e.target.value })}
-                      className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                      className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
                     />
                   </div>
                   <div>
@@ -458,7 +458,7 @@ export const CampCalendar = () => {
                       placeholder="e.g., Tampa"
                       value={form.city}
                       onChange={(e) => setForm({ ...form, city: e.target.value })}
-                      className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                      className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
                     />
                   </div>
                   <div>
@@ -471,7 +471,7 @@ export const CampCalendar = () => {
                       placeholder="FL"
                       value={form.state}
                       onChange={(e) => setForm({ ...form, state: e.target.value.toUpperCase() })}
-                      className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold uppercase focus:outline-none focus:border-[#1c7ed6]"
+                      className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold uppercase focus:outline-none focus:border-[#00E5FF]"
                     />
                   </div>
                 </div>
@@ -486,7 +486,7 @@ export const CampCalendar = () => {
                       placeholder="e.g., Grades 9-12"
                       value={form.grades}
                       onChange={(e) => setForm({ ...form, grades: e.target.value })}
-                      className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                      className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
                     />
                   </div>
                   <div>
@@ -498,7 +498,7 @@ export const CampCalendar = () => {
                       placeholder="e.g., $75 or Free"
                       value={form.cost}
                       onChange={(e) => setForm({ ...form, cost: e.target.value })}
-                      className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                      className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
                     />
                   </div>
                 </div>
@@ -513,7 +513,7 @@ export const CampCalendar = () => {
                     placeholder="https://..."
                     value={form.registrationUrl}
                     onChange={(e) => setForm({ ...form, registrationUrl: e.target.value })}
-                    className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                    className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
                   />
                 </div>
 
@@ -526,7 +526,7 @@ export const CampCalendar = () => {
                     placeholder="coach@university.edu"
                     value={form.contactEmail}
                     onChange={(e) => setForm({ ...form, contactEmail: e.target.value })}
-                    className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                    className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
                   />
                 </div>
 
@@ -534,7 +534,7 @@ export const CampCalendar = () => {
                   type="submit"
                   disabled={submitting}
                   className="w-full py-3.5 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white shadow-md hover:opacity-95 disabled:opacity-50"
-                  style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+                  style={{ background: 'linear-gradient(135deg, #0A192F 0%, #132F4C 100%)' }}
                 >
                   {submitting ? 'Submitting...' : 'Submit Camp for Review'}
                 </button>

@@ -12,8 +12,8 @@ export const RushLineMonogram = ({
   className = 'h-8 w-auto',
   decorative = true,
 }) => {
-  const letterFill = theme === 'dark' ? '#FFFFFF' : '#0B162C';
-  const accentFill = theme === 'dark' ? '#00E5FF' : '#0891B2';
+  const letterFill = theme === 'dark' ? '#FFFFFF' : '#0A192F';
+  const accentFill = theme === 'dark' ? '#00E5FF' : '#007A99';
 
   return (
     <svg
@@ -71,16 +71,15 @@ export const RushLineWordmark = ({
       <RushLineMonogram theme={theme} className={`${monogramSize} shrink-0`} />
       <span className="flex flex-col leading-none min-w-0 text-left">
         <span
-          className={`${titleSize} font-black tracking-tight uppercase whitespace-nowrap`}
-          style={{ fontFamily: "'Outfit', 'Inter', sans-serif" }}
+          className={`${titleSize} font-black tracking-tight uppercase whitespace-nowrap font-display`}
         >
-          <span className={isDark ? 'text-white' : 'text-[#0B162C]'}>RushLine</span>{' '}
-          <span className={isDark ? 'text-[#00E5FF]' : 'text-[#0E7490]'}>Ratings</span>
+          <span className={isDark ? 'text-white' : 'text-[#0A192F]'}>RushLine</span>{' '}
+          <span className={isDark ? 'text-[#00E5FF]' : 'text-[#007A99]'}>Ratings</span>
         </span>
         {showAttribution && (
           <span
             className={`text-[10px] font-bold uppercase tracking-[0.14em] mt-1 whitespace-nowrap ${
-              isDark ? 'text-slate-300' : 'text-slate-500'
+              isDark ? 'text-[#B8C4D0]' : 'text-slate-500'
             }`}
           >
             {BRAND_ATTRIBUTION}

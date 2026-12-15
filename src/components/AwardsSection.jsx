@@ -88,7 +88,7 @@ export const AwardsSection = ({ player, db, appId, canEdit = false, embeddedInMo
             placeholder="e.g. 1st Team All-State, All-County, Offensive MVP"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="sm:col-span-6 bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]"
+            className="sm:col-span-6 bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:bg-white focus:border-[#00E5FF]"
           />
           <input
             type="text"
@@ -96,12 +96,12 @@ export const AwardsSection = ({ player, db, appId, canEdit = false, embeddedInMo
             placeholder="Year"
             value={year}
             onChange={(e) => setYear(e.target.value)}
-            className="sm:col-span-2 bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3 py-2.5 text-xs font-medium font-metric focus:outline-none focus:bg-white focus:border-[#1c7ed6]"
+            className="sm:col-span-2 bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3 py-2.5 text-xs font-medium font-metric focus:outline-none focus:bg-white focus:border-[#00E5FF]"
           />
           <select
             value={level}
             onChange={(e) => setLevel(e.target.value)}
-            className="sm:col-span-2 bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-2.5 py-2.5 text-xs font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]"
+            className="sm:col-span-2 bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-2.5 py-2.5 text-xs font-medium focus:outline-none focus:bg-white focus:border-[#00E5FF]"
           >
             {AWARD_LEVELS.map((lvl) => (
               <option key={lvl} value={lvl}>{lvl}</option>
@@ -111,7 +111,7 @@ export const AwardsSection = ({ player, db, appId, canEdit = false, embeddedInMo
             type="button"
             onClick={handleAddAward}
             disabled={saving || !title.trim()}
-            className="sm:col-span-2 bg-slate-900 hover:bg-[#1c7ed6] disabled:bg-slate-200 disabled:text-slate-400 text-white text-[11px] font-bold uppercase tracking-wider rounded-lg px-3 py-2.5 flex items-center justify-center gap-1.5 transition-colors"
+            className="sm:col-span-2 bg-slate-900 hover:bg-[#132F4C] disabled:bg-slate-200 disabled:text-slate-400 text-white text-[11px] font-bold uppercase tracking-wider rounded-lg px-3 py-2.5 flex items-center justify-center gap-1.5 transition-colors"
           >
             {saving ? <Loader2 size={14} className="animate-spin" /> : <><Plus size={14} /> Add</>}
           </button>
@@ -135,7 +135,7 @@ export const AwardsSection = ({ player, db, appId, canEdit = false, embeddedInMo
     <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 md:p-8 space-y-5">
       <div className="flex items-center justify-between border-b border-slate-100 pb-4">
         <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-          <Award className="text-[#1c7ed6]" size={17} /> Awards &amp; Accolades
+          <Award className="text-[#007A99]" size={17} /> Awards &amp; Accolades
         </h3>
         <span className="text-[11px] font-bold text-slate-400 uppercase">
           {awards.length} {awards.length === 1 ? 'Honor' : 'Honors'}

@@ -21,7 +21,7 @@ import { generateRandomAccessCode } from '../utils/accessCode';
 export { generateRandomAccessCode };
 
 const InputLabel = ({ children }) => <label className="text-[10px] font-bold text-slate-500 block mb-2 uppercase tracking-widest">{children}</label>;
-const FormInput = (props) => <input {...props} className={`w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 text-sm font-medium focus:outline-none focus:border-[#1c7ed6] focus:ring-2 focus:ring-[#1c7ed6]/20 transition-all ${props.className || ''}`} />;
+const FormInput = (props) => <input {...props} className={`w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 text-sm font-medium focus:outline-none focus:border-[#00E5FF] focus:ring-2 focus:ring-[#00E5FF]/30 transition-all ${props.className || ''}`} />;
 
 // --- COPY & PASTE PROFILE TEXT PARSER (HUDL / MAXPREPS / NCSA) ---
 const US_STATES = new Set([
@@ -785,6 +785,7 @@ const [newsItems, setNewsItems] = useState([]);
         height: newCombineRecord.height,
         weight: newCombineRecord.weight,
         dnaScore: computedScore,
+        isVerified: true,
         combineEvent: { location: newCombineRecord.location, date: newCombineRecord.date },
         combineLocation: newCombineRecord.location,
         combineDate: newCombineRecord.date,
@@ -907,28 +908,28 @@ const [newsItems, setNewsItems] = useState([]);
         <button onClick={onBack} className="font-semibold flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 transition-colors"><ChevronLeft size={18} /> Return to Hub</button>
       </div>
 
-      <div className="flex flex-wrap gap-2 sm:gap-4 mb-8 bg-white p-2 rounded-2xl shadow-xs border border-slate-200">
-         <button onClick={() => setActiveTab('athlete')} className={`flex-1 py-3 px-3 rounded-xl text-xs font-bold uppercase tracking-widest flex justify-center items-center gap-2 transition-all ${activeTab === 'athlete' ? 'text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'}`} style={activeTab === 'athlete' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><Activity size={16} className="hidden sm:block"/> Athlete Entry</button>
-         <button onClick={() => setActiveTab('news')} className={`flex-1 py-3 px-3 rounded-xl text-xs font-bold uppercase tracking-widest flex justify-center items-center gap-2 transition-all ${activeTab === 'news' ? 'text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'}`} style={activeTab === 'news' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><Megaphone size={16} className="hidden sm:block"/> Post News</button>
-         <button onClick={() => setActiveTab('scouts')} className={`flex-1 py-3 px-3 rounded-xl text-xs font-bold uppercase tracking-widest flex justify-center items-center gap-2 transition-all ${activeTab === 'scouts' ? 'text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'}`} style={activeTab === 'scouts' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}>
-           <Building size={16} className="hidden sm:block"/> Manage Scouts {scouts.filter(s => !s.approved).length > 0 && <span className="bg-rose-500 text-white rounded-full px-2 py-0.5 text-[10px]">{scouts.filter(s => !s.approved).length}</span>}
+      <div className="flex flex-wrap gap-2 sm:gap-2.5 mb-8 bg-[#0A192F] p-2 rounded-2xl shadow-md border border-[#132F4C]">
+         <button onClick={() => setActiveTab('athlete')} className={`flex-1 py-3 px-3 rounded-xl text-xs font-bold uppercase tracking-widest flex justify-center items-center gap-2 transition-all font-display ${activeTab === 'athlete' ? 'bg-[#132F4C] text-white border-b-[3px] border-[#00E5FF] shadow-md' : 'text-[#B8C4D0] hover:text-white hover:bg-[#132F4C]/50 border-b-[3px] border-transparent'}`}><Activity size={16} className={`hidden sm:block ${activeTab === 'athlete' ? 'text-[#00E5FF]' : ''}`}/> Athlete Entry</button>
+         <button onClick={() => setActiveTab('news')} className={`flex-1 py-3 px-3 rounded-xl text-xs font-bold uppercase tracking-widest flex justify-center items-center gap-2 transition-all font-display ${activeTab === 'news' ? 'bg-[#132F4C] text-white border-b-[3px] border-[#00E5FF] shadow-md' : 'text-[#B8C4D0] hover:text-white hover:bg-[#132F4C]/50 border-b-[3px] border-transparent'}`}><Megaphone size={16} className={`hidden sm:block ${activeTab === 'news' ? 'text-[#00E5FF]' : ''}`}/> Post News</button>
+         <button onClick={() => setActiveTab('scouts')} className={`flex-1 py-3 px-3 rounded-xl text-xs font-bold uppercase tracking-widest flex justify-center items-center gap-2 transition-all font-display ${activeTab === 'scouts' ? 'bg-[#132F4C] text-white border-b-[3px] border-[#00E5FF] shadow-md' : 'text-[#B8C4D0] hover:text-white hover:bg-[#132F4C]/50 border-b-[3px] border-transparent'}`}>
+           <Building size={16} className={`hidden sm:block ${activeTab === 'scouts' ? 'text-[#00E5FF]' : ''}`}/> Manage Scouts {scouts.filter(s => !s.approved).length > 0 && <span className="bg-[#00E5FF] text-[#0A192F] font-black rounded-full px-2 py-0.5 text-[10px]">{scouts.filter(s => !s.approved).length}</span>}
          </button>
-         <button onClick={() => setActiveTab('colleges')} className={`flex-1 py-3 px-3 rounded-xl text-xs font-bold uppercase tracking-widest flex justify-center items-center gap-2 transition-all ${activeTab === 'colleges' ? 'text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'}`} style={activeTab === 'colleges' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}>
-          <GraduationCap size={16} className="hidden sm:block"/> Manage Colleges
+         <button onClick={() => setActiveTab('colleges')} className={`flex-1 py-3 px-3 rounded-xl text-xs font-bold uppercase tracking-widest flex justify-center items-center gap-2 transition-all font-display ${activeTab === 'colleges' ? 'bg-[#132F4C] text-white border-b-[3px] border-[#00E5FF] shadow-md' : 'text-[#B8C4D0] hover:text-white hover:bg-[#132F4C]/50 border-b-[3px] border-transparent'}`}>
+          <GraduationCap size={16} className={`hidden sm:block ${activeTab === 'colleges' ? 'text-[#00E5FF]' : ''}`}/> Manage Colleges
          </button>
-         <button onClick={() => setActiveTab('camps')} className={`flex-1 py-3 px-3 rounded-xl text-xs font-bold uppercase tracking-widest flex justify-center items-center gap-2 transition-all ${activeTab === 'camps' ? 'text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'}`} style={activeTab === 'camps' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}>
-          <Calendar size={16} className="hidden sm:block"/> Camps &amp; Clinics
+         <button onClick={() => setActiveTab('camps')} className={`flex-1 py-3 px-3 rounded-xl text-xs font-bold uppercase tracking-widest flex justify-center items-center gap-2 transition-all font-display ${activeTab === 'camps' ? 'bg-[#132F4C] text-white border-b-[3px] border-[#00E5FF] shadow-md' : 'text-[#B8C4D0] hover:text-white hover:bg-[#132F4C]/50 border-b-[3px] border-transparent'}`}>
+          <Calendar size={16} className={`hidden sm:block ${activeTab === 'camps' ? 'text-[#00E5FF]' : ''}`}/> Camps &amp; Clinics
          </button>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-xs p-6 sm:p-10">
+      <div className="bg-white border border-[#B8C4D0] rounded-2xl shadow-xs p-6 sm:p-10">
         {activeTab === 'athlete' && (
            <div className="animate-in fade-in slide-in-from-left-4">
               
               {/* ATHLETE SELECTOR + BATCH EXPORT CSV BUTTON */}
-              <div className="bg-slate-50/70 p-6 rounded-2xl mb-6 border border-slate-200">
+              <div className="bg-slate-50/70 p-6 rounded-2xl mb-6 border border-[#B8C4D0]">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-                  <label className="text-xs font-extrabold uppercase tracking-widest text-slate-800">
+                  <label className="text-xs font-extrabold uppercase tracking-widest text-[#0A192F]">
                     Select Existing Athlete (Or Create New)
                   </label>
                   <div className="flex flex-wrap items-center gap-2">
@@ -936,24 +937,24 @@ const [newsItems, setNewsItems] = useState([]);
                       type="button"
                       onClick={handleRecalculateAllScores}
                       disabled={recalculating}
-                      className="bg-[#1c7ed6] hover:bg-blue-700 disabled:bg-slate-400 text-white text-[10px] font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm shrink-0"
+                      className="bg-[#0A192F] hover:bg-[#132F4C] border border-[#00E5FF]/50 disabled:bg-slate-400 text-white text-[10px] font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
                     >
                       {recalculating ? (
-                        <><Loader2 size={14} className="animate-spin" /> Recalculating...</>
+                        <><Loader2 size={14} className="animate-spin text-[#00E5FF]" /> Recalculating...</>
                       ) : (
-                        <><RefreshCw size={14} /> Recalculate All Scores</>
+                        <><RefreshCw size={14} className="text-[#00E5FF]" /> Recalculate All Scores</>
                       )}
                     </button>
                     <button
                       type="button"
                       onClick={handleExportAccessCodesCSV}
                       disabled={exportingCsv}
-                      className="bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white text-[10px] font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm shrink-0"
+                      className="bg-[#132F4C] hover:bg-[#0A192F] disabled:bg-slate-400 text-white text-[10px] font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
                     >
                       {exportingCsv ? (
                         <><Loader2 size={14} className="animate-spin" /> Locking & Exporting...</>
                       ) : (
-                        <><Download size={14} className="text-emerald-400" /> Lock & Export All Codes (CSV)</>
+                        <><Download size={14} className="text-[#00E5FF]" /> Lock & Export All Codes (CSV)</>
                       )}
                     </button>
                   </div>
@@ -965,12 +966,12 @@ const [newsItems, setNewsItems] = useState([]);
                     <input
                       type="text"
                       placeholder="Search athlete by name..."
-                      className="w-full bg-white border border-slate-200 rounded-xl pl-12 pr-4 py-3 text-sm font-medium focus:ring-2 focus:ring-[#1c7ed6]/20 transition-all focus:outline-none"
+                      className="w-full bg-white border border-[#B8C4D0] rounded-xl pl-12 pr-4 py-3 text-sm font-medium text-[#0A192F] focus:ring-2 focus:ring-[#00E5FF]/30 focus:border-[#00E5FF] transition-all focus:outline-none"
                       value={athleteSearchTerm}
                       onChange={(e) => setAthleteSearchTerm(e.target.value)}
                     />
                   </div>
-                  <div className="inline-flex bg-white p-1 rounded-xl border border-slate-200 shrink-0 self-start sm:self-auto">
+                  <div className="inline-flex bg-white p-1 rounded-xl border border-[#B8C4D0] shrink-0 self-start sm:self-auto">
                     {[
                       { id: 'all', label: `All (${players.length})` },
                       { id: 'visible', label: `Visible (${visibleAthleteCount})` },
@@ -984,8 +985,8 @@ const [newsItems, setNewsItems] = useState([]);
                           visibilityFilter === opt.id
                             ? opt.id === 'hidden'
                               ? 'bg-amber-500 text-white shadow-2xs'
-                              : 'bg-slate-900 text-white shadow-2xs'
-                            : 'text-slate-600 hover:text-slate-900'
+                              : 'bg-[#0A192F] text-[#00E5FF] shadow-2xs'
+                            : 'text-slate-600 hover:text-[#0A192F]'
                         }`}
                       >
                         {opt.label}
@@ -994,7 +995,7 @@ const [newsItems, setNewsItems] = useState([]);
                   </div>
                 </div>
 
-                <select className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-semibold focus:ring-2 focus:ring-[#1c7ed6]/20 transition-all focus:outline-none mb-4" value={selectedExistingId} onChange={(e) => handleSelectExisting(e.target.value)}>
+                <select className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 font-semibold focus:ring-2 focus:ring-[#00E5FF]/30 transition-all focus:outline-none mb-4" value={selectedExistingId} onChange={(e) => handleSelectExisting(e.target.value)}>
                   <option value="">+ Create Brand New Athlete</option>
                   {filteredAdminPlayers.map(p => (
                     <option key={p.id} value={p.id}>
@@ -1029,7 +1030,7 @@ const [newsItems, setNewsItems] = useState([]);
                             onClick={() => handleSelectExisting(p.id)}
                             className={`px-3.5 sm:px-4 py-2.5 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
                               isSelected
-                                ? 'bg-blue-50/70'
+                                ? 'bg-slate-100'
                                 : isHidden
                                 ? 'bg-slate-50/90 hover:bg-slate-100/80'
                                 : 'bg-white hover:bg-slate-50'
@@ -1113,7 +1114,7 @@ const [newsItems, setNewsItems] = useState([]);
               {/* QUICK AUTO-FILL FROM HUDL / MAXPREPS / PASTE TEXT */}
               <div className="bg-slate-50/70 border border-slate-200 rounded-2xl p-5 mb-8 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] font-black uppercase tracking-widest text-[#1c7ed6] flex items-center gap-1.5">
+                  <span className="text-[11px] font-black uppercase tracking-widest text-[#007A99] flex items-center gap-1.5">
                     <Sparkles size={14} /> Quick Auto-Fill Prospect
                   </span>
                   <div className="inline-flex bg-white p-0.5 rounded-lg border border-slate-200">
@@ -1121,7 +1122,7 @@ const [newsItems, setNewsItems] = useState([]);
                       type="button"
                       onClick={() => { setImportMode('url'); setImportStatus(null); }}
                       className={`px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition-colors ${
-                        importMode === 'url' ? 'bg-[#1c7ed6] text-white' : 'text-slate-600 hover:text-slate-900'
+                        importMode === 'url' ? 'bg-[#0A192F] text-white' : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       Paste Link
@@ -1130,7 +1131,7 @@ const [newsItems, setNewsItems] = useState([]);
                       type="button"
                       onClick={() => { setImportMode('text'); setImportStatus(null); }}
                       className={`px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition-colors ${
-                        importMode === 'text' ? 'bg-[#1c7ed6] text-white' : 'text-slate-600 hover:text-slate-900'
+                        importMode === 'text' ? 'bg-[#0A192F] text-white' : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       Paste Profile Text (Ctrl+A)
@@ -1145,13 +1146,13 @@ const [newsItems, setNewsItems] = useState([]);
                       placeholder="Paste public Hudl profile, highlight video, MaxPreps, or social URL..."
                       value={importUrl}
                       onChange={(e) => setImportUrl(e.target.value)}
-                      className="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#1c7ed6]"
+                      className="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#00E5FF]"
                     />
                     <button
                       type="button"
                       onClick={handleImportFromLink}
                       disabled={importingProfile || !importUrl.trim()}
-                      className="bg-slate-900 hover:bg-[#1c7ed6] disabled:bg-slate-400 text-white text-[11px] font-bold uppercase tracking-wider px-5 py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition-colors shrink-0 shadow-sm"
+                      className="bg-slate-900 hover:bg-[#132F4C] disabled:bg-slate-400 text-white text-[11px] font-bold uppercase tracking-wider px-5 py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition-colors shrink-0 shadow-sm"
                     >
                       {importingProfile ? <><Loader2 size={14} className="animate-spin" /> Importing...</> : <><Sparkles size={14} /> Auto-Fill Link</>}
                     </button>
@@ -1163,14 +1164,14 @@ const [newsItems, setNewsItems] = useState([]);
                       placeholder="Open a Hudl or MaxPreps profile page, press Ctrl+A then Ctrl+C, and paste here (Ctrl+V) to auto-fill Name, Grad Year, State, Position, Height, Weight, GPA, SAT/ACT, and Stats..."
                       value={pastedText}
                       onChange={(e) => setPastedText(e.target.value)}
-                      className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#1c7ed6]"
+                      className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#00E5FF]"
                     />
                     <div className="flex justify-end">
                       <button
                         type="button"
                         onClick={handleParsePastedText}
                         disabled={!pastedText.trim()}
-                        className="bg-slate-900 hover:bg-[#1c7ed6] disabled:bg-slate-400 text-white text-[11px] font-bold uppercase tracking-wider px-5 py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+                        className="bg-slate-900 hover:bg-[#132F4C] disabled:bg-slate-400 text-white text-[11px] font-bold uppercase tracking-wider px-5 py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition-colors shadow-sm"
                       >
                         <Sparkles size={14} /> Parse & Auto-Fill Form
                       </button>
@@ -1219,7 +1220,7 @@ const [newsItems, setNewsItems] = useState([]);
                       onChange={(e) =>
                         setMetrics({ ...metrics, featuredBlurb: e.target.value })
                       }
-                      className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#1c7ed6]"
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#00E5FF]"
                     />
                   </div>
                 )}
@@ -1250,14 +1251,14 @@ const [newsItems, setNewsItems] = useState([]);
 
                 {/* BASIC IDENTITY */}
                 <div className="flex flex-col sm:flex-row items-center gap-8 bg-slate-50/70 p-6 rounded-2xl border border-slate-200">
-                  <div className="relative w-36 h-36 bg-white rounded-2xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center overflow-hidden shrink-0 group hover:border-[#1c7ed6] transition-colors cursor-pointer">
-                     {photoPreview ? <img src={photoPreview} alt="Preview" className="w-full h-full object-cover" /> : <div className="text-center p-2"><Camera className="w-8 h-8 mx-auto text-slate-300 mb-2 group-hover:text-[#1c7ed6] transition-colors" /></div>}
+                  <div className="relative w-36 h-36 bg-white rounded-2xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center overflow-hidden shrink-0 group hover:border-[#007A99] transition-colors cursor-pointer">
+                     {photoPreview ? <img src={photoPreview} alt="Preview" className="w-full h-full object-cover" /> : <div className="text-center p-2"><Camera className="w-8 h-8 mx-auto text-slate-300 mb-2 group-hover:text-[#007A99] transition-colors" /></div>}
                      <input type="file" accept="image/*" onChange={handlePhotoCapture} className="absolute inset-0 opacity-0 cursor-pointer" />
                   </div>
                   <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-5">
                      <div className="sm:col-span-2"><InputLabel>Name</InputLabel><FormInput required value={metrics.name} onChange={e => setMetrics({...metrics, name: e.target.value})} /></div>
-                     <div><InputLabel>Primary Position</InputLabel><select className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold focus:ring-2 focus:ring-[#1c7ed6]/20 transition-all focus:outline-none" value={metrics.primaryPos} onChange={e => setMetrics({...metrics, primaryPos: e.target.value})}>{["QB", "RB", "WR", "TE", "C", "DB", "LB", "RUSH", "ATH"].map(pos => <option key={pos} value={pos}>{pos}</option>)}</select></div>
-                     <div><InputLabel>Secondary Position</InputLabel><select className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold focus:ring-2 focus:ring-[#1c7ed6]/20 transition-all focus:outline-none" value={metrics.secondaryPos} onChange={e => setMetrics({...metrics, secondaryPos: e.target.value})}><option value="">None</option>{["QB", "RB", "WR", "TE", "C", "DB", "LB", "RUSH", "ATH"].map(pos => <option key={pos} value={pos}>{pos}</option>)}</select></div>
+                     <div><InputLabel>Primary Position</InputLabel><select className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold focus:ring-2 focus:ring-[#00E5FF]/30 transition-all focus:outline-none" value={metrics.primaryPos} onChange={e => setMetrics({...metrics, primaryPos: e.target.value})}>{["QB", "RB", "WR", "TE", "C", "DB", "LB", "RUSH", "ATH"].map(pos => <option key={pos} value={pos}>{pos}</option>)}</select></div>
+                     <div><InputLabel>Secondary Position</InputLabel><select className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold focus:ring-2 focus:ring-[#00E5FF]/30 transition-all focus:outline-none" value={metrics.secondaryPos} onChange={e => setMetrics({...metrics, secondaryPos: e.target.value})}><option value="">None</option>{["QB", "RB", "WR", "TE", "C", "DB", "LB", "RUSH", "ATH"].map(pos => <option key={pos} value={pos}>{pos}</option>)}</select></div>
                      <div><InputLabel>Grad Year</InputLabel><FormInput required type="number" value={metrics.gradYear} onChange={e => setMetrics({...metrics, gradYear: e.target.value})} /></div>
                      <div><InputLabel>State</InputLabel><FormInput required maxLength="2" placeholder="NJ" value={metrics.state} onChange={e => setMetrics({...metrics, state: e.target.value.toUpperCase()})} /></div>
                   </div>
@@ -1265,11 +1266,11 @@ const [newsItems, setNewsItems] = useState([]);
 
                 {/* CLUB TEAM ASSIGNMENT */}
                 <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
-                  <h3 className="text-xs font-extrabold uppercase tracking-widest mb-6 flex items-center gap-2 text-[#d6336c]"><Users size={16} /> Club Team Assignment</h3>
+                  <h3 className="text-xs font-extrabold uppercase tracking-widest mb-6 flex items-center gap-2 text-[#007A99]"><Users size={16} /> Club Team Assignment</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div>
                       <InputLabel>DNA Roster (Tournament Teams)</InputLabel>
-                      <select className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#d6336c]/20 transition-all" value={metrics.dnaTeam} onChange={e => setMetrics({...metrics, dnaTeam: e.target.value})}>
+                      <select className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#00E5FF]/20 transition-all" value={metrics.dnaTeam} onChange={e => setMetrics({...metrics, dnaTeam: e.target.value})}>
                         <option value="None">Not Assigned</option><option value="DNA 18U Elite">DNA 18U Elite</option><option value="DNA 18U Select">DNA 18U Select</option><option value="DNA 15U Elite">DNA 15U Elite</option><option value="DNA 15U Select">DNA 15U Select</option><option value="DNA 12U">DNA 12U</option>
                       </select>
                     </div>
@@ -1279,7 +1280,7 @@ const [newsItems, setNewsItems] = useState([]);
 
                 {/* ACADEMIC, SOCIAL MEDIA & RECRUITING */}
                 <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
-                  <h3 className="text-xs font-extrabold uppercase tracking-widest mb-6 flex items-center gap-2 text-[#1c7ed6]"><GraduationCap size={16} /> Academic, Social & Recruiting</h3>
+                  <h3 className="text-xs font-extrabold uppercase tracking-widest mb-6 flex items-center gap-2 text-[#007A99]"><GraduationCap size={16} /> Academic, Social & Recruiting</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-5">
                     <div><InputLabel>GPA</InputLabel><FormInput type="number" step="0.01" value={metrics.gpa} onChange={e => setMetrics({...metrics, gpa: e.target.value})} /></div>
                     <div><InputLabel>SAT/ACT</InputLabel><FormInput type="text" value={metrics.sat} onChange={e => setMetrics({...metrics, sat: e.target.value})} /></div>
@@ -1290,7 +1291,7 @@ const [newsItems, setNewsItems] = useState([]);
                     <div><InputLabel>Guardian Email (Parent)</InputLabel><FormInput type="email" value={metrics.guardianEmail} onChange={e => setMetrics({...metrics, guardianEmail: e.target.value})} /></div>
                     <div><InputLabel>Athlete Email (Player)</InputLabel><FormInput type="email" value={metrics.athleteEmail} onChange={e => setMetrics({...metrics, athleteEmail: e.target.value})} /></div>
                   </div>
-                  <div><InputLabel>Scout Notes</InputLabel><textarea className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-medium focus:ring-2 focus:ring-[#1c7ed6]/20 transition-all focus:outline-none min-h-[100px]" value={metrics.scoutNotes} onChange={e => setMetrics({...metrics, scoutNotes: e.target.value})} /></div>
+                  <div><InputLabel>Scout Notes</InputLabel><textarea className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm font-medium focus:ring-2 focus:ring-[#00E5FF]/30 transition-all focus:outline-none min-h-[100px]" value={metrics.scoutNotes} onChange={e => setMetrics({...metrics, scoutNotes: e.target.value})} /></div>
                 </div>
 
                 {/* MEDIA (LIVE EMBED PREVIEW) & MULTI-YEAR IN-SEASON STATS */}
@@ -1327,7 +1328,7 @@ const [newsItems, setNewsItems] = useState([]);
                             href={previewSafeUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="underline text-[#1c7ed6]"
+                            className="underline text-[#007A99]"
                           >
                             external link
                           </a>
@@ -1355,7 +1356,7 @@ const [newsItems, setNewsItems] = useState([]);
                           setMetrics({ ...metrics, yearlyStats: updated });
                           setActiveSeasonIdx(updated.length - 1);
                         }}
-                        className="text-[10px] font-bold uppercase tracking-wider bg-slate-900 hover:bg-[#1c7ed6] text-white px-3 py-1.5 rounded-lg transition-colors"
+                        className="text-[10px] font-bold uppercase tracking-wider bg-slate-900 hover:bg-[#132F4C] text-white px-3 py-1.5 rounded-lg transition-colors"
                       >
                         + Add Season
                       </button>
@@ -1369,7 +1370,7 @@ const [newsItems, setNewsItems] = useState([]);
                             type="button"
                             onClick={() => setActiveSeasonIdx(idx)}
                             className={`px-3 py-1.5 rounded-l-lg text-xs font-extrabold uppercase transition-colors ${
-                              activeSeasonIdx === idx ? 'bg-[#1c7ed6] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                              activeSeasonIdx === idx ? 'bg-[#0A192F] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                             }`}
                           >
                             {season.year || `Season ${idx + 1}`}
@@ -1412,7 +1413,7 @@ const [newsItems, setNewsItems] = useState([]);
 
                         {STAT_GROUPS.map(group => (
                           <div key={group.id} className="pt-3 border-t border-slate-200/70">
-                            <span className="block text-[10px] font-black text-[#1c7ed6] uppercase tracking-widest mb-2.5">
+                            <span className="block text-[10px] font-black text-[#007A99] uppercase tracking-widest mb-2.5">
                               {group.title}
                             </span>
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -1434,7 +1435,7 @@ const [newsItems, setNewsItems] = useState([]);
                                       };
                                       setMetrics({ ...metrics, yearlyStats: updated });
                                     }}
-                                    className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs font-bold focus:outline-none focus:border-[#1c7ed6]"
+                                    className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs font-bold focus:outline-none focus:border-[#00E5FF]"
                                   />
                                 </div>
                               ))}
@@ -1454,7 +1455,7 @@ const [newsItems, setNewsItems] = useState([]);
 
                 {/* SPEED VERIFICATIONS */}
                 <div className="bg-slate-50/70 p-6 rounded-2xl border border-slate-200">
-                  <h3 className="text-xs font-extrabold uppercase tracking-widest mb-6 flex items-center gap-2 text-[#1c7ed6]"><Zap size={16} /> Speed Verifications</h3>
+                  <h3 className="text-xs font-extrabold uppercase tracking-widest mb-6 flex items-center gap-2 text-[#007A99]"><Zap size={16} /> Speed Verifications</h3>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
                     <div>
                       <InputLabel>40-Yd (Sec)</InputLabel><FormInput type="number" step="0.01" value={metrics.sprint} onChange={e => setMetrics({...metrics, sprint: e.target.value})} />
@@ -1477,7 +1478,7 @@ const [newsItems, setNewsItems] = useState([]);
 
                 {/* SKILLS & EXPLOSIVENESS */}
                 <div className="bg-slate-50/70 p-6 rounded-2xl border border-slate-200">
-                  <h3 className="text-xs font-extrabold uppercase tracking-widest mb-6 flex items-center gap-2 text-[#1c7ed6]"><Ruler size={16} /> Skills & Explosiveness</h3>
+                  <h3 className="text-xs font-extrabold uppercase tracking-widest mb-6 flex items-center gap-2 text-[#007A99]"><Ruler size={16} /> Skills & Explosiveness</h3>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
                     <div><InputLabel>Catching %</InputLabel><FormInput type="number" value={metrics.catchingPct} onChange={e => setMetrics({...metrics, catchingPct: e.target.value})} /></div>
                     <div><InputLabel>Throwing %</InputLabel><FormInput type="number" value={metrics.throwingPct} onChange={e => setMetrics({...metrics, throwingPct: e.target.value})} /></div>
@@ -1497,7 +1498,7 @@ const [newsItems, setNewsItems] = useState([]);
                 )}
 
                 <div className="flex flex-wrap gap-3 sm:gap-4">
-                  <button type="submit" disabled={savingAthlete || deletingAthlete} className="flex-1 hover:-translate-y-0.5 transition-all text-white font-bold py-4 rounded-xl shadow-lg" style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}>
+                  <button type="submit" disabled={savingAthlete || deletingAthlete} className="flex-1 hover:-translate-y-0.5 transition-all text-white font-bold py-4 rounded-xl shadow-lg" style={{ background: 'linear-gradient(135deg, #0A192F 0%, #132F4C 100%)' }}>
                     {savingAthlete ? 'Saving...' : 'Save Profile'}
                   </button>
                   {selectedPlayerDoc && (
@@ -1539,8 +1540,8 @@ const [newsItems, setNewsItems] = useState([]);
           <div className="animate-in fade-in slide-in-from-right-4 max-w-2xl mx-auto space-y-10">
             <form onSubmit={submitNews} className="space-y-6">
               <div><InputLabel>Headline</InputLabel><FormInput required type="text" placeholder="e.g., DNA 15U Wins Tournament..." value={newsTitle} onChange={(e) => setNewsTitle(e.target.value)} /></div>
-              <div><InputLabel>Category</InputLabel><select className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold focus:ring-2 focus:ring-[#1c7ed6]/20 transition-all focus:outline-none" value={newsCategory} onChange={(e) => setNewsCategory(e.target.value)}><option value="ANNOUNCEMENT">Announcement</option><option value="RECRUITING">Recruiting</option><option value="TOURNAMENT">Tournament Result</option><option value="COMBINE">Combine Result</option></select></div>
-              <button type="submit" className="w-full hover:-translate-y-0.5 transition-all text-white font-bold py-4 rounded-xl shadow-lg" style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}>Post Update to Hub</button>
+              <div><InputLabel>Category</InputLabel><select className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold focus:ring-2 focus:ring-[#00E5FF]/30 transition-all focus:outline-none" value={newsCategory} onChange={(e) => setNewsCategory(e.target.value)}><option value="ANNOUNCEMENT">Announcement</option><option value="RECRUITING">Recruiting</option><option value="TOURNAMENT">Tournament Result</option><option value="COMBINE">Combine Result</option></select></div>
+              <button type="submit" className="w-full hover:-translate-y-0.5 transition-all text-white font-bold py-4 rounded-xl shadow-lg" style={{ background: 'linear-gradient(135deg, #0A192F 0%, #132F4C 100%)' }}>Post Update to Hub</button>
             </form>
 
             {/* MANAGE / DELETE RECENT HEADLINES */}
@@ -1566,7 +1567,7 @@ const [newsItems, setNewsItems] = useState([]);
                       className="flex items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5"
                     >
                       <div className="min-w-0">
-                        <span className="inline-block text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-white border border-slate-200 text-[#1c7ed6] mb-1">
+                        <span className="inline-block text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-white border border-slate-200 text-[#007A99] mb-1">
                           {item.category || 'NEWS'}
                         </span>
                         <p className="text-xs font-semibold text-slate-800 leading-snug">

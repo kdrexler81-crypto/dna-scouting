@@ -107,7 +107,7 @@ export const Navbar = ({
   return (
     <>
       {/* Midnight Navy & Electric Cyan Top Banner */}
-      <header className="sticky top-0 z-40 w-full max-w-full box-border bg-[#0B162C] text-slate-300 shadow-md border-b border-[#112240] print:hidden">
+      <header className="sticky top-0 z-40 w-full max-w-full box-border bg-[#0A192F] text-[#B8C4D0] shadow-md border-b border-[#132F4C] print:hidden">
         <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-6 h-20 sm:h-24 xl:h-24 flex items-center justify-between gap-2 sm:gap-3 lg:gap-4 min-w-0 box-border">
           {/* Left: RushLine Ratings Logo */}
           <Link
@@ -140,7 +140,7 @@ export const Navbar = ({
               className={`text-[13px] 2xl:text-sm font-semibold transition-colors whitespace-nowrap ${
                 location.pathname === '/' || location.pathname === '/leaderboard'
                   ? 'text-white'
-                  : 'text-slate-300 hover:text-white'
+                  : 'text-[#B8C4D0] hover:text-white'
               }`}
             >
               Leaderboard
@@ -152,7 +152,7 @@ export const Navbar = ({
               className={`text-[13px] 2xl:text-sm font-semibold transition-colors whitespace-nowrap ${
                 location.pathname === '/colleges'
                   ? 'text-white'
-                  : 'text-slate-300 hover:text-white'
+                  : 'text-[#B8C4D0] hover:text-white'
               }`}
             >
               College Directory
@@ -164,7 +164,7 @@ export const Navbar = ({
               className={`text-[13px] 2xl:text-sm font-semibold transition-colors whitespace-nowrap ${
                 location.pathname.startsWith('/events')
                   ? 'text-white'
-                  : 'text-slate-300 hover:text-white'
+                  : 'text-[#B8C4D0] hover:text-white'
               }`}
             >
               Events
@@ -181,14 +181,14 @@ export const Navbar = ({
                 className={`inline-flex items-center gap-1.5 text-[13px] 2xl:text-sm font-semibold transition-colors whitespace-nowrap ${
                   isFamiliesActive || familiesDropdownOpen
                     ? 'text-white'
-                    : 'text-slate-300 hover:text-white'
+                    : 'text-[#B8C4D0] hover:text-white'
                 }`}
               >
                 <span>Families &amp; Athletes</span>
                 <ChevronDown
                   size={15}
                   className={`transition-transform duration-150 ${
-                    familiesDropdownOpen ? 'rotate-180 text-[#00E5FF]' : 'text-slate-400'
+                    familiesDropdownOpen ? 'rotate-180 text-[#00E5FF]' : 'text-[#B8C4D0]'
                   }`}
                 />
               </button>
@@ -198,10 +198,10 @@ export const Navbar = ({
                   id="families-athletes-menu"
                   role="menu"
                   aria-label="Families and Athletes menu"
-                  className="absolute left-1/2 -translate-x-1/2 top-full mt-4 w-80 bg-white text-slate-900 rounded-2xl shadow-2xl border border-slate-200 p-3 z-50"
+                  className="absolute left-1/2 -translate-x-1/2 top-full mt-4 w-80 bg-white text-[#0A192F] rounded-2xl shadow-2xl border border-[#B8C4D0] p-3 z-50"
                 >
-                  <div className="space-y-1 pb-2.5 border-b border-slate-100">
-                    <span className="block px-3 pt-1 pb-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-slate-400">
+                  <div className="space-y-1 pb-2.5 border-b border-[#B8C4D0]/40">
+                    <span className="block px-3 pt-1 pb-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
                       Role Hubs
                     </span>
                     {FAMILIES_HUB_LINKS.map((item) => (
@@ -212,10 +212,10 @@ export const Navbar = ({
                         onClick={() => setFamiliesDropdownOpen(false)}
                         className="block px-3 py-2.5 rounded-xl hover:bg-slate-50 transition-colors"
                       >
-                        <span className="block text-sm font-bold text-slate-900">
+                        <span className="block text-sm font-bold text-[#0A192F]">
                           {item.label}
                         </span>
-                        <span className="block text-xs text-slate-500 mt-0.5">
+                        <span className="block text-xs text-slate-600 mt-0.5">
                           {item.desc}
                         </span>
                       </Link>
@@ -223,7 +223,7 @@ export const Navbar = ({
                   </div>
 
                   <div className="space-y-0.5 pt-2.5">
-                    <span className="block px-3 pt-0.5 pb-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#0E7490]">
+                    <span className="block px-3 pt-0.5 pb-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
                       Recruiting Guides
                     </span>
                     {RECRUITING_GUIDE_LINKS.map((guide) => (
@@ -232,7 +232,7 @@ export const Navbar = ({
                         role="menuitem"
                         to={guide.path}
                         onClick={() => setFamiliesDropdownOpen(false)}
-                        className="block px-3 py-2 rounded-xl hover:bg-slate-50 text-xs font-semibold text-slate-700 hover:text-[#0E7490] transition-colors"
+                        className="block px-3 py-2 rounded-xl hover:bg-slate-50 text-xs font-semibold text-[#0A192F] hover:text-[#007A99] transition-colors"
                       >
                         {guide.label}
                       </Link>
@@ -248,7 +248,7 @@ export const Navbar = ({
               className={`text-[13px] 2xl:text-sm font-semibold transition-colors whitespace-nowrap ${
                 location.pathname === '/for-recruiters'
                   ? 'text-white'
-                  : 'text-slate-300 hover:text-white'
+                  : 'text-[#B8C4D0] hover:text-white'
               }`}
             >
               For Recruiters
@@ -262,14 +262,14 @@ export const Navbar = ({
                 <button
                   type="button"
                   onClick={() => goTo(dashboardRoute)}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3 lg:px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold uppercase tracking-wider transition-colors border border-slate-800 shrink-0 whitespace-nowrap"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 lg:px-3.5 py-2 rounded-xl bg-[#132F4C] hover:bg-[#132F4C]/80 text-white text-[11px] font-bold uppercase tracking-wider transition-colors border border-[#00E5FF]/35 shrink-0 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
                 >
-                  <LayoutDashboard size={14} /> Dashboard
+                  <LayoutDashboard size={14} className="text-[#00E5FF]" /> Dashboard
                 </button>
                 <button
                   type="button"
                   onClick={() => goTo('/account')}
-                  className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-200 hover:text-white text-[11px] font-bold uppercase tracking-wider transition-colors border border-slate-800 shrink-0 whitespace-nowrap"
+                  className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#132F4C]/60 hover:bg-[#132F4C] text-[#B8C4D0] hover:text-white text-[11px] font-bold uppercase tracking-wider transition-colors border border-[#B8C4D0]/25 shrink-0 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
                   title="Account Settings"
                 >
                   <Settings size={14} /> Account
@@ -281,7 +281,7 @@ export const Navbar = ({
               type="button"
               onClick={() => setMenuOpen(true)}
               aria-expanded={menuOpen}
-              className="px-3.5 sm:px-4 py-2 rounded-xl bg-[#112240] hover:bg-[#0E7490] border border-[#00E5FF]/50 text-white transition-colors flex items-center gap-1.5 shadow-xs shrink-0 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
+              className="px-3.5 sm:px-4 py-2 rounded-xl bg-[#132F4C] hover:bg-[#007A99] border border-[#00E5FF]/60 text-white transition-colors flex items-center gap-1.5 shadow-xs shrink-0 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
               aria-label="Open navigation menu"
             >
               <span className="text-xs font-extrabold uppercase tracking-wider">Menu</span>
@@ -299,20 +299,20 @@ export const Navbar = ({
             onClick={() => setMenuOpen(false)}
           />
 
-          <div className="relative z-10 w-full max-w-xs bg-white text-slate-900 h-full shadow-2xl border-l border-slate-200 flex flex-col justify-between p-5 sm:p-6 overflow-y-auto box-border">
+          <div className="relative z-10 w-full max-w-xs bg-[#0A192F] text-white h-full shadow-2xl border-l border-[#132F4C] flex flex-col justify-between p-5 sm:p-6 overflow-y-auto box-border">
             <div className="space-y-5">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+              <div className="flex items-center justify-between pb-4 border-b border-[#132F4C]">
                 <div className="flex items-center gap-2.5">
-                  <span className="text-lg font-extrabold tracking-tight">Navigation</span>
+                  <span className="text-lg font-extrabold tracking-tight uppercase font-display text-white">Navigation</span>
                   {dbStatus === 'LIVE SYNC' && (
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Live Sync Active" />
+                    <span className="w-2 h-2 rounded-full bg-[#00E5FF] animate-pulse" title="Live Sync Active" />
                   )}
                 </div>
                 <button
                   type="button"
                   onClick={() => setMenuOpen(false)}
                   aria-label="Close navigation menu"
-                  className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
+                  className="p-2 rounded-xl bg-[#132F4C] hover:bg-[#132F4C]/80 text-[#B8C4D0] hover:text-white transition-colors"
                 >
                   <X size={18} />
                 </button>
@@ -322,43 +322,43 @@ export const Navbar = ({
                 <button
                   type="button"
                   onClick={() => goTo('/')}
-                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-100 text-sm font-semibold text-slate-800 transition-colors text-left"
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#132F4C] text-sm font-semibold text-[#B8C4D0] hover:text-white transition-colors text-left"
                 >
-                  <Home size={16} className="text-[#1c7ed6] shrink-0" /> Leaderboard
+                  <Home size={16} className="text-[#00E5FF] shrink-0" /> Leaderboard
                 </button>
 
                 <button
                   type="button"
                   onClick={() => goTo('/colleges')}
-                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-100 text-sm font-semibold text-slate-800 transition-colors text-left"
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#132F4C] text-sm font-semibold text-[#B8C4D0] hover:text-white transition-colors text-left"
                 >
-                  <GraduationCap size={16} className="text-[#1c7ed6] shrink-0" /> College Directory
+                  <GraduationCap size={16} className="text-[#00E5FF] shrink-0" /> College Directory
                 </button>
 
                 <button
                   type="button"
                   onClick={() => goTo('/events')}
-                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-100 text-sm font-semibold text-slate-800 transition-colors text-left"
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#132F4C] text-sm font-semibold text-[#B8C4D0] hover:text-white transition-colors text-left"
                 >
-                  <Calendar size={16} className="text-[#d6336c] shrink-0" /> Events
+                  <Calendar size={16} className="text-[#00E5FF] shrink-0" /> Events
                 </button>
 
                 {/* Expandable Families & Athletes Accordion */}
-                <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 overflow-hidden">
+                <div className="rounded-xl border border-[#132F4C] bg-[#132F4C]/50 overflow-hidden">
                   <button
                     type="button"
                     aria-expanded={mobileFamiliesOpen}
                     aria-controls="mobile-families-accordion"
                     onClick={() => setMobileFamiliesOpen((prev) => !prev)}
-                    className="w-full flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-100 text-sm font-semibold text-slate-800 transition-colors text-left"
+                    className="w-full flex items-center justify-between gap-3 px-4 py-3 hover:bg-[#132F4C] text-sm font-semibold text-[#B8C4D0] hover:text-white transition-colors text-left"
                   >
                     <span className="flex items-center gap-3 min-w-0">
-                      <Users size={16} className="text-[#1c7ed6] shrink-0" />
+                      <Users size={16} className="text-[#00E5FF] shrink-0" />
                       <span className="truncate">Families &amp; Athletes</span>
                     </span>
                     <ChevronDown
                       size={16}
-                      className={`text-slate-500 shrink-0 transition-transform duration-150 ${
+                      className={`text-[#00E5FF] shrink-0 transition-transform duration-150 ${
                         mobileFamiliesOpen ? 'rotate-180' : ''
                       }`}
                     />
@@ -367,20 +367,20 @@ export const Navbar = ({
                   {mobileFamiliesOpen && (
                     <div
                       id="mobile-families-accordion"
-                      className="px-3 pb-3 pt-1 space-y-1 border-t border-slate-200/70 bg-white"
+                      className="px-3 pb-3 pt-1 space-y-1 border-t border-[#132F4C] bg-[#0A192F]"
                     >
                       {FAMILIES_HUB_LINKS.map((item) => (
                         <button
                           key={item.path}
                           type="button"
                           onClick={() => goTo(item.path)}
-                          className="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 text-xs font-bold text-slate-900 transition-colors"
+                          className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#132F4C] text-xs font-bold text-white transition-colors"
                         >
                           {item.label}
                         </button>
                       ))}
-                      <div className="pt-2 mt-1 border-t border-slate-100 space-y-0.5">
-                        <span className="block px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                      <div className="pt-2 mt-1 border-t border-[#132F4C] space-y-0.5">
+                        <span className="block px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#00E5FF]">
                           Recruiting Guides
                         </span>
                         {RECRUITING_GUIDE_LINKS.map((guide) => (
@@ -388,7 +388,7 @@ export const Navbar = ({
                             key={guide.path}
                             type="button"
                             onClick={() => goTo(guide.path)}
-                            className="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 text-xs font-semibold text-slate-700 hover:text-[#1c7ed6] transition-colors"
+                            className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#132F4C] text-xs font-semibold text-[#B8C4D0] hover:text-white transition-colors"
                           >
                             {guide.label}
                           </button>
@@ -401,15 +401,15 @@ export const Navbar = ({
                 <button
                   type="button"
                   onClick={() => goTo('/for-recruiters')}
-                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-100 text-sm font-semibold text-slate-800 transition-colors text-left"
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#132F4C] text-sm font-semibold text-[#B8C4D0] hover:text-white transition-colors text-left"
                 >
-                  <Building size={16} className="text-[#1c7ed6] shrink-0" /> For Recruiters
+                  <Building size={16} className="text-[#00E5FF] shrink-0" /> For Recruiters
                 </button>
               </nav>
             </div>
 
-            <div className="pt-6 mt-6 border-t border-slate-200 space-y-2.5">
-              <span className="block text-[11px] font-bold uppercase tracking-widest text-slate-400 px-1 mb-2">
+            <div className="pt-6 mt-6 border-t border-[#132F4C] space-y-2.5">
+              <span className="block text-[11px] font-bold uppercase tracking-widest text-[#B8C4D0] px-1 mb-2">
                 {authRole ? `Signed In (${authRole})` : 'Portal Access'}
               </span>
 
@@ -418,21 +418,21 @@ export const Navbar = ({
                   <button
                     type="button"
                     onClick={() => goTo(dashboardRoute)}
-                    className="w-full py-3 px-4 rounded-xl bg-[#0B162C] hover:bg-[#112240] text-white text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+                    className="w-full py-3 px-4 rounded-xl bg-[#132F4C] hover:bg-[#007A99] border border-[#00E5FF]/50 text-white text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
                   >
                     <LayoutDashboard size={15} className="text-[#00E5FF]" /> Go to Dashboard
                   </button>
                   <button
                     type="button"
                     onClick={() => goTo('/account')}
-                    className="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+                    className="w-full py-3 px-4 rounded-xl bg-[#132F4C]/60 hover:bg-[#132F4C] text-[#B8C4D0] hover:text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
                   >
                     <Settings size={15} /> Account Settings
                   </button>
                   <button
                     type="button"
                     onClick={triggerLogout}
-                    className="w-full py-3 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+                    className="w-full py-3 px-4 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-200 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
                   >
                     <LogOut size={15} /> Sign Out
                   </button>
@@ -442,28 +442,28 @@ export const Navbar = ({
                   <button
                     type="button"
                     onClick={() => triggerLogin('athlete_login')}
-                    className="w-full py-2.5 px-4 rounded-xl bg-[#0B162C] hover:bg-[#112240] text-white text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+                    className="w-full py-2.5 px-4 rounded-xl bg-[#132F4C] hover:bg-[#007A99] border border-[#00E5FF]/50 text-white text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
                   >
                     <Trophy size={14} className="text-[#00E5FF]" /> Athlete Login
                   </button>
                   <button
                     type="button"
                     onClick={() => triggerLogin('parent_login')}
-                    className="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+                    className="w-full py-2.5 px-4 rounded-xl bg-[#132F4C]/70 hover:bg-[#132F4C] text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors border border-[#B8C4D0]/20"
                   >
-                    <Shield size={14} className="text-emerald-600" /> Parent Login
+                    <Shield size={14} className="text-[#00E5FF]" /> Parent Login
                   </button>
                   <button
                     type="button"
                     onClick={() => triggerLogin('recruiter_login')}
-                    className="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+                    className="w-full py-2.5 px-4 rounded-xl bg-[#132F4C]/70 hover:bg-[#132F4C] text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors border border-[#B8C4D0]/20"
                   >
-                    <Building size={14} className="text-[#1c7ed6]" /> College Scout Login
+                    <Building size={14} className="text-[#00E5FF]" /> College Scout Login
                   </button>
                   <button
                     type="button"
                     onClick={() => triggerLogin('admin')}
-                    className="w-full py-2 px-4 rounded-xl bg-transparent hover:bg-slate-100 text-slate-500 hover:text-slate-900 text-[11px] font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
+                    className="w-full py-2 px-4 rounded-xl bg-transparent hover:bg-[#132F4C] text-[#B8C4D0] hover:text-white text-[11px] font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <Lock size={13} /> Coach / Admin Login
                   </button>

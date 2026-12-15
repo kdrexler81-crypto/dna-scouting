@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { test, expect } from '@playwright/test';
 
 const isBenignExternalResourceError = (msg) => {
@@ -98,13 +100,31 @@ test.describe('RushLine Ratings — Production Build QC Gate', () => {
 
     await page.goto('/', { waitUntil: 'domcontentloaded' });
 
-    const firstRankRow = page.getByTestId('leaderboard-preview-row').first();
+    const previewRows = page.getByTestId('leaderboard-preview-row');
+    const firstRankRow = previewRows.first();
     await expect(firstRankRow).toBeVisible({ timeout: 15000 });
+    // Landing page leaderboard verified rows render compact verified-badge.webp shield (never Athlete Submitted)
+    const rowCount = await previewRows.count();
+    expect(rowCount).toBe(5);
+    for (let i = 0; i < rowCount; i++) {
+      const row = previewRows.nth(i);
+      const rowShield = row.locator('img[src="/images/brand/verified-badge.webp"][alt="RushLine Verified"]');
+      await expect(rowShield, `Missing verified-badge.webp on leaderboard row ${i + 1}`).toBeVisible();
+      await expect
+        .poll(async () => rowShield.evaluate((node) => node.complete && node.naturalWidth > 0), {
+          timeout: 10000,
+          message: `Leaderboard row ${i + 1} verified-badge.webp failed to load`,
+        })
+        .toBe(true);
+      const box = await rowShield.boundingBox();
+      expect(box && box.width > 0 && box.height > 0 && box.height <= 40).toBe(true);
+      await expect(row).not.toContainText(/Athlete Submitted/i);
+    }
     await firstRankRow.click();
 
     await expect(page).toHaveURL(/\/player\//);
 
-    // Basic metrics, name, VerificationBadge, and profile picture must render without login
+    // Basic metrics, name, verified-badge.webp shield next to headshot, and profile picture must render without login
     const athleteHeading = page.locator('h1').first();
     await expect(athleteHeading).toBeVisible({ timeout: 10000 });
     const athleteName = (await athleteHeading.textContent())?.trim() || '';
@@ -112,9 +132,32 @@ test.describe('RushLine Ratings — Production Build QC Gate', () => {
 
     const avatarImg = page.locator(`img[alt="${athleteName}"]`).first();
     await expect(avatarImg).toBeVisible();
-    await expect(
-      page.locator('[data-testid^="verification-badge-"]').first()
-    ).toBeVisible();
+    await expect(page.getByTestId('verification-badge-verified').first()).toBeVisible();
+    await expect(page.getByTestId('verification-badge-unverified')).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText(/Athlete Submitted/i);
+
+    const shieldBadge = page
+      .locator('img[src="/images/brand/verified-badge.webp"][alt="RushLine Verified"]')
+      .first();
+    await expect(shieldBadge).toBeVisible();
+    const avatarBox = await avatarImg.boundingBox();
+    const shieldBox = await shieldBadge.boundingBox();
+    expect(avatarBox && shieldBox && shieldBox.width > 0 && shieldBox.height >= 44).toBe(true);
+    // Shield sits cleanly next to the athlete's profile picture (horizontally adjacent, vertically aligned)
+    expect(shieldBox.x).toBeGreaterThanOrEqual(avatarBox.x + avatarBox.width - 4);
+    expect(Math.abs(shieldBox.y - avatarBox.y)).toBeLessThanOrEqual(60);
+    await expect
+      .poll(async () => shieldBadge.evaluate((node) => node.complete && node.naturalWidth > 0), {
+        timeout: 10000,
+        message: 'Verified profile badge verified-badge.webp failed to load with naturalWidth > 0',
+      })
+      .toBe(true);
+    console.log(
+      `[Verified Profile Shield] avatar=${Math.round(avatarBox.width)}x${Math.round(
+        avatarBox.height
+      )}px | shield=${Math.round(shieldBox.width)}x${Math.round(shieldBox.height)}px`
+    );
+
     await expect(page.getByText(/RushLine Score|MS Grade/i).first()).toBeVisible();
 
     // Verified data and advanced metrics must remain gated / blurred
@@ -910,6 +953,110 @@ test.describe('RushLine Ratings — Production Build QC Gate', () => {
     expect(heroBgStatuses.length, 'Expected hero-bg.webp to be requested').toBeGreaterThan(0);
     expect(heroBgStatuses[0], 'Expected initial hero-bg.webp HTTP 200 OK').toBe(200);
     expect(heroBgStatuses.every((code) => code === 200 || code === 304)).toBe(true);
+    expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+    expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+  });
+
+  test('RushLine Midnight Navy (#0A192F) & Electric Cyan (#00E5FF) palette sweep across src, compiled CSS, chrome, CollegeDirectory, hubs & guides', async ({ page }) => {
+    const pageErrors = [];
+    const consoleErrors = [];
+
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' && !isBenignExternalResourceError(msg)) {
+        const loc = msg.location()?.url ? ` (${msg.location().url})` : '';
+        consoleErrors.push(`${msg.text()}${loc}`);
+      }
+    });
+
+    // 1. Verify zero legacy #131b3a, #1c7ed6, or #d6336c in src/ and compiled dist/ CSS
+    const walkFiles = (dir, exts, out = []) => {
+      if (!fs.existsSync(dir)) return out;
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walkFiles(full, exts, out);
+        else if (exts.some((ext) => entry.name.endsWith(ext))) out.push(full);
+      }
+      return out;
+    };
+
+    const srcFiles = walkFiles(path.resolve(process.cwd(), 'src'), ['.js', '.jsx', '.css']);
+    const distCssFiles = walkFiles(path.resolve(process.cwd(), 'dist', 'assets'), ['.css']);
+    expect(distCssFiles.length, 'Expected compiled CSS assets in dist/assets').toBeGreaterThan(0);
+
+    for (const file of [...srcFiles, ...distCssFiles]) {
+      const content = fs.readFileSync(file, 'utf8');
+      expect(content, `Legacy #131b3a found in ${file}`).not.toMatch(/#131b3a/i);
+      expect(content, `Legacy #1c7ed6 found in ${file}`).not.toMatch(/#1c7ed6/i);
+      expect(content, `Legacy #d6336c found in ${file}`).not.toMatch(/#d6336c/i);
+    }
+
+    // 2. Verify Midnight Navy & Electric Cyan computed tokens on Header, Footer, CollegeDirectory tiles, Hub & Guide
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+      const homeTokens = await page.evaluate(() => {
+        const header = document.querySelector('header');
+        const footer = document.querySelector('footer');
+        const rootStyles = getComputedStyle(document.documentElement);
+        return {
+          headerBg: header ? getComputedStyle(header).backgroundColor : '',
+          footerBg: footer ? getComputedStyle(footer).backgroundColor : '',
+          rlNavy: rootStyles.getPropertyValue('--rl-navy').trim().toUpperCase(),
+          rlCyan: rootStyles.getPropertyValue('--rl-cyan').trim().toUpperCase(),
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+        };
+      });
+
+      expect(homeTokens.headerBg).toBe('rgb(10, 25, 47)');
+      expect(homeTokens.footerBg).toBe('rgb(10, 25, 47)');
+      expect(homeTokens.rlNavy).toBe('#0A192F');
+      expect(homeTokens.rlCyan).toBe('#00E5FF');
+      expect(homeTokens.scrollWidth).toBeLessThanOrEqual(homeTokens.innerWidth);
+
+      // CollegeDirectory trading cards
+      await page.goto('/colleges', { waitUntil: 'domcontentloaded' });
+      const firstCard = page.getByTestId('college-trading-card').first();
+      await expect(firstCard).toBeVisible({ timeout: 15000 });
+      const cardColors = await firstCard.evaluate((card) => {
+        const accent = card.querySelector('[data-testid="college-card-accent"]');
+        const header = card.querySelector('[data-testid="college-card-header"]');
+        return {
+          cardBg: getComputedStyle(card).backgroundColor,
+          headerBg: header ? getComputedStyle(header).backgroundColor : '',
+          accentBg: accent ? getComputedStyle(accent).backgroundColor : '',
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+        };
+      });
+
+      expect(cardColors.cardBg).toBe('rgb(255, 255, 255)');
+      expect(cardColors.headerBg).toBe('rgb(10, 25, 47)');
+      expect(cardColors.accentBg).toBe('rgb(0, 229, 255)');
+      expect(cardColors.scrollWidth).toBeLessThanOrEqual(cardColors.innerWidth);
+
+      // Public Hub & Recruiting Guide
+      for (const route of ['/for-athletes', '/guides/verification-standards']) {
+        await page.goto(route, { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('h1').first()).toBeVisible();
+        const routeCheck = await page.evaluate(() => ({
+          headerBg: getComputedStyle(document.querySelector('header')).backgroundColor,
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+        }));
+        expect(routeCheck.headerBg).toBe('rgb(10, 25, 47)');
+        expect(
+          routeCheck.scrollWidth,
+          `Horizontal overflow on ${route} at ${viewport.width}x${viewport.height}`
+        ).toBeLessThanOrEqual(routeCheck.innerWidth);
+      }
+    }
+
     expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
     expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
   });

@@ -57,13 +57,13 @@ export const GuideLayout = ({
             aria-label="Breadcrumb"
             className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500 mb-4"
           >
-            <Link to="/" className="hover:text-[#1c7ed6] transition-colors">
+            <Link to="/" className="hover:text-[#007A99] transition-colors">
               Home
             </Link>
             <ChevronRight size={13} className="text-slate-400 shrink-0" />
             <Link
               to={hubCta?.to || '/for-parents'}
-              className="hover:text-[#1c7ed6] transition-colors"
+              className="hover:text-[#007A99] transition-colors"
             >
               {hubCta?.breadcrumbLabel || 'Recruiting Guides'}
             </Link>
@@ -72,7 +72,7 @@ export const GuideLayout = ({
           </nav>
 
           <div className="max-w-3xl">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               {eyebrow}
             </span>
             <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 mt-2 leading-[1.08]">
@@ -112,7 +112,7 @@ export const GuideLayout = ({
                     <li key={sec.id}>
                       <a
                         href={`#${sec.id}`}
-                        className="flex items-start gap-2.5 text-xs sm:text-sm font-semibold text-slate-700 hover:text-[#1c7ed6] transition-colors leading-snug"
+                        className="flex items-start gap-2.5 text-xs sm:text-sm font-semibold text-slate-700 hover:text-[#007A99] transition-colors leading-snug"
                       >
                         <span className="font-metric text-[11px] font-bold text-slate-400 pt-0.5 shrink-0">
                           0{idx + 1}
@@ -127,7 +127,7 @@ export const GuideLayout = ({
 
             {hubCta && (
               <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
-                <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#d6336c]">
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
                   {hubCta.kicker || 'Next Step'}
                 </p>
                 <p className="text-sm font-extrabold text-slate-900 leading-snug">
@@ -138,7 +138,7 @@ export const GuideLayout = ({
                 </p>
                 <Link
                   to={hubCta.to}
-                  className="w-full min-h-[40px] px-4 py-2.5 rounded-xl bg-[#1c7ed6] hover:bg-[#1971c2] text-white text-xs font-extrabold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition-colors"
+                  className="w-full min-h-[40px] px-4 py-2.5 rounded-xl bg-[#0A192F] hover:bg-[#132F4C] text-white text-xs font-extrabold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition-colors"
                 >
                   {hubCta.buttonLabel} <ArrowRight size={14} />
                 </Link>
@@ -154,7 +154,7 @@ export const GuideLayout = ({
             {hubCta && (
               <section className="bg-slate-50 border border-slate-200 rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
                 <div className="max-w-xl">
-                  <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+                  <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
                     {hubCta.kicker || 'Continue Exploring'}
                   </span>
                   <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 mt-1">
@@ -167,7 +167,7 @@ export const GuideLayout = ({
                 <div className="flex flex-wrap gap-3 shrink-0">
                   <Link
                     to={hubCta.to}
-                    className="min-h-[44px] px-5 py-3 rounded-xl bg-[#1c7ed6] hover:bg-[#1971c2] text-white text-xs font-extrabold uppercase tracking-wider inline-flex items-center gap-2 transition-colors"
+                    className="min-h-[44px] px-5 py-3 rounded-xl bg-[#0A192F] hover:bg-[#132F4C] text-white text-xs font-extrabold uppercase tracking-wider inline-flex items-center gap-2 transition-colors"
                   >
                     {hubCta.buttonLabel} <ArrowRight size={14} />
                   </Link>
@@ -193,17 +193,17 @@ export const GuideLayout = ({
                   <Link
                     key={guide.slug}
                     to={guide.path}
-                    className="group bg-white border border-slate-200 hover:border-[#1c7ed6] rounded-xl p-4 flex flex-col justify-between transition-colors"
+                    className="group bg-white border border-slate-200 hover:border-[#007A99] rounded-xl p-4 flex flex-col justify-between transition-colors"
                   >
                     <div>
-                      <h3 className="text-sm font-extrabold text-slate-900 group-hover:text-[#1c7ed6] transition-colors">
+                      <h3 className="text-sm font-extrabold text-slate-900 group-hover:text-[#007A99] transition-colors">
                         {guide.title}
                       </h3>
                       <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
                         {guide.shortDesc}
                       </p>
                     </div>
-                    <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-[#1c7ed6]">
+                    <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-[#007A99]">
                       Read Guide <ArrowRight size={12} />
                     </span>
                   </Link>

@@ -44,7 +44,7 @@ export const RecruitingTimelineGuide = () => {
 
       <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
         <div className="space-y-1.5">
-          <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0E7490]">
+          <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
             How RushLine Ratings Helps • 4-Year Recruiting Roadmap
           </span>
           <h3 className="text-lg font-extrabold text-slate-900">
@@ -67,7 +67,7 @@ export const RecruitingTimelineGuide = () => {
       </div>
 
       <section id="freshman-year" className="scroll-mt-32 space-y-3">
-        <span className="font-metric text-xs font-bold uppercase tracking-wider text-[#1c7ed6]">
+        <span className="font-metric text-xs font-bold uppercase tracking-wider text-[#007A99]">
           Year 01 • Grade 9
         </span>
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
@@ -85,7 +85,7 @@ export const RecruitingTimelineGuide = () => {
       </section>
 
       <section id="sophomore-year" className="scroll-mt-32 space-y-3">
-        <span className="font-metric text-xs font-bold uppercase tracking-wider text-[#1c7ed6]">
+        <span className="font-metric text-xs font-bold uppercase tracking-wider text-[#007A99]">
           Year 02 • Grade 10
         </span>
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
@@ -97,11 +97,11 @@ export const RecruitingTimelineGuide = () => {
         <ul className="space-y-2.5 text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-2xl p-5">
           <li><strong>Record verified laser times:</strong> Attend a verified combine or RushLine Verification Clinic to post official 40-yard dash, 5-10-5 shuttle, and 3-cone L-drill benchmarks.</li>
           <li><strong>Build your first 2.5–3 minute reel:</strong> Put your best 4–5 plays in the first 30 seconds. See our{' '}
-            <Link to="/guides/film-guide" className="font-bold text-[#1c7ed6] hover:underline">
+            <Link to="/guides/film-guide" className="font-bold text-[#007A99] hover:underline">
               Recruiting Film Guide
             </Link>{' '}for exact camera angles and clip order.</li>
           <li><strong>Research 25–30 realistic schools:</strong> Use the{' '}
-            <Link to="/colleges" className="font-bold text-[#1c7ed6] hover:underline">
+            <Link to="/colleges" className="font-bold text-[#007A99] hover:underline">
               College Directory
             </Link>{' '}to shortlist NCAA, NAIA, and NJCAA programs that fit your academic major, geography, and playing level.</li>
           <li><strong>Start filling out recruiting questionnaires:</strong> Official athletics websites almost always have a free online recruiting questionnaire—complete them for every school on your list.</li>
@@ -109,7 +109,7 @@ export const RecruitingTimelineGuide = () => {
 
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4 pt-5">
           <div className="space-y-1.5">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
               How RushLine Ratings Helps • Sophomore &amp; Junior Outreach
             </span>
             <h3 className="text-lg font-extrabold text-slate-900">
@@ -133,7 +133,7 @@ export const RecruitingTimelineGuide = () => {
       </section>
 
       <section id="junior-year" className="scroll-mt-32 space-y-3">
-        <span className="font-metric text-xs font-bold uppercase tracking-wider text-[#d6336c]">
+        <span className="font-metric text-xs font-bold uppercase tracking-wider text-[#007A99]">
           Year 03 • Grade 11
         </span>
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
@@ -144,12 +144,12 @@ export const RecruitingTimelineGuide = () => {
         </p>
         <ul className="space-y-2.5 text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-2xl p-5">
           <li><strong>Register with eligibility centers:</strong> Open your NCAA Eligibility Center and/or PlayNAIA account early in 11th grade so there are zero transcript surprises. Review our{' '}
-            <Link to="/guides/eligibility" className="font-bold text-[#1c7ed6] hover:underline">
+            <Link to="/guides/eligibility" className="font-bold text-[#007A99] hover:underline">
               Eligibility Guide
             </Link>.</li>
           <li><strong>Email coaches with verified data:</strong> Keep emails short—graduation year, primary position, GPA, verified combine metrics, one profile link, and why you like their specific school.</li>
           <li><strong>Pick targeted campus prospect days:</strong> Instead of flying to random showcases, prioritize ID camps hosted by schools that match your target list on the{' '}
-            <Link to="/events" className="font-bold text-[#1c7ed6] hover:underline">
+            <Link to="/events" className="font-bold text-[#007A99] hover:underline">
               Events Calendar
             </Link>.</li>
           <li><strong>Re-test to show year-over-year growth:</strong> Dropping 0.15 seconds off your shuttle or 40-yard dash between 10th and 11th grade signals trainability to college staffs.</li>
@@ -157,7 +157,7 @@ export const RecruitingTimelineGuide = () => {
 
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-1.5">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#d6336c]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
               How RushLine Ratings Helps • Prospect Days &amp; Clinics
             </span>
             <h3 className="text-lg font-extrabold text-slate-900">

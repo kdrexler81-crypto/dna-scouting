@@ -9,7 +9,7 @@ export const HeroSlideshow = ({ onScrollToLeaderboard }) => {
   return (
     <section
       data-testid="homepage-hero"
-      className="relative w-full py-10 sm:py-14 lg:py-16 flex items-center overflow-hidden bg-[#0B162C] border-b border-[#112240]"
+      className="relative w-full py-10 sm:py-14 lg:py-16 flex items-center overflow-hidden bg-[#0A192F] border-b border-[#132F4C]"
     >
       {/* Static RushLine Branded Background (text-free WebP) */}
       <img
@@ -27,7 +27,7 @@ export const HeroSlideshow = ({ onScrollToLeaderboard }) => {
       {/* Subtle Midnight Navy Scrim for WCAG AA Foreground Contrast */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 z-[1] bg-gradient-to-b from-[#071021]/65 via-[#0B162C]/45 to-[#071021]/80"
+        className="absolute inset-0 z-[1] bg-gradient-to-b from-[#06101F]/65 via-[#0A192F]/45 to-[#06101F]/80"
       />
 
       {/* Centered Hero Logo Lockup, Subscript, Tagline & CTAs */}
@@ -68,7 +68,7 @@ export const HeroSlideshow = ({ onScrollToLeaderboard }) => {
           <button
             type="button"
             onClick={onScrollToLeaderboard}
-            className="min-h-[44px] w-full sm:w-auto justify-center px-6 py-3 sm:py-3.5 rounded-xl bg-[#0E7490] hover:bg-[#0891B2] border border-[#00E5FF]/50 text-xs font-extrabold uppercase tracking-wider text-white inline-flex items-center gap-2 transition-colors shadow-lg cursor-pointer"
+            className="min-h-[44px] w-full sm:w-auto justify-center px-6 py-3 sm:py-3.5 rounded-xl bg-[#007A99] hover:bg-[#005F77] border border-[#00E5FF]/60 text-xs font-extrabold uppercase tracking-wider text-white inline-flex items-center gap-2 transition-colors shadow-lg cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
           >
             View Leaderboard <ArrowDown size={14} aria-hidden="true" />
           </button>
