@@ -36,7 +36,7 @@ const REEL_SEGMENTS = [
     step: '04',
     time: '2:30–3:00',
     title: 'End Card',
-    detail: 'Verified DNA profile link, jersey number/color, and parent/coach contact info.',
+    detail: 'RushLine Verified profile link, jersey number/color, and parent/coach contact info.',
     widthClass: 'w-[15%]',
     barBg: 'bg-emerald-600 text-white',
     badgeClass: 'text-emerald-700 bg-emerald-50 border-emerald-200',

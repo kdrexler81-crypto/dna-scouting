@@ -6,7 +6,7 @@ import { Sparkles, Shield, ArrowRight, Trophy, GraduationCap, MapPin } from 'luc
 export const FeaturedAthleteBanner = ({ players = [], onSelect }) => {
   const navigate = useNavigate();
 
-  // Pull ALL visible athletes tagged as featured (sorted by highest DNA Score)
+  // Pull ALL visible athletes tagged as featured (sorted by highest RushLine Score)
   const featuredPlayers = useMemo(() => {
     return players
       .filter((p) => p.isHidden !== true && Boolean(p.isFeatured || p.featured))
@@ -53,14 +53,14 @@ export const FeaturedAthleteBanner = ({ players = [], onSelect }) => {
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/25 to-transparent" />
 
               {/* Top-Left: Verified Badge */}
-              <div className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/70 backdrop-blur-md border border-white/15 text-[10px] font-bold uppercase tracking-wider text-white">
-                <Shield size={11} className="text-[#1c7ed6]" /> Verified
+              <div className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#0B162C]/85 backdrop-blur-md border border-[#00E5FF]/40 text-[10px] font-bold uppercase tracking-wider text-white">
+                <Shield size={11} className="text-[#00E5FF]" /> RushLine Verified
               </div>
 
-              {/* Top-Right: Compact DNA Score Pill */}
+              {/* Top-Right: Compact RushLine Score Pill */}
               <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-md rounded-xl px-2.5 py-1.5 text-center shadow-sm border border-white">
-                <span className="block text-[8px] font-extrabold uppercase tracking-wider text-slate-400 leading-none">
-                  DNA Score
+                <span className="block text-[8px] font-extrabold uppercase tracking-wider text-slate-500 leading-none">
+                  RushLine Score
                 </span>
                 <span className="text-lg font-extrabold text-[#d6336c] font-metric leading-tight">
                   {player.dnaScore || '0.0'}
@@ -94,7 +94,7 @@ export const FeaturedAthleteBanner = ({ players = [], onSelect }) => {
             {/* Clean Bottom Footer: Spotlight Blurb + View Profile */}
             <div className="p-4 bg-white flex flex-col justify-between gap-3 flex-1">
               <p className="text-xs font-medium text-slate-600 line-clamp-2 leading-relaxed">
-                {player.featuredBlurb || player.spotlightNote || 'Verified DNA Flag Football Prospect'}
+                {player.featuredBlurb || player.spotlightNote || 'RushLine Verified Flag Football Prospect'}
               </p>
 
               <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between">

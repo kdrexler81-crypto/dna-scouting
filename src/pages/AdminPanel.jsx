@@ -10,6 +10,7 @@ import {
   Loader2, Sparkles, Trash2, Calendar, RefreshCw, Eye, EyeOff
 } from 'lucide-react';
 import { calculateDNAScore } from '../utils/dnaScore';
+import { getPlayerProfileUrl } from '../config/site';
 import { AdminScoutApproval } from '../components/admin/AdminScoutApproval';
 import { AdminCollegeManager } from '../components/admin/AdminCollegeManager';
 import { AdminCampManager } from '../components/admin/AdminCampManager';
@@ -459,10 +460,10 @@ const [newsItems, setNewsItems] = useState([]);
     setPastedText('');
   };
 
-  // --- ONE-CLICK RECALCULATE ALL DNA SCORES (POSITION + GRADE ADJUSTED) ---
+  // --- ONE-CLICK RECALCULATE ALL RUSHLINE SCORES (POSITION + GRADE ADJUSTED) ---
   const handleRecalculateAllScores = async () => {
     if (!dbConfigured || !db || !players?.length) return;
-    if (!window.confirm(`Recalculate DNA Scores for all ${players.length} athletes using the new position-weighted & grade-adjusted algorithm?`)) {
+    if (!window.confirm(`Recalculate RushLine Scores for all ${players.length} athletes using the position-weighted & grade-adjusted algorithm?`)) {
       return;
     }
     setRecalculating(true);
@@ -479,7 +480,7 @@ const [newsItems, setNewsItems] = useState([]);
           updatedCount++;
         }
       }
-      alert(`Recalculated DNA Scores for ${updatedCount} athletes!`);
+      alert(`Recalculated RushLine Scores for ${updatedCount} athletes!`);
     } catch (err) {
       alert('Recalculation error: ' + err.message);
     } finally {
@@ -507,7 +508,7 @@ const [newsItems, setNewsItems] = useState([]);
         'Athlete First Name',
         'Grad Year',
         'Primary Position',
-        'DNA Score',
+        'RushLine Score',
         'Access Code',
         'Guardian Email',
         'Athlete Email',
@@ -537,7 +538,7 @@ const [newsItems, setNewsItems] = useState([]);
         }
 
         const firstName = (p.name || '').trim().split(' ')[0] || '';
-        const profileUrl = `https://www.dnaflagratings.com/player/${p.id}`;
+        const profileUrl = getPlayerProfileUrl(p.id);
 
         rows.push([
           escapeCsv(p.name || ''),
@@ -731,7 +732,7 @@ const [newsItems, setNewsItems] = useState([]);
       }
 
       const newCombineRecord = {
-        location: metrics.combineLocation || 'Verified DNA Clinic',
+        location: metrics.combineLocation || 'RushLine Verified Clinic',
         date: metrics.combineDate || today,
         timestamp: new Date().toLocaleTimeString(),
         dnaScore: computedScore,
@@ -847,7 +848,7 @@ const [newsItems, setNewsItems] = useState([]);
         await batch.commit();
       }
 
-      alert(`Saved ${metrics.name}! DNA Score: ${computedScore}${divisionScale ? ` (${divisionScale} Scale)` : ''} | Family Access Code: ${finalAccessCode}`);
+      alert(`Saved ${metrics.name}! RushLine Score: ${computedScore}${divisionScale ? ` (${divisionScale} Scale)` : ''} | Family Access Code: ${finalAccessCode}`);
       setMetrics(createDefaultMetrics());
       setSelectedExistingId("");
       setPhotoPreview(null);
@@ -1457,19 +1458,19 @@ const [newsItems, setNewsItems] = useState([]);
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
                     <div>
                       <InputLabel>40-Yd (Sec)</InputLabel><FormInput type="number" step="0.01" value={metrics.sprint} onChange={e => setMetrics({...metrics, sprint: e.target.value})} />
-                      <select className="w-full mt-2 bg-white border border-slate-200 text-[10px] font-bold p-2 rounded-lg" value={metrics.sprintVerify} onChange={e => setMetrics({...metrics, sprintVerify: e.target.value})}><option value="laser">Laser</option><option value="stopwatch">Hand-Timed</option><option value="standard">DNA Verified</option></select>
+                      <select className="w-full mt-2 bg-white border border-slate-200 text-[10px] font-bold p-2 rounded-lg" value={metrics.sprintVerify} onChange={e => setMetrics({...metrics, sprintVerify: e.target.value})}><option value="laser">Laser</option><option value="stopwatch">Hand-Timed</option><option value="standard">RushLine Verified</option></select>
                     </div>
                     <div>
                       <InputLabel>5-10-5 (Sec)</InputLabel><FormInput type="number" step="0.01" value={metrics.shuttle} onChange={e => setMetrics({...metrics, shuttle: e.target.value})} />
-                      <select className="w-full mt-2 bg-white border border-slate-200 text-[10px] font-bold p-2 rounded-lg" value={metrics.shuttleVerify} onChange={e => setMetrics({...metrics, shuttleVerify: e.target.value})}><option value="stopwatch">Hand-Timed</option><option value="laser">Laser</option><option value="standard">DNA Verified</option></select>
+                      <select className="w-full mt-2 bg-white border border-slate-200 text-[10px] font-bold p-2 rounded-lg" value={metrics.shuttleVerify} onChange={e => setMetrics({...metrics, shuttleVerify: e.target.value})}><option value="stopwatch">Hand-Timed</option><option value="laser">Laser</option><option value="standard">RushLine Verified</option></select>
                     </div>
                     <div>
                       <InputLabel>L Drill (Sec)</InputLabel><FormInput type="number" step="0.01" value={metrics.lDrill} onChange={e => setMetrics({...metrics, lDrill: e.target.value})} />
-                      <select className="w-full mt-2 bg-white border border-slate-200 text-[10px] font-bold p-2 rounded-lg" value={metrics.lDrillVerify} onChange={e => setMetrics({...metrics, lDrillVerify: e.target.value})}><option value="stopwatch">Hand-Timed</option><option value="laser">Laser</option><option value="standard">DNA Verified</option></select>
+                      <select className="w-full mt-2 bg-white border border-slate-200 text-[10px] font-bold p-2 rounded-lg" value={metrics.lDrillVerify} onChange={e => setMetrics({...metrics, lDrillVerify: e.target.value})}><option value="stopwatch">Hand-Timed</option><option value="laser">Laser</option><option value="standard">RushLine Verified</option></select>
                     </div>
                     <div>
                       <InputLabel>Max Speed (MPH)</InputLabel><FormInput type="number" step="0.1" value={metrics.mph} onChange={e => setMetrics({...metrics, mph: e.target.value})} />
-                      <select className="w-full mt-2 bg-white border border-slate-200 text-[10px] font-bold p-2 rounded-lg" value={metrics.mphVerify} onChange={e => setMetrics({...metrics, mphVerify: e.target.value})}><option value="laser">Laser</option><option value="stopwatch">Hand-Timed</option><option value="standard">DNA Verified</option></select>
+                      <select className="w-full mt-2 bg-white border border-slate-200 text-[10px] font-bold p-2 rounded-lg" value={metrics.mphVerify} onChange={e => setMetrics({...metrics, mphVerify: e.target.value})}><option value="laser">Laser</option><option value="stopwatch">Hand-Timed</option><option value="standard">RushLine Verified</option></select>
                     </div>
                   </div>
                 </div>

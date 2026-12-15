@@ -11,7 +11,7 @@ const VARIANT_COPY = {
   homepage: {
     eyebrow: 'College Coach Oversight',
     heading: 'Founding College Coach Advisory Council',
-    lead: 'DNA Flag Ratings is built to match how college staffs actually evaluate athletes. Our Founding Advisory Council brings sitting NAIA and NCAA head coaches into the room to review testing protocols, film expectations, and family communication standards.',
+    lead: 'RushLine Ratings (powered by DNA Athletics) is built to match how college staffs actually evaluate athletes. Our Founding Advisory Council brings sitting NAIA and NCAA head coaches into the room to review testing protocols, film expectations, and family communication standards.',
     footerNote: 'Founding NAIA and NCAA coach announcements roll out as each seat completes onboarding.',
     ctaLabel: 'See How Verification Works',
     ctaTo: '/guides/verification-standards',

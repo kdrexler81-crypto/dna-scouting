@@ -23,10 +23,10 @@ export const LaserVerificationDiagram = () => {
           <svg
             viewBox="0 0 760 230"
             role="img"
-            aria-label="Schematic of DNA combine laser timing: Start Line Laser Gate leads into Timing Corridor with a display-only 10m Fly Speed Trap, through the Finish Laser Gate, and into the Audited Database with Verified Badge"
+            aria-label="Schematic of RushLine combine laser timing: Start Line Laser Gate leads into Timing Corridor with a display-only 10m Fly Speed Trap, through the Finish Laser Gate, and into the Audited Database with RushLine Verified Badge"
             className="w-full h-auto block"
           >
-            <title>DNA Combine Electronic Laser Timing Verification Schematic</title>
+            <title>RushLine Combine Electronic Laser Timing Verification Schematic</title>
 
             <rect x="0" y="0" width="760" height="230" rx="8" fill="#ffffff" />
 
@@ -90,7 +90,7 @@ export const LaserVerificationDiagram = () => {
                 Shown for scouting context;
               </text>
               <text x="291" y="175" textAnchor="middle" fill="#475569" fontSize="8.8" fontWeight="600" fontFamily="Inter, sans-serif">
-                excluded from DNA Score math
+                excluded from RushLine Score math
               </text>
             </g>
 
@@ -176,7 +176,7 @@ export const LaserVerificationDiagram = () => {
             <ul className="space-y-1.5 text-xs sm:text-[13px] text-slate-700 leading-relaxed">
               <li>Electronic start and finish gates measure splits to <span className="font-metric font-bold text-slate-900">0.01s</span> with zero human reaction bias.</li>
               <li>Comparable across states, surfaces, and graduation classes on the national leaderboard.</li>
-              <li>Staff-locked in the audited DNA database and credited with a Verified Badge.</li>
+              <li>Staff-locked in the audited RushLine database and credited with a RushLine Verified badge.</li>
             </ul>
           </div>
 

@@ -10,8 +10,8 @@ import { CollegeTradingCard } from './CollegeTradingCard';
 import { CoachEmailModal } from './CoachEmailModal';
 
 // --- INSTAGRAM SETTINGS (Edit these anytime) ---
-const INSTAGRAM_HANDLE = '@dna_girlsflagfootball';
-const INSTAGRAM_PROFILE_URL = 'https://www.instagram.com/dna_girlsflagfootball/';
+const INSTAGRAM_HANDLE = '@rushline_ratings';
+const INSTAGRAM_PROFILE_URL = 'https://www.instagram.com/rushline_ratings/';
 const BEHOLD_FEED_ID = 'hqxM0A49SqJJfyX5S1Vv';
 
 const getTimestampMs = (school = {}) => {
@@ -126,7 +126,7 @@ export const LandingInfoSections = ({ colleges = [] }) => {
               <Camera size={14} /> Live From The Turf
             </span>
             <h2 className="text-2xl sm:text-5xl font-extrabold tracking-tight leading-tight text-slate-900 mt-1.5">
-              Follow DNA Flag Football
+              Follow RushLine Ratings
             </h2>
             <p className="text-xs font-semibold text-slate-500 mt-1 font-metric break-words">{INSTAGRAM_HANDLE}</p>
           </div>

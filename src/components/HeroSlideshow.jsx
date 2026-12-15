@@ -1,87 +1,74 @@
 // src/components/HeroSlideshow.jsx
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Trophy, GraduationCap, ArrowDown } from 'lucide-react';
-
-// Update these filenames if your 4 hero images in /public are named differently
-const HERO_IMAGES = [
-  '/hero/hero-1.jpg',
-  '/hero/hero-2.jpg',
-  '/hero/hero-3.jpg',
-  '/hero/hero-4.jpg',
-];
+import { ArrowDown } from 'lucide-react';
 
 export const HeroSlideshow = ({ onScrollToLeaderboard }) => {
   const navigate = useNavigate();
-  const [activeIndex, setActiveIndex] = useState(0);
-
-  // Silent autoscroll every 6 seconds
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % HERO_IMAGES.length);
-    }, 6000);
-    return () => clearInterval(timer);
-  }, []);
 
   return (
-    <section className="relative w-full min-h-[460px] h-[480px] sm:h-[600px] lg:h-[680px] overflow-hidden bg-slate-950">
-      {/* Background Autoscrolling Slideshow with Slow Zoom-In */}
-      {HERO_IMAGES.map((src, idx) => {
-        const isActive = idx === activeIndex;
-        return (
-          <div
-            key={src}
-            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-              isActive ? 'opacity-100 z-0' : 'opacity-0 z-0 pointer-events-none'
-            }`}
+    <section
+      data-testid="homepage-hero"
+      className="relative w-full min-h-[380px] sm:min-h-[460px] lg:min-h-[520px] py-16 sm:py-24 lg:py-28 overflow-hidden bg-[#0B162C] border-b border-[#112240]"
+    >
+      {/* Static RushLine Branded Background (text-free WebP) */}
+      <img
+        data-testid="homepage-hero-bg"
+        src="/images/brand/hero-bg.webp"
+        alt=""
+        aria-hidden="true"
+        width={1600}
+        height={760}
+        loading="eager"
+        fetchPriority="high"
+        className="absolute inset-0 z-0 w-full h-full object-cover object-center select-none pointer-events-none"
+      />
+
+      {/* Subtle Midnight Navy Scrim for WCAG AA Foreground Contrast */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 z-[1] bg-gradient-to-b from-[#071021]/65 via-[#0B162C]/45 to-[#071021]/80"
+      />
+
+      {/* Centered Native Hero Lockup, Subscript, Tagline & CTAs */}
+      <div className="relative z-10 max-w-[1600px] mx-auto px-4 sm:px-6 flex flex-col items-center justify-center text-center">
+        {/* Title + Tight Subscript Lockup */}
+        <div className="flex flex-col items-center">
+          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tight text-white leading-none font-display">
+            RUSHLINE <span className="text-[#00E5FF]">RATINGS</span>
+          </h1>
+          <p
+            data-testid="hero-subscript"
+            className="mt-1 sm:mt-1.5 text-xs sm:text-sm font-medium tracking-[0.18em] uppercase text-cyan-300/90"
           >
-            <img
-              src={src}
-              alt={`DNA Flag Football Action ${idx + 1}`}
-              className={`w-full h-full object-cover object-center transition-transform duration-[7000ms] ease-out ${
-                isActive ? 'scale-110' : 'scale-100'
-              }`}
-            />
-          </div>
-        );
-      })}
+            Powered by DNA Athletics
+          </p>
+        </div>
 
-      {/* Layered SheFlag-Style Gradient Shading */}
-      <div className="absolute inset-0 z-[1] bg-gradient-to-r from-slate-950/90 via-slate-950/55 to-slate-950/35" />
-      <div className="absolute inset-0 z-[1] bg-gradient-to-t from-slate-950/90 via-transparent to-slate-950/40" />
-
-      {/* Centered Hero Content */}
-      <div className="relative z-10 h-full max-w-[1600px] mx-auto px-4 sm:px-6 flex flex-col items-center justify-center text-center">
-        <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[11px] font-bold uppercase tracking-[0.18em] text-blue-200 mb-5">
-          Verified Girls&apos; Flag Football Recruiting
-        </span>
-
-        <h1 className="text-3xl sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tight text-white leading-tight sm:leading-[1.05] max-w-4xl font-display drop-shadow-sm">
-          Verified Metrics.{' '}
-          <span className="text-[#d6336c]">National Exposure.</span>
-        </h1>
-
-        <p className="text-sm sm:text-lg text-slate-200 max-w-2xl mt-3 sm:mt-4 leading-relaxed font-medium">
-          Laser-timed clinic testing, verified DNA Scores, and a live national directory of collegiate women&apos;s flag football programs.
+        {/* Deliberately Separated Tagline */}
+        <p
+          data-testid="hero-tagline"
+          className="mt-4 sm:mt-5 text-base sm:text-xl font-medium text-slate-100 max-w-2xl leading-relaxed"
+        >
+          The Standard for Verified Flag Football Rankings &amp; Recruiting.
         </p>
 
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-3.5 mt-6 sm:mt-8 w-full max-w-xs sm:max-w-none sm:w-auto">
+        {/* Primary Action Buttons */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-3.5 mt-7 sm:mt-8 w-full max-w-xs sm:max-w-none sm:w-auto">
           <button
             type="button"
             onClick={onScrollToLeaderboard}
-            className="min-h-[44px] w-full sm:w-auto justify-center px-6 py-3 sm:py-3.5 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white flex items-center gap-2 hover:opacity-95 transition-opacity shadow-lg"
-            style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+            className="min-h-[44px] w-full sm:w-auto justify-center px-6 py-3 sm:py-3.5 rounded-xl bg-[#0E7490] hover:bg-[#0891B2] border border-[#00E5FF]/50 text-xs font-extrabold uppercase tracking-wider text-white inline-flex items-center gap-2 transition-colors shadow-lg cursor-pointer"
           >
-            <Trophy size={15} /> View Leaderboard <ArrowDown size={14} />
+            View Leaderboard <ArrowDown size={14} aria-hidden="true" />
           </button>
 
           <button
             type="button"
             onClick={() => navigate('/colleges')}
-            className="min-h-[44px] w-full sm:w-auto justify-center px-6 py-3 sm:py-3.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white text-xs font-extrabold uppercase tracking-wider flex items-center gap-2 transition-colors"
+            className="min-h-[44px] w-full sm:w-auto justify-center px-6 py-3 sm:py-3.5 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/25 text-white text-xs font-extrabold uppercase tracking-wider inline-flex items-center gap-2 transition-colors cursor-pointer"
           >
-            <GraduationCap size={16} /> College Directory
+            College Directory
           </button>
         </div>
       </div>

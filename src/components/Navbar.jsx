@@ -5,6 +5,7 @@ import {
   Menu, X, Trophy, GraduationCap, Home, Shield, Users,
   LogOut, LayoutDashboard, Building, Lock, Calendar, Settings, ChevronDown
 } from 'lucide-react';
+import { RushLineWordmark } from './BrandMark';
 
 const FAMILIES_HUB_LINKS = [
   {
@@ -106,29 +107,16 @@ export const Navbar = ({
 
   return (
     <>
-      {/* Exact Footer-Matched Top Banner (bg-slate-950 + Pink Accent + Brand Gradient Menu) */}
-      <header className="sticky top-0 z-40 w-full max-w-full box-border bg-slate-950 text-slate-300 shadow-md border-b border-slate-800 print:hidden">
-        <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-6 h-20 sm:h-24 xl:h-28 flex items-center justify-between gap-2 sm:gap-3 lg:gap-4 min-w-0 box-border">
-          {/* Left: Responsive Brand Logo + Wordmark */}
+      {/* Midnight Navy & Electric Cyan Top Banner */}
+      <header className="sticky top-0 z-40 w-full max-w-full box-border bg-[#0B162C] text-slate-300 shadow-md border-b border-[#112240] print:hidden">
+        <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-6 h-20 sm:h-24 xl:h-24 flex items-center justify-between gap-2 sm:gap-3 lg:gap-4 min-w-0 box-border">
+          {/* Left: RushLine Ratings Lockup */}
           <button
             type="button"
             onClick={() => goTo('/')}
-            className="flex items-center gap-2 sm:gap-3 text-left group min-w-0 flex-1 xl:flex-initial shrink overflow-hidden"
+            className="flex items-center gap-2 sm:gap-3 text-left group min-w-0 flex-1 xl:flex-initial shrink overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF] rounded-lg"
           >
-            <img
-              src="/DNA Logo.png"
-              alt="DNA Flag Ratings Logo"
-              className="h-9 sm:h-14 xl:h-20 w-auto object-contain shrink-0 transition-transform group-hover:scale-105"
-              onError={(e) => { e.target.style.display = 'none'; }}
-            />
-            <div className="min-w-0 flex-1">
-              <span className="block min-w-0 text-sm sm:text-lg xl:text-2xl font-extrabold uppercase tracking-wide text-white leading-none font-display truncate">
-                DNA Flag <span className="text-[#d6336c]">Ratings</span>
-              </span>
-              <span className="hidden md:block text-[10px] xl:text-[11px] font-semibold tracking-[0.14em] uppercase text-slate-400 mt-1 truncate">
-                Verified Girls&apos; Flag Recruiting
-              </span>
-            </div>
+            <RushLineWordmark theme="dark" size="lg" showAttribution={true} />
           </button>
 
           {/* Center: Option A 5-Item Desktop Navigation */}
@@ -190,7 +178,7 @@ export const Navbar = ({
                 <ChevronDown
                   size={15}
                   className={`transition-transform duration-150 ${
-                    familiesDropdownOpen ? 'rotate-180 text-[#d6336c]' : 'text-slate-400'
+                    familiesDropdownOpen ? 'rotate-180 text-[#00E5FF]' : 'text-slate-400'
                   }`}
                 />
               </button>
@@ -225,7 +213,7 @@ export const Navbar = ({
                   </div>
 
                   <div className="space-y-0.5 pt-2.5">
-                    <span className="block px-3 pt-0.5 pb-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#1c7ed6]">
+                    <span className="block px-3 pt-0.5 pb-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#0E7490]">
                       Recruiting Guides
                     </span>
                     {RECRUITING_GUIDE_LINKS.map((guide) => (
@@ -234,7 +222,7 @@ export const Navbar = ({
                         role="menuitem"
                         to={guide.path}
                         onClick={() => setFamiliesDropdownOpen(false)}
-                        className="block px-3 py-2 rounded-xl hover:bg-slate-50 text-xs font-semibold text-slate-700 hover:text-[#1c7ed6] transition-colors"
+                        className="block px-3 py-2 rounded-xl hover:bg-slate-50 text-xs font-semibold text-slate-700 hover:text-[#0E7490] transition-colors"
                       >
                         {guide.label}
                       </Link>
@@ -283,12 +271,11 @@ export const Navbar = ({
               type="button"
               onClick={() => setMenuOpen(true)}
               aria-expanded={menuOpen}
-              className="px-3.5 sm:px-4 py-2 rounded-xl text-white hover:opacity-95 transition-opacity flex items-center gap-1.5 shadow-xs shrink-0 whitespace-nowrap"
-              style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+              className="px-3.5 sm:px-4 py-2 rounded-xl bg-[#112240] hover:bg-[#0E7490] border border-[#00E5FF]/50 text-white transition-colors flex items-center gap-1.5 shadow-xs shrink-0 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
               aria-label="Open navigation menu"
             >
               <span className="text-xs font-extrabold uppercase tracking-wider">Menu</span>
-              <Menu size={16} className="text-white" />
+              <Menu size={16} className="text-[#00E5FF]" />
             </button>
           </div>
         </div>
@@ -421,10 +408,9 @@ export const Navbar = ({
                   <button
                     type="button"
                     onClick={() => goTo(dashboardRoute)}
-                    className="w-full py-3 px-4 rounded-xl text-white text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 hover:opacity-95 transition-opacity"
-                    style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+                    className="w-full py-3 px-4 rounded-xl bg-[#0B162C] hover:bg-[#112240] text-white text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
                   >
-                    <LayoutDashboard size={15} /> Go to Dashboard
+                    <LayoutDashboard size={15} className="text-[#00E5FF]" /> Go to Dashboard
                   </button>
                   <button
                     type="button"
@@ -446,10 +432,9 @@ export const Navbar = ({
                   <button
                     type="button"
                     onClick={() => triggerLogin('athlete_login')}
-                    className="w-full py-2.5 px-4 rounded-xl text-white text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 hover:opacity-95 transition-opacity"
-                    style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+                    className="w-full py-2.5 px-4 rounded-xl bg-[#0B162C] hover:bg-[#112240] text-white text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
                   >
-                    <Trophy size={14} /> Athlete Login
+                    <Trophy size={14} className="text-[#00E5FF]" /> Athlete Login
                   </button>
                   <button
                     type="button"

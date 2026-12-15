@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { useApp } from '../context/AppContext';
+import { getPlayerProfileUrl, SITE_DISPLAY_DOMAIN } from '../config/site';
+import { VERIFIED_BADGE_LABEL } from '../config/verification';
 
 const STEPS = [
   { num: 1, label: 'Details', icon: User },
@@ -95,9 +97,7 @@ export const GraphicStudio = ({ player = {}, colleges = [] }) => {
   const [contrast, setContrast] = useState(105);
   const [fadeStrength, setFadeStrength] = useState(85);
 
-  const profileUrl = player?.id
-    ? `https://www.dnaflagratings.com/player/${player.id}`
-    : 'https://www.dnaflagratings.com';
+  const profileUrl = getPlayerProfileUrl(player?.id);
 
   const schoolOptions = useMemo(() => {
     return [...colleges]
@@ -417,20 +417,20 @@ useEffect(() => {
 
     // 5. TOP-LEFT: VERIFIED BADGE + OPTIONAL SCHOOL LOGO
     ctx.save();
-    const badgeLabel = 'DNA FLAG RATINGS • VERIFIED';
+    const badgeLabel = `RUSHLINE RATINGS • ${VERIFIED_BADGE_LABEL.toUpperCase()}`;
     ctx.font = '800 20px "Inter", system-ui, sans-serif';
     const badgeTextWidth = ctx.measureText(badgeLabel).width;
     const badgePillWidth = Math.ceil(badgeTextWidth + 92);
 
-    ctx.fillStyle = isLight ? 'rgba(15, 23, 42, 0.92)' : 'rgba(15, 23, 42, 0.84)';
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.fillStyle = isLight ? 'rgba(11, 22, 44, 0.94)' : 'rgba(11, 22, 44, 0.88)';
+    ctx.strokeStyle = 'rgba(0, 229, 255, 0.45)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.roundRect(56, 56, badgePillWidth, 62, 31);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#00E5FF';
     ctx.beginPath();
     ctx.arc(90, 87, 9, 0, Math.PI * 2);
     ctx.fill();
@@ -455,22 +455,22 @@ useEffect(() => {
       ctx.restore();
     }
 
-    // 6. TOP-RIGHT: VERIFIED DNA SCORE BADGE
+    // 6. TOP-RIGHT: RUSHLINE SCORE BADGE
     if (showDnaScore && Number(player?.dnaScore) > 0) {
       ctx.save();
-      ctx.fillStyle = isLight ? '#0f172a' : 'rgba(255, 255, 255, 0.96)';
+      ctx.fillStyle = isLight ? '#0B162C' : 'rgba(255, 255, 255, 0.96)';
       ctx.beginPath();
-      ctx.roundRect(W - 226, 48, 170, 118, 22);
+      ctx.roundRect(W - 246, 48, 190, 118, 22);
       ctx.fill();
 
       ctx.fillStyle = isLight ? '#94a3b8' : '#64748b';
-      ctx.font = '800 18px "Inter", system-ui, sans-serif';
+      ctx.font = '800 16px "Inter", system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('DNA SCORE', W - 141, 80);
+      ctx.fillText('RUSHLINE SCORE', W - 151, 80);
 
       ctx.fillStyle = secondaryColor;
       ctx.font = '800 54px "Outfit", "Inter", sans-serif';
-      ctx.fillText(String(player.dnaScore), W - 141, 134);
+      ctx.fillText(String(player.dnaScore), W - 151, 134);
       ctx.restore();
     }
 
@@ -492,10 +492,10 @@ useEffect(() => {
 
       ctx.drawImage(loadedQr, qrX + 14, qrY + 14, qrBoxSize - 28, qrBoxSize - 28);
 
-      ctx.fillStyle = '#0f172a';
-      ctx.font = '800 16px "Inter", system-ui, sans-serif';
+      ctx.fillStyle = '#0B162C';
+      ctx.font = '800 14px "Inter", system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('SCAN DNA PROFILE', qrX + qrBoxSize / 2, qrY + qrBoxSize + 15);
+      ctx.fillText('SCAN RUSHLINE PROFILE', qrX + qrBoxSize / 2, qrY + qrBoxSize + 15);
       ctx.restore();
     }
 
@@ -533,7 +533,7 @@ useEffect(() => {
 
     // School / Team Name
     const displaySchool =
-      schoolName || (templateId === 'profile_pic' ? player?.dnaTeam || 'DNA FLAG FOOTBALL' : '');
+      schoolName || (templateId === 'profile_pic' ? player?.dnaTeam || 'RUSHLINE RATINGS' : '');
     if (displaySchool) {
       cursorY -= 30;
       ctx.fillStyle = textMain;
@@ -561,7 +561,7 @@ useEffect(() => {
     ctx.fillStyle = isLight ? 'rgba(15,23,42,0.45)' : 'rgba(255,255,255,0.48)';
     ctx.font = '700 19px "Inter", system-ui, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('dnaflagratings.com', padX, H - 34);
+    ctx.fillText(`${SITE_DISPLAY_DOMAIN.replace(/^www\./, '')}  •  POWERED BY DNA ATHLETICS`, padX, H - 34);
   }, [
     aspect, bgStyle, primaryColor, secondaryColor, loadedImg, loadedLogo, loadedQr,
     useCutout, photoScale, photoX, photoY, brightness, contrast, fadeStrength,
@@ -679,7 +679,7 @@ useEffect(() => {
               </div>
               <label className="flex items-center gap-2.5 cursor-pointer text-xs font-bold text-slate-700 pt-1">
                 <input type="checkbox" checked={showDnaScore} onChange={(e) => setShowDnaScore(e.target.checked)} className="w-4 h-4 rounded border-slate-300 text-[#1c7ed6]" />
-                Stamp Verified DNA Score Badge ({player?.dnaScore || '0.0'})
+                Stamp RushLine Verified Score Badge ({player?.dnaScore || '0.0'})
               </label>
             </div>
           )}

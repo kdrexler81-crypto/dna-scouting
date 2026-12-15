@@ -3,7 +3,7 @@
 // Replace placeholder seat fields as Founding Council coaches complete onboarding.
 
 export const ADVISORY_COUNCIL_META = {
-  contactEmail: 'info@dnaflagfootball.com',
+  contactEmail: 'support@rushlineratings.com',
   mandate: [
     'Review laser-timed combine protocols and positional drill benchmarks',
     'Advise on recruiting film standards that match real college evaluation workflows',

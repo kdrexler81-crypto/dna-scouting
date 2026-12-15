@@ -12,6 +12,7 @@ import { useCollegeActions } from '../hooks/useCollegeActions';
 import { CollegeLogo } from '../components/CollegeLogo';
 import { CollegeTradingCard, getQuestionnaireUrl } from '../components/CollegeTradingCard';
 import { CoachEmailModal } from '../components/CoachEmailModal';
+import { getPlayerProfileUrl } from '../config/site';
 
 const DIVISIONS = [
   { value: 'All', label: 'All Divisions' },
@@ -99,11 +100,9 @@ export const CollegeDirectory = ({ onBack }) => {
     const athleteName = linkedPlayer?.name || '[Athlete Name]';
     const gradYear = linkedPlayer?.gradYear || '[Grad Year]';
     const pos = linkedPlayer?.primaryPos || '[Position]';
-    const score = linkedPlayer?.dnaScore ? ` | DNA Score: ${linkedPlayer.dnaScore}` : '';
+    const score = linkedPlayer?.dnaScore ? ` | RushLine Score: ${linkedPlayer.dnaScore}` : '';
     const gpa = linkedPlayer?.gpa ? ` | GPA: ${linkedPlayer.gpa}` : '';
-    const profileUrl = linkedPlayer?.id
-      ? `https://www.dnaflagratings.com/player/${linkedPlayer.id}`
-      : 'https://www.dnaflagratings.com';
+    const profileUrl = getPlayerProfileUrl(linkedPlayer?.id);
 
     setEmailModalSchool(school);
     setEmailSubject(
@@ -212,7 +211,7 @@ export const CollegeDirectory = ({ onBack }) => {
               College Women&apos;s Flag Football Database
             </h1>
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              Browse all <span className="font-metric font-bold text-slate-900">{COLLEGES_DB.length}</span> active and emerging collegiate women&apos;s flag football programs across NCAA, NAIA, and JuCo divisions. Direct coaching staff contact info is unlocked for verified DNA Families and Athletes.
+              Browse all <span className="font-metric font-bold text-slate-900">{COLLEGES_DB.length}</span> active and emerging collegiate women&apos;s flag football programs across NCAA, NAIA, and JuCo divisions. Direct coaching staff contact info is visible to signed-in RushLine Ratings families and athletes.
             </p>
           </div>
         </div>

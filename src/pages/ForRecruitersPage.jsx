@@ -15,7 +15,7 @@ const RECRUITER_CAPABILITIES = [
   {
     code: '02',
     title: 'National Context Across 320+ Programs',
-    body: 'Evaluate high school (Grades 9–12) and middle school (Grades 6–8) talent pools side-by-side with position-weighted DNA Scores, graduation class, state, and GPA filters.',
+    body: 'Evaluate high school (Grades 9–12) and middle school (Grades 6–8) talent pools side-by-side with position-weighted RushLine Scores, graduation class, state, and GPA filters.',
   },
   {
     code: '03',
@@ -38,19 +38,19 @@ const EDU_FLOW = [
   {
     step: 'Step 2',
     title: 'Fast Staff Verification',
-    detail: 'DNA administrators verify active coaching staff credentials before activating full database access—keeping athlete contact details secure.',
+    detail: 'RushLine Ratings administrators verify active coaching staff credentials before activating full database access—keeping athlete contact details secure.',
   },
   {
     step: 'Step 3',
     title: 'Scout, Compare & Connect',
-    detail: 'Unlock full combine breakdowns, GPA, Hudl film, Instagram Reels, recruiting boards, and the parent-moderated two-way inbox.',
+    detail: 'View full combine breakdowns, GPA, Hudl film, Instagram Reels, recruiting boards, and the parent-moderated two-way inbox.',
   },
 ];
 
 const RECRUITER_FAQS = [
   {
     q: 'Why does recruiter registration require a .edu email address?',
-    a: 'Requiring an official .edu domain and admin approval ensures that only legitimate college coaching staffs can unlock gated athlete metrics and initiate contact through the parent-moderated inbox.',
+    a: 'Requiring an official .edu domain and admin approval ensures that only legitimate college coaching staffs can view gated athlete metrics and initiate contact through the parent-moderated inbox.',
   },
   {
     q: 'What does recruiter access cost for college programs?',
@@ -58,7 +58,7 @@ const RECRUITER_FAQS = [
   },
   {
     q: 'How are combine times verified and scored?',
-    a: 'DNA clinic staff record electronic laser-timed 40-yard, 5-10-5 shuttle, and 3-cone marks alongside positional skill reps. Measurables account for 70–75% of the DNA Score and clinic drills 25–30%. Max Speed is displayed separately for scouting context and excluded from the composite score.',
+    a: 'Verification staff record electronic laser-timed 40-yard, 5-10-5 shuttle, and 3-cone marks alongside positional skill reps. Measurables account for 70–75% of the RushLine Score and clinic drills 25–30%. Max Speed is displayed separately for scouting context and excluded from the composite score.',
   },
   {
     q: 'How does the two-way compliance inbox work?',
@@ -70,7 +70,7 @@ const RecruiterLeaderboardFallback = () => (
   <div className="space-y-2 text-left text-xs">
     <div className="grid grid-cols-4 font-extrabold uppercase tracking-wider text-slate-500 pb-2 border-b border-slate-200">
       <span>Athlete</span>
-      <span>DNA</span>
+      <span>RushLine</span>
       <span>Shuttle</span>
       <span>GPA</span>
     </div>
@@ -103,9 +103,9 @@ const ComplianceInboxFallback = () => (
 
 export const ForRecruitersPage = ({ onOpenLogin }) => {
   usePageMeta({
-    title: 'For College Recruiters | Verified Girls Flag Football Scouting — DNA Flag Ratings',
+    title: 'For College Recruiters | Verified Girls Flag Football Scouting — RushLine Ratings',
     description:
-      'Free .edu recruiter access to laser-timed girls flag football measurables, 320+ program context, side-by-side comparisons, and a parent-moderated compliance inbox.',
+      'Free .edu recruiter access to laser-timed girls flag football measurables, RushLine Scores, 320+ program context, side-by-side comparisons, and a parent-moderated compliance inbox.',
   });
 
   return (
@@ -114,14 +114,14 @@ export const ForRecruitersPage = ({ onOpenLogin }) => {
       <section className="bg-slate-50 border-b border-slate-200 py-12 sm:py-16">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
           <div className="max-w-3xl">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
-              For College Recruiters &amp; Staffs
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#0E7490]">
+              For College Recruiters &amp; Staffs • Powered by DNA Athletics
             </span>
             <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 mt-2 leading-[1.08]">
               Verified Speed, Agility, and Film—Built for College Flag Staffs
             </h1>
             <p className="text-base sm:text-lg text-slate-600 mt-4 leading-relaxed">
-              Stop sifting through unverified stopwatch times and scattered social links. DNA Flag Ratings gives verified .edu staffs laser-timed combine data, position-weighted DNA Scores, film, and a parent-moderated compliance inbox in one workspace.
+              Stop sifting through unverified stopwatch times and scattered social links. RushLine Ratings gives verified .edu staffs laser-timed combine data, position-weighted RushLine Scores, film, and a parent-moderated compliance inbox in one workspace.
             </p>
             <div className="flex flex-wrap items-center gap-3 mt-7">
               <button
@@ -165,7 +165,7 @@ export const ForRecruitersPage = ({ onOpenLogin }) => {
                 Filter Verified Speed, Agility, and GPA in Seconds
               </h2>
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                Sort the national pool by position, graduation year, state, minimum DNA Score, GPA, and exact laser-timed thresholds. Export your filtered shortlist to CSV or drag prospects straight onto your Priority, Interested, and Pass boards.
+                Sort the national pool by position, graduation year, state, minimum RushLine Score, GPA, and exact laser-timed thresholds. Export your filtered shortlist to CSV or drag prospects straight onto your Priority, Interested, and Pass boards.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 {RECRUITER_CAPABILITIES.slice(0, 2).map((item) => (
@@ -184,8 +184,8 @@ export const ForRecruitersPage = ({ onOpenLogin }) => {
                 label="Recruiter Leaderboard"
                 badge="Verified Database"
                 src="/images/hubs/recruiter-leaderboard.webp"
-                alt="Demo college recruiter database showing advanced metric sliders and a sortable table of verified girls flag football prospects with DNA Scores, 40-yard dash, shuttle, max speed, and GPA"
-                caption="Demo scout database (fictional prospects): filter by laser-timed marks, DNA Score, position, graduation class, state, and GPA."
+                alt="Demo college recruiter database showing advanced metric sliders and a sortable table of verified girls flag football prospects with RushLine Scores, 40-yard dash, shuttle, max speed, and GPA"
+                caption="Demo scout database (fictional prospects): filter by laser-timed marks, RushLine Score, position, graduation class, state, and GPA."
                 fallbackPreview={<RecruiterLeaderboardFallback />}
               />
             </div>
@@ -378,8 +378,8 @@ export const ForRecruitersPage = ({ onOpenLogin }) => {
             </h2>
             <p className="text-sm text-slate-600 mt-2 leading-relaxed">
               Register with your university .edu email in under two minutes. Questions about staff access or data standards? Email{' '}
-              <a href="mailto:info@dnaflagfootball.com" className="font-bold text-[#1c7ed6] hover:underline">
-                info@dnaflagfootball.com
+              <a href="mailto:support@rushlineratings.com" className="font-bold text-[#0E7490] hover:underline">
+                support@rushlineratings.com
               </a>.
             </p>
           </div>

@@ -1,8 +1,7 @@
 // src/config/verification.js
-// Centralized verification branding & normalization so the upcoming RushLine rebrand is a one-line swap.
+// Centralized verification branding & normalization for RushLine Ratings.
 
-// One-line swap for RushLine rebrand: change to 'RushLine Verified'
-export const VERIFIED_BADGE_LABEL = 'DNA Verified';
+export const VERIFIED_BADGE_LABEL = 'RushLine Verified';
 
 export const UNVERIFIED_BADGE_LABEL = 'Athlete Submitted';
 

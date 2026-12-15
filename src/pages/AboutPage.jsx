@@ -12,13 +12,13 @@ const STEPS = [
     num: '01',
     icon: Trophy,
     title: 'Get Verified',
-    desc: 'Compete at a DNA Clinic for laser-timed 40-yard dash, shuttle, L-drill, and skill testing.',
+    desc: 'Compete at a RushLine Verified Clinic (or DNA Athletics event) for laser-timed 40-yard dash, shuttle, L-drill, and skill testing.',
   },
   {
     num: '02',
     icon: Key,
     title: 'Claim & Customize',
-    desc: 'Use your 6-digit family code to unlock her profile. Add Hudl film, GPA, and season stats anytime.',
+    desc: 'Use your family access code to activate her profile. Add Hudl film, GPA, and season stats anytime.',
   },
   {
     num: '03',
@@ -40,20 +40,20 @@ const SHOWCASE_ITEMS = [
       'One-click "Pitch Coach Back" button to follow up immediately',
     ],
     image: '/features/analytics.png',
-    alt: 'DNA Flag Ratings Profile Analytics and Verified Coach Views',
+    alt: 'RushLine Ratings Profile Analytics and Verified Coach Views',
     icon: TrendingUp,
   },
   {
     badge: '320+ College Programs',
     title: 'Smart College Match & 1-Click Outreach',
-    desc: 'Instantly find NCAA, NAIA, and JuCo programs that fit her DNA Score, GPA, and region—and contact head coaches in seconds.',
+    desc: 'Instantly find NCAA, NAIA, and JuCo programs that fit her RushLine Score, GPA, and region—and contact head coaches in seconds.',
     bullets: [
       'Algorithmic match percentages based on her verified metrics',
       'Pre-written recruiting emails loaded with her stats and film link',
       'Launches directly in Gmail, Outlook, Yahoo, or copies to clipboard',
     ],
     image: '/features/college-match.png',
-    alt: 'DNA Flag Ratings College Match and One-Click Email Generator',
+    alt: 'RushLine Ratings College Match and One-Click Email Generator',
     icon: Compass,
   },
   {
@@ -66,7 +66,7 @@ const SHOWCASE_ITEMS = [
       'Full visibility and peace of mind for every recruiting conversation',
     ],
     image: '/features/parent-inbox.png',
-    alt: 'DNA Flag Ratings Parent Moderation Inbox',
+    alt: 'RushLine Ratings Parent Moderation Inbox',
     icon: HeartHandshake,
   },
 ];
@@ -76,19 +76,19 @@ const EXTRA_FEATURES = [
     icon: Lock,
     badge: 'Privacy Gate',
     title: 'Blurred to the Public',
-    desc: 'Random visitors only see her name, position, grad year, and DNA Score. Full times, GPA, and film stay locked to verified .edu coaches and your family.',
+    desc: 'Random visitors only see her name, position, grad year, and RushLine Score. Full times, GPA, and film stay locked to verified .edu coaches and your family.',
   },
   {
     icon: Edit3,
     badge: 'Self-Service',
     title: 'Trusted Data, Fresh Film',
-    desc: 'Update her photo, GPA, Hudl highlights, and season stats anytime—while DNA locks her laser-timed clinic numbers so coaches know they are 100% real.',
+    desc: 'Update her photo, GPA, Hudl highlights, and season stats anytime—while RushLine staff locks her laser-timed clinic numbers so coaches know they are 100% real.',
   },
   {
     icon: Building,
     badge: '.EDU Scout Portal',
     title: 'Built for College Recruiters',
-    desc: 'Verified coaching staffs filter by DNA Score, speed, and GPA, compare up to 4 prospects side-by-side, and organize targets on recruiting boards.',
+    desc: 'Verified coaching staffs filter by RushLine Score, speed, and GPA, compare up to 4 prospects side-by-side, and organize targets on recruiting boards.',
   },
 ];
 
@@ -101,8 +101,8 @@ export const AboutPage = () => {
       {/* 1. HERO */}
       <section className="bg-slate-50 border-b border-slate-200 pt-12 pb-16">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 text-center">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#1c7ed6] mb-3">
-            <Shield size={13} /> Platform Features
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#0E7490] mb-3">
+            <Shield size={13} /> RushLine Ratings • Powered by DNA Athletics
           </span>
 
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold uppercase tracking-tight text-slate-900 leading-[1.05] max-w-4xl mx-auto font-display">
@@ -324,7 +324,7 @@ export const AboutPage = () => {
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
-                    Custom school colors, club logos &amp; verified DNA Score stamp
+                    Custom school colors, club logos &amp; RushLine Verified Score stamp
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />

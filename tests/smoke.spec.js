@@ -18,7 +18,7 @@ const isBenignExternalResourceError = (msg) => {
   return false;
 };
 
-test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
+test.describe('RushLine Ratings — Production Build QC Gate', () => {
   test('zero runtime or bundling errors and no raw JSX rendered as text', async ({ page }) => {
     const pageErrors = [];
     const consoleErrors = [];
@@ -34,7 +34,7 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
     });
 
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByText(/DNA Flag/i).first()).toBeVisible();
+    await expect(page.getByText(/RushLine Ratings/i).first()).toBeVisible();
     await expect(page.getByText(/National Leaderboard/i).first()).toBeVisible();
 
     // Wait for Firestore client hydration / React effects to settle
@@ -115,7 +115,7 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
     await expect(
       page.locator('[data-testid^="verification-badge-"]').first()
     ).toBeVisible();
-    await expect(page.getByText(/DNA Score|MS Grade/i).first()).toBeVisible();
+    await expect(page.getByText(/RushLine Score|MS Grade/i).first()).toBeVisible();
 
     // Verified data and advanced metrics must remain gated / blurred
     await expect(page.getByText(/Verified Metrics & Contact Locked/i)).toBeVisible();
@@ -677,6 +677,161 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
       timeout: 5000,
     });
 
+    expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+    expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+  });
+
+  test('RushLine Ratings rebrand, canonical URLs, RushLine Score/Verified labels, and zero stray legacy branding', async ({ page }) => {
+    const pageErrors = [];
+    const consoleErrors = [];
+
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' && !isBenignExternalResourceError(msg)) {
+        const loc = msg.location()?.url ? ` (${msg.location().url})` : '';
+        consoleErrors.push(`${msg.text()}${loc}`);
+      }
+    });
+
+    const brandRoutes = [
+      '/',
+      '/for-athletes',
+      '/for-parents',
+      '/for-recruiters',
+      '/guides/verification-standards',
+    ];
+
+    for (const viewport of [
+      { width: 1280, height: 800 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(viewport);
+      for (const route of brandRoutes) {
+        await page.goto(route, { waitUntil: 'domcontentloaded' });
+        await expect(page.getByText(/RushLine Ratings/i).first()).toBeVisible();
+        await expect(page.getByText(/Powered by DNA Athletics/i).first()).toBeVisible();
+
+        const check = await page.evaluate(() => ({
+          bodyText: document.body.innerText || '',
+          canonical: document.querySelector('link[rel="canonical"]')?.getAttribute('href') || '',
+          ogUrl: document.querySelector('meta[property="og:url"]')?.getAttribute('content') || '',
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+        }));
+
+        expect(check.bodyText, `Stray "DNA Flag Ratings" found on ${route}`).not.toMatch(/DNA Flag Ratings/i);
+        expect(check.bodyText, `Stray "DNA Score" found on ${route}`).not.toMatch(/\bDNA Score\b/i);
+        expect(check.bodyText, `Stray "DNA Verified" found on ${route}`).not.toMatch(/\bDNA Verified\b/i);
+        expect(check.canonical, `Canonical URL not on rushlineratings.com for ${route}`).toMatch(
+          /^https:\/\/www\.rushlineratings\.com\//
+        );
+        expect(check.ogUrl, `og:url not on rushlineratings.com for ${route}`).toMatch(
+          /^https:\/\/www\.rushlineratings\.com\//
+        );
+        expect(
+          check.scrollWidth,
+          `Horizontal overflow on ${route} at ${viewport.width}x${viewport.height}`
+        ).toBeLessThanOrEqual(check.innerWidth);
+      }
+    }
+
+    // Verify RushLine Score and RushLine Verified render properly on live surfaces
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText(/RushLine Score/i).first()).toBeVisible({ timeout: 15000 });
+
+    await page.goto('/guides/verification-standards', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText(/RushLine Verified/i).first()).toBeVisible();
+    await expect(page.getByText(/Athlete Submitted/i).first()).toBeVisible();
+
+    expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+    expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+  });
+
+  test('static RushLine hero banner, subscript lockup, exact tagline, synced metadata, and zero overflow (1440x900 & 390x844)', async ({ page }) => {
+    const pageErrors = [];
+    const consoleErrors = [];
+    const heroBgStatuses = [];
+
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' && !isBenignExternalResourceError(msg)) {
+        const loc = msg.location()?.url ? ` (${msg.location().url})` : '';
+        consoleErrors.push(`${msg.text()}${loc}`);
+      }
+    });
+    page.on('response', (res) => {
+      if (res.url().includes('/images/brand/hero-bg.webp')) {
+        heroBgStatuses.push(res.status());
+      }
+    });
+
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+      const hero = page.getByTestId('homepage-hero');
+      await expect(hero).toBeVisible();
+      await expect(hero.locator('h1')).toHaveText(/RushLine Ratings/i);
+      await expect(hero.getByTestId('hero-subscript')).toHaveText(/Powered by DNA Athletics/i);
+      await expect(hero.getByTestId('hero-tagline')).toHaveText(
+        'The Standard for Verified Flag Football Rankings & Recruiting.'
+      );
+
+      // Confirm static branded background loads cleanly and legacy athlete slideshow is absent
+      const heroBg = hero.getByTestId('homepage-hero-bg');
+      await expect(heroBg).toBeVisible();
+      await expect
+        .poll(async () => heroBg.evaluate((node) => node.complete && node.naturalWidth > 0), {
+          timeout: 10000,
+          message: 'Hero background image failed to load with naturalWidth > 0',
+        })
+        .toBe(true);
+      await expect(hero.locator('img[src^="/hero/"]')).toHaveCount(0);
+      await expect(hero.locator('img')).toHaveCount(1);
+
+      const metaAndLayout = await page.evaluate(() => ({
+        title: document.title,
+        description: document.querySelector('meta[name="description"]')?.getAttribute('content') || '',
+        ogTitle: document.querySelector('meta[property="og:title"]')?.getAttribute('content') || '',
+        ogDescription: document.querySelector('meta[property="og:description"]')?.getAttribute('content') || '',
+        twitterTitle: document.querySelector('meta[name="twitter:title"]')?.getAttribute('content') || '',
+        twitterDescription:
+          document.querySelector('meta[name="twitter:description"]')?.getAttribute('content') || '',
+        canonical: document.querySelector('link[rel="canonical"]')?.getAttribute('href') || '',
+        ogUrl: document.querySelector('meta[property="og:url"]')?.getAttribute('content') || '',
+        ogImage: document.querySelector('meta[property="og:image"]')?.getAttribute('content') || '',
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+
+      expect(metaAndLayout.title).toBe('RushLine Ratings | Verified Flag Football Rankings & Recruiting');
+      expect(metaAndLayout.description).toBe(
+        'The Standard for Verified Flag Football Rankings & Recruiting. Powered by DNA Athletics.'
+      );
+      expect(metaAndLayout.ogTitle).toBe('RushLine Ratings — Powered by DNA Athletics');
+      expect(metaAndLayout.ogDescription).toBe(
+        'The Standard for Verified Flag Football Rankings & Recruiting.'
+      );
+      expect(metaAndLayout.twitterTitle).toBe('RushLine Ratings — Powered by DNA Athletics');
+      expect(metaAndLayout.twitterDescription).toBe(
+        'The Standard for Verified Flag Football Rankings & Recruiting.'
+      );
+      expect(metaAndLayout.canonical).toBe('https://www.rushlineratings.com/');
+      expect(metaAndLayout.ogUrl).toBe('https://www.rushlineratings.com/');
+      expect(metaAndLayout.ogImage).toBe('https://www.rushlineratings.com/images/brand/og-image.webp');
+      expect(
+        metaAndLayout.scrollWidth,
+        `Horizontal overflow on / at ${viewport.width}x${viewport.height}`
+      ).toBeLessThanOrEqual(metaAndLayout.innerWidth);
+    }
+
+    expect(heroBgStatuses.length, 'Expected hero-bg.webp to be requested').toBeGreaterThan(0);
+    expect(heroBgStatuses[0], 'Expected initial hero-bg.webp HTTP 200 OK').toBe(200);
+    expect(heroBgStatuses.every((code) => code === 200 || code === 304)).toBe(true);
     expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
     expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
   });

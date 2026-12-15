@@ -27,6 +27,7 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ReportIssueButton } from './components/ReportIssueButton';
 import { SiteAssistant } from './components/SiteAssistant';
+import { RushLineWordmark } from './components/BrandMark';
 
 // --- GLOBAL STATE ---
 import { useApp } from './context/AppContext';
@@ -284,11 +285,14 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
           </div>
 
           <div className="text-center mb-8">
-            <div className="w-14 h-14 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center mx-auto mb-4" style={{ color: getActiveColor() }}>
-              {mode === 'admin' && <Lock size={24} />}
-              {mode.includes('recruiter') && <Building size={24} />}
-              {mode.includes('parent') && <Shield size={24} />}
-              {mode.includes('athlete') && <Trophy size={24} />}
+            <div className="flex justify-center mb-4">
+              <RushLineWordmark theme="light" size="sm" showAttribution={true} />
+            </div>
+            <div className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center mx-auto mb-3" style={{ color: getActiveColor() }}>
+              {mode === 'admin' && <Lock size={22} />}
+              {mode.includes('recruiter') && <Building size={22} />}
+              {mode.includes('parent') && <Shield size={22} />}
+              {mode.includes('athlete') && <Trophy size={22} />}
             </div>
             <h2 className="text-3xl font-extrabold text-slate-900 uppercase tracking-tight" style={displayFont}>
               {mode === 'admin' && 'Coach Portal'}

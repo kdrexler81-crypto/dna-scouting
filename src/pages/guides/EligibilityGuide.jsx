@@ -80,7 +80,7 @@ export const EligibilityGuide = () => {
   return (
     <GuideLayout
       currentSlug="eligibility"
-      metaTitle="NCAA, NAIA & NJCAA Eligibility Guide for Girls Flag Football — DNA Flag Ratings"
+      metaTitle="NCAA, NAIA & NJCAA Eligibility Guide for Girls Flag Football — RushLine Ratings"
       metaDescription="Plain-English comparison of NCAA, NAIA, and NJCAA eligibility accounts, registration checklists, GPA baselines, and official governing-body links for girls flag football."
       eyebrow="Recruiting Guide • Eligibility"
       title="NCAA / NAIA / NJCAA Eligibility Guide"
@@ -129,7 +129,7 @@ export const EligibilityGuide = () => {
         <p className="text-sm text-slate-600 leading-relaxed">
           Because the sport is expanding quickly, families will encounter established varsity teams, newly launched varsity programs, and university club teams preparing to transition to varsity. Always confirm a school’s exact varsity status directly with its coaching staff and athletics department—and cross-check schools in the{' '}
           <Link to="/colleges" className="font-bold text-[#1c7ed6] hover:underline">
-            DNA College Directory
+            RushLine College Directory
           </Link>.
         </p>
       </section>
@@ -154,8 +154,8 @@ export const EligibilityGuide = () => {
 
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-1.5">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#1c7ed6]">
-              How DNA Flag Ratings Helps • College Directory
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0E7490]">
+              How RushLine Ratings Helps • College Directory
             </span>
             <h3 className="text-lg font-extrabold text-slate-900">
               Filter 320+ Programs by NCAA D1–D3, NAIA, NJCAA &amp; Club Status
@@ -211,7 +211,7 @@ export const EligibilityGuide = () => {
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-1.5">
             <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
-              How DNA Flag Ratings Helps • Academic &amp; Eligibility Profile
+              How RushLine Ratings Helps • Academic &amp; Eligibility Profile
             </span>
             <h3 className="text-lg font-extrabold text-slate-900">
               Put GPA, Grad Year &amp; Eligibility Status Right in Front of Coaches
@@ -273,7 +273,7 @@ export const EligibilityGuide = () => {
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-1.5">
             <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#059669]">
-              How DNA Flag Ratings Helps • Compliance Inbox
+              How RushLine Ratings Helps • Compliance Inbox
             </span>
             <h3 className="text-lg font-extrabold text-slate-900">
               Keep Every College Coach Message Parent-Approved &amp; Logged

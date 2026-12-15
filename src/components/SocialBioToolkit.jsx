@@ -8,6 +8,7 @@ import {
   Sparkles,
   Share2,
 } from 'lucide-react';
+import { getPlayerProfileUrl } from '../config/site';
 
 const displayFont = { fontFamily: "'Outfit', sans-serif" };
 
@@ -16,13 +17,8 @@ export const SocialBioToolkit = ({ player, profileUrl }) => {
 
   if (!player) return null;
 
-  // Canonical public profile URL using current origin and Firestore document ID
-  const origin =
-    typeof window !== 'undefined' && window.location?.origin
-      ? window.location.origin
-      : 'https://www.dnaflagratings.com';
-  const directProfileUrl =
-    profileUrl || (player.id ? `${origin}/player/${player.id}` : origin);
+  // Canonical public profile URL (always resolves to rushlineratings.com)
+  const directProfileUrl = profileUrl || getPlayerProfileUrl(player.id);
 
   const schoolName = player.highSchool || player.school || '';
   const hasCoreInfo = Boolean(
@@ -89,7 +85,7 @@ export const SocialBioToolkit = ({ player, profileUrl }) => {
     return [
       line1 ? `🏈 ${line1}` : null,
       line2 ? `📚 ${line2}` : null,
-      hasScore ? `⚡ Verified DNA Score: ${player.dnaScore}` : null,
+      hasScore ? `⚡ RushLine Score: ${player.dnaScore}` : null,
       '🎥 Film, Metrics & Coach Contact 👇',
       directProfileUrl.replace(/^https?:\/\//, ''),
     ]

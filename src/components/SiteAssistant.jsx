@@ -1,6 +1,7 @@
 // src/components/SiteAssistant.jsx
 import React, { useState, useRef, useEffect } from 'react';
 import { MessageCircle, X, Send, Sparkles, Loader2, HelpCircle } from 'lucide-react';
+import { BRAND_NAME, SUPPORT_EMAIL } from '../config/site';
 
 const displayFont = { fontFamily: "'Outfit', sans-serif" };
 const MAX_SESSION_MESSAGES = 20;
@@ -50,15 +51,15 @@ const ROLE_THEMES = {
     ],
   },
   public: {
-    label: 'DNA Site Guide',
-    accent: '#1c7ed6',
+    label: 'RushLine Guide',
+    accent: '#0E7490',
     accentHover: 'hover:opacity-95',
-    badgeClass: 'bg-white/15 text-blue-200 border-white/20',
-    chipHoverClass: 'hover:border-[#1c7ed6] hover:text-[#1c7ed6]',
-    userBubbleStyle: { backgroundColor: '#0f172a' },
-    buttonStyle: { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' },
+    badgeClass: 'bg-[#00E5FF]/15 text-[#22D3EE] border-[#00E5FF]/30',
+    chipHoverClass: 'hover:border-[#0E7490] hover:text-[#0E7490]',
+    userBubbleStyle: { backgroundColor: '#0B162C' },
+    buttonStyle: { background: 'linear-gradient(135deg, #0B162C 0%, #0E7490 100%)' },
     starters: [
-      'What is a DNA Score?',
+      'What is a RushLine Score?',
       'How do I sign up for an evaluation?',
       'How do college scouts use this site?',
     ],
@@ -144,7 +145,7 @@ export const SiteAssistant = ({ userRole }) => {
       if (!res.ok || !data?.reply) {
         const errorText =
           data?.error ||
-          'Sorry, I had trouble answering that right now. Please try again or email info@dnaflagfootball.com for help.';
+          `Sorry, I had trouble answering that right now. Please try again or email ${SUPPORT_EMAIL} for help.`;
         setMessages((prev) => [
           ...prev,
           { role: 'assistant', content: errorText, isError: true },
@@ -158,7 +159,7 @@ export const SiteAssistant = ({ userRole }) => {
         {
           role: 'assistant',
           content:
-            'Sorry, I could not connect to the DNA AI Assistant right now. Please try again in a moment, or contact info@dnaflagfootball.com if you need immediate help.',
+            `Sorry, I could not connect to the RushLine AI Assistant right now. Please try again in a moment, or contact ${SUPPORT_EMAIL} if you need immediate help.`,
           isError: true,
         },
       ]);
@@ -178,11 +179,11 @@ export const SiteAssistant = ({ userRole }) => {
       {isOpen && (
         <div
           role="dialog"
-          aria-label="DNA Flag Ratings AI Assistant"
+          aria-label={`${BRAND_NAME} AI Assistant`}
           className="mb-3 w-[calc(100vw-2rem)] sm:w-96 max-h-[70vh] bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in slide-in-from-bottom-4"
         >
           {/* Header */}
-          <div className="bg-slate-900 text-white px-4 py-3.5 border-b border-slate-800 flex items-center justify-between gap-3 shrink-0">
+          <div className="bg-[#0B162C] text-white px-4 py-3.5 border-b border-[#112240] flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
               <div
                 className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-white shadow-xs"
@@ -196,7 +197,7 @@ export const SiteAssistant = ({ userRole }) => {
                     className="text-sm font-extrabold uppercase tracking-tight text-white truncate"
                     style={displayFont}
                   >
-                    DNA AI Assistant
+                    RushLine AI Assistant
                   </h3>
                   <span
                     className={`text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full border shrink-0 ${theme.badgeClass}`}
@@ -205,7 +206,7 @@ export const SiteAssistant = ({ userRole }) => {
                   </span>
                 </div>
                 <p className="text-[10px] font-medium text-slate-400 truncate">
-                  Ask how to navigate DNA Flag Ratings
+                  Ask how to navigate {BRAND_NAME}
                 </p>
               </div>
             </div>
@@ -235,7 +236,7 @@ export const SiteAssistant = ({ userRole }) => {
                     </p>
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Ask me where to find any feature, how to claim or share a profile, or how recruiting tools work on DNA Flag Ratings.
+                    Ask me where to find any feature, how to claim or share a profile, or how recruiting tools work on {BRAND_NAME}.
                   </p>
                 </div>
 
@@ -305,10 +306,10 @@ export const SiteAssistant = ({ userRole }) => {
                 <p className="text-[11px] text-slate-500">
                   Need more help? Email{' '}
                   <a
-                    href="mailto:info@dnaflagfootball.com"
-                    className="font-bold text-[#1c7ed6] hover:underline"
+                    href={`mailto:${SUPPORT_EMAIL}`}
+                    className="font-bold text-[#0E7490] hover:underline"
                   >
-                    info@dnaflagfootball.com
+                    {SUPPORT_EMAIL}
                   </a>
                   .
                 </p>
@@ -350,7 +351,7 @@ export const SiteAssistant = ({ userRole }) => {
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        aria-label={isOpen ? 'Close DNA AI Assistant' : 'Open DNA AI Assistant'}
+        aria-label={isOpen ? 'Close RushLine AI Assistant' : 'Open RushLine AI Assistant'}
         className="px-4 py-3 rounded-full text-white shadow-2xl border border-white/15 flex items-center gap-2 hover:opacity-95 transition-all hover:-translate-y-0.5"
         style={theme.buttonStyle}
       >
@@ -365,7 +366,7 @@ export const SiteAssistant = ({ userRole }) => {
           <>
             <MessageCircle size={16} />
             <span className="text-xs font-extrabold uppercase tracking-wider" style={displayFont}>
-              Ask DNA AI
+              Ask RushLine AI
             </span>
           </>
         )}

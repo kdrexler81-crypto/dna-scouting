@@ -56,9 +56,11 @@ const getNewsIcon = (news) => {
 
 export const PublicHub = ({ onSelect, onOpenLogin }) => {
   usePageMeta({
-    title: 'DNA Flag Ratings | National Girls Flag Football Rankings',
+    title: 'RushLine Ratings | Verified Flag Football Rankings & Recruiting',
     description:
-      'Verified laser-timed girls flag football combine metrics, national high school and middle school leaderboards, 320+ college programs, and parent-moderated recruiting.',
+      'The Standard for Verified Flag Football Rankings & Recruiting. Powered by DNA Athletics.',
+    ogTitle: 'RushLine Ratings — Powered by DNA Athletics',
+    ogDescription: 'The Standard for Verified Flag Football Rankings & Recruiting.',
   });
 
   const location = useLocation();
@@ -209,8 +211,8 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
                       {isAuthenticated
                         ? divisionTab === 'MS'
                           ? `${divisionRoster.length} grade-adjusted youth prospects (Grades 6–8)`
-                          : `${divisionRoster.length} high school prospects ranked by DNA Score`
-                        : 'Top national prospects ranked by DNA Score with verified combine badges'}
+                          : `${divisionRoster.length} high school prospects ranked by RushLine Score`
+                        : 'Top national prospects ranked by RushLine Score with RushLine Verified badges'}
                     </p>
                   </div>
 
@@ -346,7 +348,7 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
                         <div className="col-span-6">Rank &amp; Athlete</div>
                         <div className="col-span-2 text-center">40-Yd</div>
                         <div className="col-span-2 text-center">5-10-5</div>
-                        <div className="col-span-2 text-right">DNA Score</div>
+                        <div className="col-span-2 text-right">RushLine Score</div>
                       </div>
 
                       {/* Ranks #1–5 Preview Rows */}
@@ -430,7 +432,7 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
                               <div className="col-span-4 sm:col-span-2 flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
                                 <div className="text-right">
                                   <span className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider">
-                                    DNA Score
+                                    RushLine Score
                                   </span>
                                   <span className="text-base sm:text-xl font-bold text-[#d6336c] font-metric leading-tight">
                                     {Number(entry.overallRating || 0).toFixed(1)}
@@ -575,7 +577,7 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
                             <div>
                               <div className="flex items-center justify-end gap-1">
                                 <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">
-                                  {divisionTab === 'MS' ? 'MS Score' : 'DNA Score'}
+                                  {divisionTab === 'MS' ? 'MS Score' : 'RushLine Score'}
                                 </span>
                                 {divisionTab === 'MS' && (
                                   <span className="text-[9px] font-extrabold bg-blue-50 text-[#1c7ed6] border border-blue-200 px-1.5 py-0.2 rounded">

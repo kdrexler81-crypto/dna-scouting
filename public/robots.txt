@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin
+Disallow: /scout
+Disallow: /parent
+Disallow: /athlete
+Disallow: /account
+
+Sitemap: https://www.rushlineratings.com/sitemap.xml

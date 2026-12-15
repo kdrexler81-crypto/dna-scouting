@@ -645,7 +645,7 @@ export const AccountManagement = ({ onLogout }) => {
       'Position',
       'Class',
       'Board Status',
-      'DNA Score',
+      'RushLine Score',
       'Commitment Status',
       'High School',
       'Club Team',
@@ -805,7 +805,7 @@ export const AccountManagement = ({ onLogout }) => {
     }
 
     const confirmed = window.confirm(
-      `PERMANENT ACTION: Are you sure you want to permanently delete ${linkedAthlete.name}'s public athlete profile from DNA Flag Ratings? Your login credentials will remain active. This cannot be undone.`
+      `PERMANENT ACTION: Are you sure you want to permanently delete ${linkedAthlete.name}'s public athlete profile from RushLine Ratings? Your login credentials will remain active. This cannot be undone.`
     );
     if (!confirmed) return;
 
@@ -1472,7 +1472,7 @@ export const AccountManagement = ({ onLogout }) => {
                   },
                   {
                     key: 'announcements',
-                    title: 'DNA Platform Announcements & Camps',
+                    title: 'RushLine Platform Announcements & Events',
                     desc: 'Stay updated on official verification clinics, prospect days, and new platform features.',
                   },
                 ].map((item) => (

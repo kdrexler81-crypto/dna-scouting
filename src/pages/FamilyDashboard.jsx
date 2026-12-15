@@ -18,6 +18,7 @@ import { ProfilePage } from './ProfilePage';
 import { ClipboardList } from 'lucide-react';
 import { CollegeTradingCard, getQuestionnaireUrl } from '../components/CollegeTradingCard';
 import { CoachEmailModal } from '../components/CoachEmailModal';
+import { getPlayerProfileUrl } from '../config/site';
 import { TutorialModal } from '../components/TutorialModal';
 import { getBestEverMetrics } from '../utils/bestMetrics';
 
@@ -76,10 +77,7 @@ export const FamilyDashboard = ({ viewMode }) => {
   const headerAthlete = viewMode === 'athlete' ? (activeAthlete || myLinkedAthlete) : myLinkedAthlete;
   const getPublicProfileUrl = (athleteId) => {
     if (!athleteId) return '';
-    const origin = typeof window !== 'undefined' && window.location?.origin
-      ? window.location.origin
-      : 'https://www.dnaflagratings.com';
-    return `${origin}/player/${athleteId}`;
+    return getPlayerProfileUrl(athleteId);
   };
   const {
     targetSchools,
@@ -268,11 +266,11 @@ export const FamilyDashboard = ({ viewMode }) => {
     const best = getBestEverMetrics(activeAthlete);
     const displayScore = best.dnaScore || activeAthlete.dnaScore || 'N/A';
     const coachLastName = college.coach && college.coach !== 'TBA' ? college.coach.split(' ').pop() : 'Coach';
-    const subject = `${activeAthlete.gradYear} Prospect - ${activeAthlete.name} - ${activeAthlete.primaryPos} - DNA Score: ${displayScore}`;
+    const subject = `${activeAthlete.gradYear} Prospect - ${activeAthlete.name} - ${activeAthlete.primaryPos} - RushLine Score: ${displayScore}`;
     const body = `Coach ${coachLastName},\n\n` +
       `My name is ${activeAthlete.name} and I am a ${activeAthlete.gradYear} ${activeAthlete.primaryPos} from ${activeAthlete.state}. I am very interested in ${college.name}'s women's flag football program and would love to learn more about your recruiting process.\n\n` +
-      `Here are my verified DNA Athletics metrics:\n` +
-      `- DNA Score: ${displayScore}/10.0\n` +
+      `Here are my RushLine Verified metrics:\n` +
+      `- RushLine Score: ${displayScore}/10.0\n` +
       `- 40-Yd Dash: ${best.sprint || 'N/A'}\n` +
       `- Shuttle: ${best.shuttle || 'N/A'}\n` +
       `- GPA: ${activeAthlete.gpa || 'N/A'}\n\n` +
@@ -470,8 +468,8 @@ export const FamilyDashboard = ({ viewMode }) => {
       {
         id: 'dna_combine',
         phase: 'Phase 1: Profile Verification',
-        title: 'Complete Official DNA Verification Clinic',
-        desc: 'Get laser-timed 40-yard dash, shuttle, and official DNA Score.',
+        title: 'Complete Official RushLine Verification Clinic',
+        desc: 'Get laser-timed 40-yard dash, shuttle, and official RushLine Score.',
         autoDone: hasDnaScore
       },
       {
@@ -512,7 +510,7 @@ export const FamilyDashboard = ({ viewMode }) => {
         id: 'email_5_matches',
         phase: 'Phase 3: Proactive College Outreach',
         title: 'Send Introductory Emails to Your Top 5 College Matches',
-        desc: 'Use our 1-click Outbound Engine to send your verified DNA metrics to coaches.',
+        desc: 'Use our 1-click Outbound Engine to send your RushLine Verified metrics to coaches.',
         autoDone: false,
         actionLabel: 'Go to Matches',
         onAction: () => setAthleteTab('directory')
@@ -529,7 +527,7 @@ export const FamilyDashboard = ({ viewMode }) => {
       {
         id: 'social_bio',
         phase: 'Phase 4: Recruiting Momentum & Visits',
-        title: 'Pin Your DNA Profile Link to Your Twitter/X & Instagram Bio',
+        title: 'Pin Your RushLine Profile Link to Your Twitter/X & Instagram Bio',
         desc: `Share ${getPublicProfileUrl(activeAthlete.id)} so scouts can verify your numbers.`,
         autoDone: false
       },
@@ -645,7 +643,7 @@ export const FamilyDashboard = ({ viewMode }) => {
               Profile Currently Hidden from Public &amp; Scout Directories
             </p>
             <p className="text-xs font-medium text-amber-800/90 mt-0.5 leading-relaxed break-words">
-              Your locker room, metrics, and event history remain safely stored, but this profile is currently hidden from public leaderboards and college scout searches. Contact DNA Athletics if you would like it made visible again.
+              Your locker room, metrics, and event history remain safely stored, but this profile is currently hidden from public leaderboards and college scout searches. Contact RushLine Ratings support (support@rushlineratings.com) if you would like it made visible again.
             </p>
           </div>
         </div>
@@ -1021,7 +1019,7 @@ export const FamilyDashboard = ({ viewMode }) => {
                         <Sparkles size={36} className="mx-auto text-violet-400 mb-3" />
                         <h4 className="text-base font-extrabold uppercase text-slate-900" style={displayFont}>No Verified Coach Views Logged Yet</h4>
                         <p className="text-xs text-slate-500 max-w-md mx-auto mt-1.5 leading-relaxed">
-                          The fastest way to get college scouts on your profile is to send your verified DNA Score and highlight tape using the <strong>Matches & Directory</strong> tab!
+                          The fastest way to get college scouts on your profile is to send your RushLine Score and highlight tape using the <strong>Matches & Directory</strong> tab!
                         </p>
                         <button 
                           onClick={() => setAthleteTab('directory')}
@@ -1099,7 +1097,7 @@ export const FamilyDashboard = ({ viewMode }) => {
                           Recommended College Matches For {activeAthlete.name}
                         </h3>
                         <p className="text-xs text-slate-400 font-medium mt-1 break-words">
-                          Calculated from your verified <strong className="text-white">DNA Score ({activeAthlete.dnaScore || 'N/A'})</strong>, <strong className="text-white">GPA ({activeAthlete.gpa || '3.2'})</strong>, and <strong className="text-white">Home State ({activeAthlete.state || 'NJ'})</strong>.
+                          Calculated from your verified <strong className="text-white">RushLine Score ({activeAthlete.dnaScore || 'N/A'})</strong>, <strong className="text-white">GPA ({activeAthlete.gpa || '3.2'})</strong>, and <strong className="text-white">Home State ({activeAthlete.state || 'NJ'})</strong>.
                         </p>
                       </div>
 

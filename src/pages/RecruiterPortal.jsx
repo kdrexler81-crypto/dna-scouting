@@ -989,7 +989,7 @@ export const RecruiterPortal = ({ onSelect }) => {
 
   const exportDatabaseCSV = () => {
     const headers = [
-      'Name', 'Position', 'Class', 'DNA Score', 'Status', 'High School', 'Club Team',
+      'Name', 'Position', 'Class', 'RushLine Score', 'Status', 'High School', 'Club Team',
       'City', 'State', 'GPA', 'SAT', '40-Yd', '5-10-5 Shuttle', 'L-Drill', 'Max Speed',
       'Broad Jump', 'Catching %', 'Throwing %', 'Flag Pull %', 'Film Link',
       'Guardian Email', 'Twitter', 'HS Coach', 'Club Coach', 'Private Scout Notes'
@@ -999,7 +999,7 @@ export const RecruiterPortal = ({ onSelect }) => {
 
   const exportBoardCSV = () => {
     const headers = [
-      'Name', 'Position', 'Class', 'Board Status', 'DNA Score', 'Status', 'High School', 'Club Team',
+      'Name', 'Position', 'Class', 'Board Status', 'RushLine Score', 'Status', 'High School', 'Club Team',
       'City', 'State', 'GPA', 'SAT', '40-Yd', '5-10-5 Shuttle', 'L-Drill', 'Max Speed',
       'Broad Jump', 'Catching %', 'Throwing %', 'Flag Pull %', 'Film Link',
       'Guardian Email', 'Twitter', 'HS Coach', 'Club Coach', 'Private Scout Notes'
@@ -1200,7 +1200,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                   </div>
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-5">
-                   <div><label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Min DNA ({minDna})</label><input type="range" min="0" max="10" step="0.1" value={minDna} onChange={e=>setMinDna(e.target.value)} className="w-full accent-[#d6336c]" /></div>
+                   <div><label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Min RushLine ({minDna})</label><input type="range" min="0" max="10" step="0.1" value={minDna} onChange={e=>setMinDna(e.target.value)} className="w-full accent-[#0E7490]" /></div>
                    <div><label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Min GPA ({minGpa})</label><input type="range" min="0" max="4.5" step="0.1" value={minGpa} onChange={e=>setMinGpa(e.target.value)} className="w-full accent-[#1c7ed6]" /></div>
                    <div><label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Max 40-Yd ({maxSprint >= 10 ? 'Any' : maxSprint + 's'})</label><input type="range" min="4.5" max="10" step="0.1" value={maxSprint} onChange={e=>setMaxSprint(e.target.value)} className="w-full accent-emerald-500" /></div>
                    <div><label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Max Shuttle ({maxShuttle >= 10 ? 'Any' : maxShuttle + 's'})</label><input type="range" min="4.0" max="10" step="0.1" value={maxShuttle} onChange={e=>setMaxShuttle(e.target.value)} className="w-full accent-emerald-500" /></div>
@@ -1228,7 +1228,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                            <th className="p-4 md:p-5 w-12 text-center"><input type="checkbox" checked={filteredPlayers.length > 0 && filteredPlayers.every(p => selectedPlayerIds.includes(p.id))} onChange={toggleSelectAll} className="w-4 h-4 rounded border-slate-300 text-[#1c7ed6] focus:ring-[#1c7ed6] cursor-pointer" /></th>
                            <th className="p-4 md:p-5 w-[230px]">Athlete</th>
                            {[
-                             { key: 'dnaScore', label: 'DNA Score', defaultDir: 'desc' },
+                             { key: 'dnaScore', label: 'RushLine Score', defaultDir: 'desc' },
                            ].map((col) => {
                              const isActive = sortConfig.key === col.key;
                              return (
@@ -1460,7 +1460,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                     <thead>
                       <tr className="bg-slate-50/80 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100">
                         <th className="p-5 w-[240px]">Athlete</th>
-                        <th className="p-5 text-center">DNA Score</th>
+                        <th className="p-5 text-center">RushLine Score</th>
                         <th className="p-5 text-center">Pos / Yr</th>
                         <th className="p-5 text-center">40-Yd</th>
                         <th className="p-5 text-center">GPA</th>
@@ -1730,7 +1730,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                       </thead>
                       <tbody className="divide-y divide-slate-50">
                         {[
-                          { label: 'DNA Score', bestKey: 'dnaScore', numKey: 'dnaScore', direction: 'higher', isScore: true },
+                          { label: 'RushLine Score', bestKey: 'dnaScore', numKey: 'dnaScore', direction: 'higher', isScore: true },
                           { label: 'High School GPA', playerKey: 'gpa', direction: 'higher' },
                           { label: 'State / Location', playerKey: 'state', direction: null },
                           { label: '40-Yd Dash', bestKey: 'sprint', numKey: 'sprint', direction: 'lower' },

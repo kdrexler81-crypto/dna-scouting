@@ -3,6 +3,8 @@ import React from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { ChevronLeft, FileText } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { RushLineWordmark } from '../components/BrandMark';
+import { getPlayerProfileUrl } from '../config/site';
 
 const displayFont = { fontFamily: "'Outfit', sans-serif" };
 
@@ -24,18 +26,19 @@ export const RosterPage = ({ onSelect, onBack }) => {
              <div className="mb-8 pb-3 border-b border-slate-200 flex justify-between items-end">
                <div>
                   <h2 className="text-4xl font-extrabold uppercase tracking-tight text-slate-900" style={displayFont}>{team}</h2>
-                  <p className="text-sm font-bold text-[#d6336c] uppercase tracking-widest mt-1.5">Official Tournament Roster & Scouting QR</p>
+                  <p className="text-sm font-bold text-[#0E7490] uppercase tracking-widest mt-1.5">Official Tournament Roster &amp; Scouting QR</p>
                </div>
+               <RushLineWordmark theme="light" size="sm" showAttribution={true} />
              </div>
              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 print:grid-cols-4 print:gap-4">
                 {rosteredPlayers.filter(p => p.dnaTeam === team).sort((a,b) => a.name.localeCompare(b.name)).map(p => (
-                   <div key={p.id} className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col items-center text-center cursor-pointer shadow-xs hover:shadow-md hover:border-[#1c7ed6]/50 transition-all group" onClick={() => onSelect(p)}>
+                   <div key={p.id} className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col items-center text-center cursor-pointer shadow-xs hover:shadow-md hover:border-[#0E7490]/50 transition-all group" onClick={() => onSelect(p)}>
                       <img src={p.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${p.name}`} className="w-20 h-20 rounded-full object-cover mb-4 border border-slate-200" alt={p.name} />
-                      <h4 className="font-extrabold text-sm uppercase truncate w-full group-hover:text-[#1c7ed6] transition-colors" style={displayFont}>{p.name}</h4>
+                      <h4 className="font-extrabold text-sm uppercase truncate w-full group-hover:text-[#0E7490] transition-colors" style={displayFont}>{p.name}</h4>
                       <p className="text-[10px] font-bold text-slate-400 uppercase mt-1 tracking-widest">{p.primaryPos} • {p.gradYear}</p>
-                      <div className="my-5 p-2 bg-white rounded-xl border border-slate-200 shadow-2xs"><QRCodeSVG value={`https://www.dnaflagratings.com/player/${p.id}`} size={96} /></div>
+                      <div className="my-5 p-2 bg-white rounded-xl border border-slate-200 shadow-2xs"><QRCodeSVG value={getPlayerProfileUrl(p.id)} size={96} /></div>
                       <div className="w-full bg-slate-50/70 p-2.5 rounded-xl flex justify-between items-center mt-auto border border-slate-200/80">
-                         <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">DNA Score</span>
+                         <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">RushLine Score</span>
                          <span className="font-black text-sm text-[#d6336c]" style={displayFont}>{p.dnaScore || "N/A"}</span>
                       </div>
                    </div>

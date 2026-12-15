@@ -79,7 +79,7 @@ const PARENT_GUIDES = [
 
 const PARENT_FAQS = [
   {
-    q: 'How much does DNA Flag Ratings cost for families?',
+    q: 'How much does RushLine Ratings cost for families?',
     a: 'Claiming your daughter’s profile, updating her GPA and highlight links, browsing all 320+ college programs, and using the parent-moderated inbox are free. Families only pay if they choose to register for an in-person clinic or showcase event.',
   },
   {
@@ -144,9 +144,9 @@ const CoachUnlockedFallback = () => (
 
 export const ForParentsPage = ({ onOpenLogin }) => {
   usePageMeta({
-    title: 'For Parents | College Girls Flag Football Recruiting Guide — DNA Flag Ratings',
+    title: 'For Parents | College Girls Flag Football Recruiting Guide — RushLine Ratings',
     description:
-      'Straightforward coach-to-parent guidance on college girls flag football recruiting, cost clarity, minor safety, verified combine testing, and NCAA/NAIA eligibility.',
+      'Straightforward coach-to-parent guidance from RushLine Ratings (powered by DNA Athletics) on college girls flag football recruiting, cost clarity, minor safety, verified combine testing, and NCAA/NAIA eligibility.',
   });
 
   return (
@@ -156,7 +156,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
           <div className="max-w-3xl">
             <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#059669]">
-              For Parents &amp; Families
+              For Parents &amp; Families • Powered by DNA Athletics
             </span>
             <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 mt-2 leading-[1.08]">
               Straight Answers on College Girls Flag Football Recruiting
@@ -248,7 +248,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
             <div className="space-y-2 max-w-3xl">
               <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
-                How DNA Flag Ratings Helps • Transparent Data Labels
+                How RushLine Ratings Helps • Transparent Data Labels
               </span>
               <h3 className="text-lg font-extrabold text-slate-900">
                 Clear Separation Between {VERIFIED_BADGE_LABEL} and {UNVERIFIED_BADGE_LABEL} Metrics
@@ -276,8 +276,8 @@ export const ForParentsPage = ({ onOpenLogin }) => {
         {/* SECTION 1B: PARENT OVERSIGHT & OUTREACH TOOLS */}
         <section aria-labelledby="parent-platform-tools-heading" className="space-y-10">
           <div className="max-w-3xl">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
-              How DNA Flag Ratings Helps Families
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#0E7490]">
+              How RushLine Ratings Helps Families
             </span>
             <h2
               id="parent-platform-tools-heading"
@@ -295,7 +295,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
             <div className="space-y-3 min-w-0">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
                 <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#059669]">
-                  How DNA Flag Ratings Helps • Minor Safety
+                  How RushLine Ratings Helps • Minor Safety
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900">
                   Two-Way Compliance Inbox With Parent Approval
@@ -320,7 +320,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
             <div className="space-y-3 min-w-0">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
                 <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
-                  How DNA Flag Ratings Helps • Direct Outreach
+                  How RushLine Ratings Helps • Direct Outreach
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900">
                   Structured Coach Emails Without Paid Blast Services
@@ -345,7 +345,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
             <div className="space-y-3 min-w-0">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
                 <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#1c7ed6]">
-                  How DNA Flag Ratings Helps • Cost &amp; Program Clarity
+                  How RushLine Ratings Helps • Cost &amp; Program Clarity
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900">
                   Separate Varsity Programs From Club Teams Up Front
@@ -370,7 +370,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
             <div className="space-y-3 min-w-0">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
                 <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#d6336c]">
-                  How DNA Flag Ratings Helps • Travel Budget Planning
+                  How RushLine Ratings Helps • Travel Budget Planning
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900">
                   Compare Official Verification Clinics &amp; Campus Prospect Days
@@ -384,7 +384,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
                 label="Events & Prospect Days Tab"
                 badge="Transparent Cost"
                 src="/images/hubs/feature-events-calendar.webp"
-                alt="Demo Events calendar showing upcoming DNA Verification Clinics and NCAA/NAIA college prospect days with dates, locations, grade ranges, and prices"
+                alt="Demo Events calendar showing upcoming RushLine Verification Clinics and NCAA/NAIA college prospect days with dates, locations, grade ranges, and prices"
                 caption="Demo events calendar (fictional dates): official registration links with automatic past-event cleanup."
                 ctaLabel="View Upcoming Events"
                 ctaTo="/events"
@@ -433,7 +433,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
             <div className="hidden md:grid md:grid-cols-12 bg-slate-50 border-b border-slate-200 px-6 py-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
               <div className="col-span-3">Recruiting Area</div>
               <div className="col-span-4">What to Watch Out For</div>
-              <div className="col-span-5">The DNA Flag Ratings Standard</div>
+              <div className="col-span-5">The RushLine Ratings Standard</div>
             </div>
             <div className="divide-y divide-slate-200">
               {HYPE_VS_FACTS.map((row) => (
@@ -452,7 +452,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
                   </div>
                   <div className="md:col-span-5 text-sm text-slate-800 font-medium leading-relaxed">
                     <span className="md:hidden block text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 mb-1">
-                      The DNA Standard
+                      The RushLine Standard
                     </span>
                     {row.reality}
                   </div>

@@ -14,7 +14,7 @@ export class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     // This logs the exact red error trace to your browser console
-    console.error("DNA App Crash Caught:", error, errorInfo);
+    console.error("RushLine Ratings App Crash Caught:", error, errorInfo);
   }
 
   render() {
@@ -31,10 +31,9 @@ export class ErrorBoundary extends React.Component {
             </p>
             <button 
               onClick={() => window.location.href = '/'} 
-              className="w-full text-white font-bold py-4 rounded-xl uppercase tracking-wider text-sm shadow-md hover:-translate-y-0.5 transition-all flex justify-center items-center gap-2"
-              style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+              className="w-full bg-[#0B162C] hover:bg-[#112240] text-white font-bold py-4 rounded-xl uppercase tracking-wider text-sm shadow-md hover:-translate-y-0.5 transition-all flex justify-center items-center gap-2"
             >
-              <RefreshCcw size={16} /> Return to Hub
+              <RefreshCcw size={16} className="text-[#00E5FF]" /> Return to Hub
             </button>
           </div>
         </div>

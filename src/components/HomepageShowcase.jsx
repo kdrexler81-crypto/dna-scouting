@@ -44,9 +44,9 @@ const LANDSCAPE_STATS = [
 const FEATURE_CARDS = [
   {
     icon: Zap,
-    title: 'Laser-Verified DNA Score',
+    title: 'Laser-Verified RushLine Score',
     desc: 'Electronic 40-yard dash, shuttle, and skill ratings scaled by age—never self-reported.',
-    color: 'text-[#1c7ed6] bg-blue-50 border-blue-100',
+    color: 'text-[#0E7490] bg-cyan-50 border-cyan-200',
   },
   {
     icon: Shield,
@@ -69,13 +69,13 @@ const FEATURE_CARDS = [
   {
     icon: Compass,
     title: 'College Match & 1-Click Email',
-    desc: 'Match her DNA Score and GPA to 320+ programs and pitch coaches in one click.',
+    desc: 'Match her RushLine Score and GPA to 320+ programs and pitch coaches in one click.',
     color: 'text-amber-600 bg-amber-50 border-amber-100',
   },
   {
     icon: Link2,
     title: 'One Profile. Every Link.',
-    desc: 'Hudl, MaxPreps, NCSA, X, and verified clinic metrics—all in one shareable link.',
+    desc: 'Hudl, MaxPreps, Instagram, X, and verified clinic metrics—all in one shareable link.',
     color: 'text-slate-800 bg-slate-100 border-slate-200',
   },
 ];
@@ -154,8 +154,8 @@ export const HomepageShowcase = ({ collegeCount }) => {
       <section>
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
           <div>
-            <span className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
-              Why DNA Flag Ratings
+            <span className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#0E7490]">
+              Why RushLine Ratings
             </span>
             <h2 className="text-2xl sm:text-4xl font-extrabold uppercase tracking-tight text-slate-900 font-display mt-1">
               Built Different for Flag Recruiting
@@ -194,26 +194,25 @@ export const HomepageShowcase = ({ collegeCount }) => {
       </section>
 
       {/* BAND 3: 8-STEP PRO GRAPHIC STUDIO TEASER */}
-      <section className="bg-slate-950 text-white rounded-2xl sm:rounded-3xl p-4 sm:p-10 border border-slate-800 shadow-xl relative overflow-hidden">
-        <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-[#1c7ed6] via-violet-500 to-[#d6336c]" />
+      <section className="bg-[#0B162C] text-white rounded-2xl sm:rounded-3xl p-4 sm:p-10 border border-[#112240] shadow-xl relative overflow-hidden">
+        <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-[#00E5FF] via-[#0E7490] to-[#22D3EE]" />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
           <div className="lg:col-span-5 min-w-0">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#38bdf8] mb-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#00E5FF] mb-2">
               <Sparkles size={13} /> Free Inside Athlete Locker Room
             </span>
             <h2 className="text-2xl sm:text-4xl font-extrabold uppercase tracking-tight font-display leading-tight sm:leading-[1.05]">
               8 Steps. Zero Design Skills. Pro Graphics.
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 mt-3 leading-relaxed">
-              Build commitment announcements, offer graphics, and verified DNA profile cards with 1-click AI background removal and a scannable QR code—ready for Instagram and X.
+              Build commitment announcements, offer graphics, and RushLine Verified profile cards with 1-click AI background removal and a scannable QR code—ready for Instagram and X.
             </p>
             <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 mt-6">
               <button
                 type="button"
                 onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                className="min-h-[44px] w-full sm:w-auto justify-center px-5 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white inline-flex items-center gap-2 hover:opacity-95 transition-opacity shadow-md"
-                style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+                className="min-h-[44px] w-full sm:w-auto justify-center px-5 py-3 rounded-xl bg-[#0E7490] hover:bg-[#0891B2] border border-[#00E5FF]/40 text-xs font-extrabold uppercase tracking-wider text-white inline-flex items-center gap-2 transition-colors shadow-md"
               >
                 Sign In to Open Studio <ArrowRight size={14} />
               </button>

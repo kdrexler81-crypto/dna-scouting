@@ -199,16 +199,16 @@ export const AdminCampManager = () => {
       >
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2">
-            <Zap size={15} className="text-[#1c7ed6]" /> Quick-Add &amp; Pin DNA Clinic
+            <Zap size={15} className="text-[#0E7490]" /> Quick-Add &amp; Pin Verification Clinic
           </h3>
           <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
             <input
               type="checkbox"
               checked={form.isDnaFeatured}
               onChange={(e) => setForm({ ...form, isDnaFeatured: e.target.checked })}
-              className="rounded border-slate-300 text-[#1c7ed6]"
+              className="rounded border-slate-300 text-[#0E7490]"
             />
-            Pin to Top (DNA Featured)
+            Pin to Top (RushLine Featured)
           </label>
         </div>
 

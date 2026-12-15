@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { addDoc, collection } from 'firebase/firestore';
 import { Flag, X, Send, CheckCircle2, Loader2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { BRAND_NAME, SUPPORT_EMAIL } from '../config/site';
 
 export const ReportIssueButton = () => {
   const { db, appId, user } = useApp();
@@ -33,9 +34,9 @@ export const ReportIssueButton = () => {
           }
         );
       } else {
-        const subject = encodeURIComponent(`DNA Flag Ratings Issue: ${category}`);
+        const subject = encodeURIComponent(`${BRAND_NAME} Issue: ${category}`);
         const body = encodeURIComponent(`Page: ${window.location.href}\n\nDetails:\n${message.trim()}`);
-        window.location.href = `mailto:info@dnaflagfootball.com?subject=${subject}&body=${body}`;
+        window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
       }
 
       setSubmitted(true);

@@ -13,6 +13,8 @@ import {
 import { AwardsSection } from '../components/AwardsSection';
 import { SeasonStatsSection } from '../components/SeasonStatsSection';
 import { VerificationBadge } from '../components/VerificationBadge';
+import { RushLineWordmark } from '../components/BrandMark';
+import { getPlayerProfileUrl } from '../config/site';
 import { useApp } from '../context/AppContext';
 import { calculateDNAScore, getGradeFromGradYear, getTierLabel, isMiddleSchool } from '../utils/dnaScore';
 import { getBestEverMetrics } from '../utils/bestMetrics';
@@ -399,11 +401,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
   const handleCopyProfileLink = async () => {
     const targetId = player?.id || id;
     if (!targetId) return;
-    const origin =
-      typeof window !== 'undefined' && window.location?.origin
-        ? window.location.origin
-        : 'https://www.dnaflagratings.com';
-    const url = `${origin}/player/${targetId}`;
+    const url = getPlayerProfileUrl(targetId);
     try {
       await navigator.clipboard.writeText(url);
     } catch {
@@ -964,6 +962,14 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
             </div>
           )}
 
+          {/* PRINT-ONLY RUSHLINE RATINGS HEADER */}
+          <div className="hidden print:flex items-center justify-between pb-4 mb-4 border-b border-slate-300">
+            <RushLineWordmark theme="light" size="md" showAttribution={true} />
+            <span className="font-metric text-[11px] font-bold text-slate-600">
+              {getPlayerProfileUrl(player?.id || id)}
+            </span>
+          </div>
+
           {/* MAIN PRO-SCOUT IDENTITY ROW */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 min-w-0">
             {/* Left: Photo + Bio + Vitals */}
@@ -1049,10 +1055,10 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
 
             {/* Right: DNA Grade + National & State Rank Boxes */}
             <div className="grid grid-cols-3 gap-2 sm:gap-2.5 w-full lg:w-auto lg:shrink-0 min-w-0">
-              {/* DNA Score Box */}
+              {/* RushLine Score Box */}
               <div className="bg-slate-50 border border-slate-200 rounded-xl px-2 sm:px-4 py-3 text-center min-w-0 lg:min-w-[115px] overflow-hidden">
                 <span className="block text-[9px] font-extrabold text-slate-400 uppercase tracking-wider truncate">
-                  {isMS ? `MS Grade ${athleteGrade}` : 'DNA Score'}
+                  {isMS ? `MS Grade ${athleteGrade}` : 'RushLine Score'}
                 </span>
                 <span className="block text-2xl sm:text-3xl font-extrabold text-[#d6336c] font-metric leading-tight mt-0.5">
                   {bestMetrics.dnaScore || player.dnaScore || '0.0'}
@@ -1279,7 +1285,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                   <div className="lg:col-span-8 min-w-0 space-y-6">
                     <div className="w-full max-w-full overflow-hidden bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6">
                       <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3 mb-4">
-                        <FileText size={15} className="text-[#1c7ed6] shrink-0" /> Official DNA Scouting Report
+                        <FileText size={15} className="text-[#0E7490] shrink-0" /> Official RushLine Scouting Report
                       </h3>
                       <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap break-words">
                         {isLocked
@@ -1348,7 +1354,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                         <div className="flex justify-between gap-2">
                           <span className="text-slate-500 font-medium">Clinic</span>
                           <span className="font-bold text-slate-900 text-right">
-                            {player.combineEvent?.location || player.combineLocation || m.location || 'Verified DNA Clinic'}
+                            {player.combineEvent?.location || player.combineLocation || m.location || 'RushLine Verified Clinic'}
                           </span>
                         </div>
                         <div className="flex justify-between gap-2">
@@ -1430,7 +1436,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                           <tr>
                             <th className="px-5 py-3">Date</th>
                             <th className="px-5 py-3">Clinic Location</th>
-                            <th className="px-4 py-3 text-center">DNA Score</th>
+                            <th className="px-4 py-3 text-center">RushLine Score</th>
                             <th className="px-4 py-3 text-center">40-Yd</th>
                             <th className="px-4 py-3 text-center">5-10-5</th>
                             <th className="px-4 py-3 text-center">L-Drill</th>
@@ -1452,7 +1458,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                             return (
                             <tr key={i} className="hover:bg-slate-50/70">
                               <td className="px-5 py-3.5 font-metric font-semibold text-slate-700 whitespace-nowrap">{ev.date || '—'}</td>
-                              <td className="px-5 py-3.5 font-bold text-slate-900">{ev.location || 'Verified DNA Clinic'}</td>
+                              <td className="px-5 py-3.5 font-bold text-slate-900">{ev.location || 'RushLine Verified Clinic'}</td>
                               <td className="px-4 py-3.5 text-center font-metric font-extrabold text-[#d6336c]">{evScore > 0 ? evScore : '—'}</td>
                               <td className="px-4 py-3.5 text-center font-metric font-semibold text-slate-800">{ev.metrics?.sprint || '—'}</td>
                               <td className="px-4 py-3.5 text-center font-metric font-semibold text-slate-800">{ev.metrics?.shuttle || '—'}</td>

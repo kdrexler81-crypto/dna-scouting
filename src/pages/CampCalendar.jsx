@@ -28,9 +28,9 @@ const EMPTY_FORM = {
 
 export const CampCalendar = () => {
   usePageMeta({
-    title: 'Events & Prospect Days | Girls Flag Football Calendar — DNA Flag Ratings',
+    title: 'Events & Prospect Days | Girls Flag Football Calendar — RushLine Ratings',
     description:
-      'Verified upcoming NCAA, NAIA, and NJCAA women’s flag football prospect days, ID camps, showcases, and DNA verification events.',
+      'Verified upcoming NCAA, NAIA, and NJCAA women’s flag football prospect days, ID camps, showcases, and RushLine verification events.',
   });
 
   const { db, appId, isFirebaseActive } = useApp();
@@ -167,7 +167,7 @@ export const CampCalendar = () => {
               College Prospect Days &amp; Flag Camps
             </h1>
             <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-              Verified upcoming NCAA, NAIA, and NJCAA ID camps, national showcases, and DNA Verification Clinics—updated weekly. Past events expire automatically.
+              Verified upcoming NCAA, NAIA, and NJCAA ID camps, national showcases, and RushLine Verification Clinics—updated weekly. Past events expire automatically.
             </p>
           </div>
 
@@ -266,7 +266,7 @@ export const CampCalendar = () => {
                   <div className="flex items-center justify-between gap-2 mb-3">
                     {camp.isDnaFeatured ? (
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1c7ed6]/20 text-[#38bdf8] border border-[#1c7ed6]/40 text-[10px] font-extrabold uppercase tracking-wider">
-                        <Zap size={11} /> DNA Verified Clinic
+                        <Zap size={11} /> RushLine Verified Clinic
                       </span>
                     ) : (
                       <span className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-extrabold uppercase tracking-wider">

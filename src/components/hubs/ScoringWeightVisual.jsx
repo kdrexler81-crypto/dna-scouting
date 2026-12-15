@@ -20,7 +20,7 @@ export const ScoringWeightVisual = ({
     >
       <div className="bg-slate-50 border-b border-slate-200 px-5 py-3 flex items-center justify-between gap-2">
         <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-700">
-          DNA Score Breakdown
+          RushLine Score Breakdown
         </span>
         <span className="font-metric text-[10px] font-bold uppercase tracking-wider text-[#1c7ed6] bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">
           1.0 – 10.0 Scale
@@ -47,7 +47,7 @@ export const ScoringWeightVisual = ({
           <div
             className="w-full h-9 rounded-xl overflow-hidden border border-slate-200 flex"
             role="img"
-            aria-label="DNA Score weighting bar: 70 to 75 percent laser-timed measurables and 25 to 30 percent clinic drills"
+            aria-label="RushLine Score weighting bar: 70 to 75 percent laser-timed measurables and 25 to 30 percent clinic drills"
           >
             <div className="w-[72%] bg-[#1c7ed6] text-white flex items-center justify-center px-2">
               <span className="font-metric text-xs font-bold whitespace-nowrap">70–75%</span>
@@ -105,7 +105,7 @@ export const ScoringWeightVisual = ({
               Max Speed (10m Fly)
             </p>
             <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-              Shown for top-end speed context on your profile—excluded from composite DNA Score math.
+              Shown for top-end speed context on your profile—excluded from composite RushLine Score math.
             </p>
           </div>
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
