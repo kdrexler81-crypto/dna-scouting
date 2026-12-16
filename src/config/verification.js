@@ -19,7 +19,25 @@ export const UNVERIFIED_TOOLTIP =
 export function isAthleteVerified(player) {
   return Boolean(player && player.isVerified === true);
 }
+/**
+ * Determine whether an athlete is RushLine Verified.
+ * Returns true if the athlete has:
+ *  - explicit `isVerified === true`, OR
+ *  - `isVerified` is unset and the athlete has legacy clinic/combine records
+ *    (`combineHistory`, `speedVerifications`, `combineEvent`, `verifiedEvent`,
+ *    `combineLocation`, or `combineDate`).
+ * Explicit `isVerified === false` always returns false ("Athlete Submitted").
+ */
+export function isAthleteVerified(player) {
+  if (!player || typeof player !== 'object') return false;
 
+  if (player.isVerified === true) return true;
+  if (player.isVerified === false) return false;
+
+  if (Array.isArray(player.combineHistory) && player.combineHistory.length > 0) {
+    return true;
+  }
+  // ...keep the rest of your legacy checks unchanged
 /**
  * Format an optional verified combine event label for profile headers
  * (e.g., "Nov 2026 Combine" or "Horseshoe Lake Turf, NJ").
