@@ -1,18 +1,11 @@
 // src/components/LandingInfoSections.jsx
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  GraduationCap, ArrowRight, Camera, ExternalLink
-} from 'lucide-react';
+import { GraduationCap, ArrowRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useCollegeActions } from '../hooks/useCollegeActions';
 import { CollegeTradingCard } from './CollegeTradingCard';
 import { CoachEmailModal } from './CoachEmailModal';
-
-// --- INSTAGRAM SETTINGS (Edit these anytime) ---
-const INSTAGRAM_HANDLE = '@rushline_ratings';
-const INSTAGRAM_PROFILE_URL = 'https://www.instagram.com/rushline_ratings/';
-const BEHOLD_FEED_ID = 'hqxM0A49SqJJfyX5S1Vv';
 
 const getTimestampMs = (school = {}) => {
   const raw = school.createdAt ?? school.addedAt ?? school.updatedAt ?? 0;
@@ -57,15 +50,6 @@ export const LandingInfoSections = ({ colleges = [] }) => {
     userEmail: activeEmail
   });
 
-  useEffect(() => {
-    if (window.__bhldScript) return;
-    window.__bhldScript = true;
-    const s = document.createElement('script');
-    s.type = 'module';
-    s.src = 'https://w.behold.so/widget.js';
-    document.head.append(s);
-  }, []);
-
   // Pull the 4 most recently added college programs
   const newestColleges = useMemo(() => {
     if (!Array.isArray(colleges) || colleges.length === 0) return [];
@@ -79,7 +63,7 @@ export const LandingInfoSections = ({ colleges = [] }) => {
   }, [colleges]);
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-3.5 sm:px-6 space-y-12 sm:space-y-16 pb-10 sm:pb-16 pt-2 sm:pt-4 overflow-x-clip box-border">
+    <div className="w-full max-w-[1600px] mx-auto px-3.5 sm:px-6 pb-8 sm:pb-12 pt-2 sm:pt-4 overflow-x-clip box-border">
       {/* 1. RECENTLY ADDED COLLEGE PROGRAMS */}
       <section className="space-y-5 sm:space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -115,34 +99,6 @@ export const LandingInfoSections = ({ colleges = [] }) => {
               onEmailClick={(s) => setEmailModalSchool(s)}
             />
           ))}
-        </div>
-      </section>
-
-      {/* 2. LIVE FROM THE TURF (INSTAGRAM) */}
-      <section className="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-10 space-y-5 sm:space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="min-w-0">
-            <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#007A99] flex items-center gap-1.5">
-              <Camera size={14} /> Live From The Turf
-            </span>
-            <h2 className="text-2xl sm:text-5xl font-extrabold tracking-tight leading-tight text-slate-900 mt-1.5">
-              Follow RushLine Ratings
-            </h2>
-            <p className="text-xs font-semibold text-slate-500 mt-1 font-metric break-words">{INSTAGRAM_HANDLE}</p>
-          </div>
-
-          <a
-            href={INSTAGRAM_PROFILE_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="min-h-[44px] w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-bold uppercase tracking-wider text-white bg-slate-900 hover:bg-[#132F4C] transition-colors self-stretch sm:self-auto"
-          >
-            <Camera size={15} /> Follow {INSTAGRAM_HANDLE} <ExternalLink size={13} />
-          </a>
-        </div>
-
-        <div className="w-full overflow-hidden rounded-xl bg-white border border-slate-200 p-3 sm:p-4">
-          <behold-widget feed-id={BEHOLD_FEED_ID}></behold-widget>
         </div>
       </section>
 

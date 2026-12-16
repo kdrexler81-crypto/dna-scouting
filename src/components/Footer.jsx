@@ -1,8 +1,7 @@
 // src/components/Footer.jsx
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Mail, MapPin, Camera, ArrowRight, CheckCircle2, X, FileText } from 'lucide-react';
-import { RushLineWordmark } from './BrandMark';
 import { BRAND_ATTRIBUTION, SOCIAL_HANDLE, SUPPORT_EMAIL } from '../config/site';
 
 // Optional: Paste your hosted MailerLite or Jotform links below anytime
@@ -49,7 +48,25 @@ export const Footer = () => {
         <div className="max-w-[1600px] mx-auto px-4 py-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
           {/* Column 1: Brand */}
           <div className="space-y-3">
-            <RushLineWordmark theme="dark" size="lg" showAttribution={true} />
+            <Link
+              to="/"
+              aria-label="RushLine Ratings Home"
+              className="inline-flex flex-col items-start gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF] rounded-sm"
+            >
+              <img
+                data-testid="footer-brand-logo"
+                src="/images/brand/logo-dark.webp"
+                alt="RushLine Ratings"
+                width={2116}
+                height={549}
+                loading="lazy"
+                decoding="async"
+                className="block h-8 sm:h-9 w-auto max-w-[200px] sm:max-w-[220px] object-contain shrink-0"
+              />
+              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#B8C4D0]">
+                {BRAND_ATTRIBUTION}
+              </span>
+            </Link>
             <p className="text-xs text-[#B8C4D0] leading-relaxed pt-1">
               Verified clinic metrics, national prospect rankings, and a live college directory built for women&apos;s flag football.
             </p>
