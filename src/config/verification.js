@@ -1,5 +1,5 @@
 // src/config/verification.js
-// Centralized verification branding & legacy-safe normalization for RushLine Ratings.
+// Centralized verification branding & normalization for RushLine Ratings.
 
 export const VERIFIED_BADGE_LABEL = 'RushLine Verified';
 
@@ -12,18 +12,25 @@ export const UNVERIFIED_TOOLTIP =
   'Profile metrics submitted by the athlete or family; not yet combine-verified.';
 
 function hasNonEmptySpeedVerifications(sv) {
-  if (!sv) return false;
-  if (Array.isArray(sv)) return sv.length > 0;
-  if (typeof sv === 'object') {
-    return Object.values(sv).some(
-      (v) => v !== null && v !== undefined && String(v).trim() !== ''
-    );
-  }
-  return false;
+  if (!sv || typeof sv !== 'object') return false;
+  return Object.values(sv).some(
+    (v) => typeof v === 'string' && v.trim().length > 0
+  );
 }
 
 function hasCombineEventMarker(player) {
   if (typeof player.verifiedEvent === 'string' && player.verifiedEvent.trim()) {
+    return true;
+  }
+  if (
+    player.combineEvent &&
+    typeof player.combineEvent === 'object' &&
+    (
+      (typeof player.combineEvent.name === 'string' && player.combineEvent.name.trim()) ||
+      (typeof player.combineEvent.location === 'string' && player.combineEvent.location.trim()) ||
+      (typeof player.combineEvent.date === 'string' && player.combineEvent.date.trim())
+    )
+  ) {
     return true;
   }
   if (typeof player.combineLocation === 'string' && player.combineLocation.trim()) {
@@ -32,19 +39,6 @@ function hasCombineEventMarker(player) {
   if (typeof player.combineDate === 'string' && player.combineDate.trim()) {
     return true;
   }
-  if (typeof player.combineEvent === 'string' && player.combineEvent.trim()) {
-    return true;
-  }
-  if (player.combineEvent && typeof player.combineEvent === 'object') {
-    const { name, location, date } = player.combineEvent;
-    if (
-      (typeof name === 'string' && name.trim()) ||
-      (typeof location === 'string' && location.trim()) ||
-      (typeof date === 'string' && date.trim())
-    ) {
-      return true;
-    }
-  }
   return false;
 }
 
@@ -52,28 +46,26 @@ function hasCombineEventMarker(player) {
  * Determine whether an athlete is RushLine Verified.
  * Returns true if the athlete has:
  *  - explicit `isVerified === true`, OR
- *  - legacy clinic/combine records (`combineHistory`, `speedVerifications`,
- *    `combineEvent`, `verifiedEvent`, `combineLocation`, or `combineDate`).
- * Free-signup athletes without clinic records (or with `isVerified === false`
- * and no clinic records) return false ("Athlete Submitted").
+ *  - `isVerified` is unset and the athlete has legacy clinic/combine records
+ *    (`combineHistory`, `speedVerifications`, `combineEvent`, `verifiedEvent`,
+ *    `combineLocation`, or `combineDate`).
+ * Explicit `isVerified === false` always returns false ("Athlete Submitted").
  */
 export function isAthleteVerified(player) {
   if (!player || typeof player !== 'object') return false;
 
   if (player.isVerified === true) return true;
+  if (player.isVerified === false) return false;
 
   if (Array.isArray(player.combineHistory) && player.combineHistory.length > 0) {
     return true;
   }
-
   if (hasNonEmptySpeedVerifications(player.speedVerifications)) {
     return true;
   }
-
   if (hasCombineEventMarker(player)) {
     return true;
   }
-
   return false;
 }
 
