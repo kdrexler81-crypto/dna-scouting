@@ -1,4 +1,4 @@
-// src/config/verification.js
+﻿// src/config/verification.js
 // Centralized verification branding & normalization for RushLine Ratings.
 
 export const VERIFIED_BADGE_LABEL = 'RushLine Verified';
