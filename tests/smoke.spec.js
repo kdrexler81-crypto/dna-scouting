@@ -118,6 +118,9 @@ test.describe('RushLine Ratings — Production Build QC Gate', () => {
         .toBe(true);
       const box = await rowShield.boundingBox();
       expect(box && box.width > 0 && box.height > 0 && box.height <= 40).toBe(true);
+      if (i === 0) {
+        console.log(`[Leaderboard Row Shield] rendered=${Math.round(box.width)}x${Math.round(box.height)}px`);
+      }
       await expect(row).not.toContainText(/Athlete Submitted/i);
     }
     await firstRankRow.click();
@@ -825,7 +828,25 @@ test.describe('RushLine Ratings — Production Build QC Gate', () => {
         'The Standard for Verified Flag Football Rankings & Recruiting.'
       );
 
-      // Verify navbar logo-dark.webp renders with non-zero bounding box and naturalWidth > 0
+      // Verify navbar brand wrapper has zero border/frame and logo-dark.webp keeps approved dimensions
+      const navbarBrandLink = page.getByTestId('navbar-brand-link').first();
+      await expect(navbarBrandLink).toBeVisible();
+      const brandWrapperStyle = await navbarBrandLink.evaluate((el) => {
+        const s = getComputedStyle(el);
+        return {
+          borderTopWidth: s.borderTopWidth,
+          borderRightWidth: s.borderRightWidth,
+          borderBottomWidth: s.borderBottomWidth,
+          borderLeftWidth: s.borderLeftWidth,
+          boxShadow: s.boxShadow,
+        };
+      });
+      expect(brandWrapperStyle.borderTopWidth).toBe('0px');
+      expect(brandWrapperStyle.borderRightWidth).toBe('0px');
+      expect(brandWrapperStyle.borderBottomWidth).toBe('0px');
+      expect(brandWrapperStyle.borderLeftWidth).toBe('0px');
+      expect(brandWrapperStyle.boxShadow).toBe('none');
+
       const navbarLogo = page
         .locator('header img[src="/images/brand/logo-dark.webp"][alt="RushLine Ratings"]')
         .first();
@@ -1056,6 +1077,24 @@ test.describe('RushLine Ratings — Production Build QC Gate', () => {
         ).toBeLessThanOrEqual(routeCheck.innerWidth);
       }
     }
+
+    // 3. Verify Featured Athletes +50% badge sizing and RecruiterPortal 4-panel shield swap (zero "Verified Athlete" pills)
+    const featuredSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src', 'components', 'FeaturedAthleteBanner.jsx'),
+      'utf8'
+    );
+    expect(featuredSrc).toContain('h-[60px] sm:h-[72px]');
+    expect(featuredSrc).toContain('top-2 left-2 z-10');
+    expect(featuredSrc).toContain('/images/brand/verified-badge.webp');
+
+    const recruiterSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src', 'pages', 'RecruiterPortal.jsx'),
+      'utf8'
+    );
+    expect(recruiterSrc).not.toMatch(/Verified Athlete/i);
+    const shieldMatches = recruiterSrc.match(/variant="shield-compact"/g) || [];
+    expect(shieldMatches.length, 'Expected shield-compact across Database, Board, Interested & Compare').toBe(5);
+    expect(recruiterSrc).toContain('useState(false); // Must default OFF');
 
     expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
     expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);

@@ -111,13 +111,14 @@ export const Navbar = ({
         <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-6 h-20 sm:h-24 xl:h-24 flex items-center justify-between gap-2 sm:gap-3 lg:gap-4 min-w-0 box-border">
           {/* Left: RushLine Ratings Logo */}
           <Link
+            data-testid="navbar-brand-link"
             to="/"
             onClick={() => {
               setMenuOpen(false);
               setFamiliesDropdownOpen(false);
             }}
             aria-label="RushLine Ratings Home"
-            className="flex items-center shrink-0 overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF] rounded-lg"
+            className="flex items-center shrink-0 border-0 bg-transparent p-0 focus:outline-none"
           >
             <img
               data-testid="navbar-brand-logo"

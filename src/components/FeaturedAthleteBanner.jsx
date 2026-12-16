@@ -69,7 +69,7 @@ export const FeaturedAthleteBanner = ({ players = [], onSelect }) => {
                     width={644}
                     height={768}
                     loading="eager"
-                    className="h-10 sm:h-12 w-auto object-contain select-none drop-shadow-md"
+                    className="h-[60px] sm:h-[72px] w-auto object-contain select-none drop-shadow-md"
                   />
                 ) : (
                   <VerificationBadge player={player} size="sm" />

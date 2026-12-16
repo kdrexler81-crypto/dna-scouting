@@ -19,7 +19,7 @@ import { Search, LayoutDashboard, GitCompare, Building, Star, Heart, MessageSqua
 import { useApp } from '../context/AppContext';
 import { TutorialModal } from '../components/TutorialModal';
 import { VerificationBadge } from '../components/VerificationBadge';
-import { isAthleteVerified } from '../config/verification';
+import { isAthleteVerified, getVerifiedEventAttribution } from '../config/verification';
 import { getBestEverMetrics, parsePositiveNumber } from '../utils/bestMetrics';
 import { safeHttpUrl } from '../utils/safeUrl';
 
@@ -70,7 +70,12 @@ const DatabaseRow = ({ player, bestMetrics, onSelect, boardData, onMoveToBoard, 
            <div onClick={() => onSelect(player)} className="cursor-pointer min-w-0">
              <p className="font-extrabold text-slate-900 text-sm group-hover:text-[#007A99] transition-colors truncate" style={displayFont}>{player.name}</p>
              <div className="mt-1">
-               <VerificationBadge player={player} size="sm" />
+               <VerificationBadge
+                 player={player}
+                 eventLabel={getVerifiedEventAttribution(player)}
+                 size="sm"
+                 variant="shield-compact"
+               />
              </div>
              <p className="text-slate-400 text-[10px] font-bold tracking-widest uppercase mt-1 truncate">{player.city}, {player.state}</p>
            </div>
@@ -161,7 +166,12 @@ const DraggableCard = ({ player, columnId, onClick, note, onEditNote, onMessageC
          <div className="flex-1 min-w-0 cursor-pointer" onClick={() => onClick(player)}>
            <p className="text-sm font-bold text-slate-800 truncate group-hover:text-[#007A99] transition-colors" style={displayFont}>{player.name}</p>
            <div className="mt-1">
-             <VerificationBadge player={player} size="sm" />
+             <VerificationBadge
+               player={player}
+               eventLabel={getVerifiedEventAttribution(player)}
+               size="sm"
+               variant="shield-compact"
+             />
            </div>
            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate mt-1">{player.primaryPos} • {player.gradYear}</p>
          </div>
@@ -1478,7 +1488,12 @@ export const RecruiterPortal = ({ onSelect }) => {
                                    {p.name}
                                  </p>
                                  <div className="mt-1">
-                                   <VerificationBadge player={p} size="sm" />
+                                   <VerificationBadge
+                                     player={p}
+                                     eventLabel={getVerifiedEventAttribution(p)}
+                                     size="sm"
+                                     variant="shield-compact"
+                                   />
                                  </div>
                                  <p className="text-slate-400 text-[10px] font-bold tracking-widest uppercase mt-1">
                                    {p.city}, {p.state}
@@ -1656,7 +1671,12 @@ export const RecruiterPortal = ({ onSelect }) => {
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-extrabold text-slate-900 truncate" style={displayFont}>{p.name}</p>
                           <div className="mt-1">
-                            <VerificationBadge player={p} size="sm" />
+                            <VerificationBadge
+                              player={p}
+                              eventLabel={getVerifiedEventAttribution(p)}
+                              size="sm"
+                              variant="shield-compact"
+                            />
                           </div>
                           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate mt-1">
                             {p.primaryPos} • {p.gradYear} • {p.state || 'N/A'}
@@ -1703,6 +1723,14 @@ export const RecruiterPortal = ({ onSelect }) => {
                                 <button onClick={() => setCompareIds(compareIds.filter(cid => cid !== p.id))} className="absolute top-4 right-4 text-rose-400 hover:bg-rose-50 hover:text-rose-600 p-1.5 rounded-full transition-colors"><X size={16}/></button>
                                 <img src={p.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${p.name}`} className="w-16 h-16 mx-auto rounded-full object-cover mb-3 border border-slate-200" alt={p.name} />
                                 <div className="font-extrabold text-slate-900 uppercase text-sm tracking-tight cursor-pointer hover:text-[#007A99] transition-colors" style={displayFont} onClick={() => onSelect(p)}>{p.name}</div>
+                                <div className="flex justify-center mt-1.5">
+                                  <VerificationBadge
+                                    player={p}
+                                    eventLabel={getVerifiedEventAttribution(p)}
+                                    size="sm"
+                                    variant="shield-compact"
+                                  />
+                                </div>
                                 <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1 mb-3">{p.primaryPos} • Class of {p.gradYear}</div>
                                 <div className="space-y-2">
                                   <BoardStatusDropdown playerId={p.id} className="w-full" />
