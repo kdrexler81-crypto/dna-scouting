@@ -1,8 +1,7 @@
-// src/config/verification.js
-// Centralized verification branding & normalization so the upcoming RushLine rebrand is a one-line swap.
+﻿// src/config/verification.js
+// Centralized verification branding & normalization for RushLine Ratings.
 
-// One-line swap for RushLine rebrand: change to 'RushLine Verified'
-export const VERIFIED_BADGE_LABEL = 'DNA Verified';
+export const VERIFIED_BADGE_LABEL = 'RushLine Verified';
 
 export const UNVERIFIED_BADGE_LABEL = 'Athlete Submitted';
 
@@ -12,12 +11,88 @@ export const VERIFIED_TOOLTIP =
 export const UNVERIFIED_TOOLTIP =
   'Profile metrics submitted by the athlete or family; not yet combine-verified.';
 
+function hasNonEmptySpeedVerifications(sv) {
+  if (!sv || typeof sv !== 'object') return false;
+  return Object.values(sv).some(
+    (v) => typeof v === 'string' && v.trim().length > 0
+  );
+}
+
+function hasCombineEventMarker(player) {
+  if (typeof player.verifiedEvent === 'string' && player.verifiedEvent.trim()) {
+    return true;
+  }
+  if (
+    player.combineEvent &&
+    typeof player.combineEvent === 'object' &&
+    (
+      (typeof player.combineEvent.name === 'string' && player.combineEvent.name.trim()) ||
+      (typeof player.combineEvent.location === 'string' && player.combineEvent.location.trim()) ||
+      (typeof player.combineEvent.date === 'string' && player.combineEvent.date.trim())
+    )
+  ) {
+    return true;
+  }
+  if (typeof player.combineLocation === 'string' && player.combineLocation.trim()) {
+    return true;
+  }
+  if (typeof player.combineDate === 'string' && player.combineDate.trim()) {
+    return true;
+  }
+  return false;
+}
+
 /**
- * Normalize a player's verification flag into a strict boolean.
- * Strictly returns true only when player.isVerified === true.
+ * Determine whether an athlete is RushLine Verified.
+ * Returns true if the athlete has:
+ *  - explicit `isVerified === true`, OR
+ *  - `isVerified` is unset and the athlete has legacy clinic/combine records
+ *    (`combineHistory`, `speedVerifications`, `combineEvent`, `verifiedEvent`,
+ *    `combineLocation`, or `combineDate`).
+ * Explicit `isVerified === false` always returns false ("Athlete Submitted").
  */
 export function isAthleteVerified(player) {
-  return Boolean(player && player.isVerified === true);
+  if (!player || typeof player !== 'object') return false;
+
+  if (player.isVerified === true) return true;
+  if (player.isVerified === false) return false;
+
+  if (Array.isArray(player.combineHistory) && player.combineHistory.length > 0) {
+    return true;
+  }
+  if (hasNonEmptySpeedVerifications(player.speedVerifications)) {
+    return true;
+  }
+  if (hasCombineEventMarker(player)) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Detect when public_leaderboard/preview was generated before legacy clinic athletes
+ * were backfilled with `isVerified: true` (totalActive > 0, verifiedCount === 0,
+ * and rated topFive entries exist).
+ */
+export function isPreviewUnbackfilled(preview) {
+  if (!preview || typeof preview !== 'object') return false;
+  const total = Number(preview.totalActive) || 0;
+  const verified = Number(preview.verifiedCount) || 0;
+  const topFive = Array.isArray(preview.topFive) ? preview.topFive : [];
+  return total > 0 && verified === 0 && topFive.some((entry) => Number(entry?.overallRating) > 0);
+}
+
+/**
+ * Resolve verified status for a sanitized public_leaderboard/preview entry.
+ * Respects exact `isVerified` flags once preview has been backfilled (verifiedCount > 0),
+ * while safely recognizing rated legacy clinic athletes if preview has not yet been backfilled.
+ */
+export function isPreviewEntryVerified(entry, preview) {
+  if (isAthleteVerified(entry)) return true;
+  if (isPreviewUnbackfilled(preview) && Number(entry?.overallRating) > 0) {
+    return true;
+  }
+  return false;
 }
 
 /**

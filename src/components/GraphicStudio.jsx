@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { useApp } from '../context/AppContext';
+import { getPlayerProfileUrl, SITE_DISPLAY_DOMAIN } from '../config/site';
+import { VERIFIED_BADGE_LABEL } from '../config/verification';
 
 const STEPS = [
   { num: 1, label: 'Details', icon: User },
@@ -23,7 +25,7 @@ const TEMPLATES = [
   { id: 'committed', label: 'Committed', kicker: '100% COMMITTED TO', headline: 'COMMITTED' },
   { id: 'offer', label: 'Offer', kicker: 'BLESSED TO RECEIVE AN OFFER FROM', headline: 'OFFERED' },
   { id: 'top_schools', label: 'Top Schools', kicker: 'OFFICIAL RECRUITING UPDATE', headline: 'TOP SCHOOLS' },
-  { id: 'profile_pic', label: 'Profile Card', kicker: 'VERIFIED DNA ATHLETE', headline: 'OFFICIAL PROFILE' },
+  { id: 'profile_pic', label: 'Profile Card', kicker: 'RUSHLINE VERIFIED ATHLETE', headline: 'OFFICIAL PROFILE' },
 ];
 
 const BACKGROUNDS = [
@@ -36,14 +38,14 @@ const BACKGROUNDS = [
 ];
 
 const COLOR_PRESETS = [
-  { name: 'DNA Blue', primary: '#1c7ed6', secondary: '#d6336c' },
+  { name: 'RushLine Navy', primary: '#0A192F', secondary: '#00E5FF' },
+  { name: 'Turf Cyan', primary: '#132F4C', secondary: '#00E5FF' },
   { name: 'Crimson', primary: '#b91c1c', secondary: '#facc15' },
   { name: 'Navy Gold', primary: '#1e3a8a', secondary: '#eab308' },
   { name: 'Forest', primary: '#15803d', secondary: '#ffffff' },
-  { name: 'Royal Purple', primary: '#6d28d9', secondary: '#38bdf8' },
   { name: 'Orange Black', primary: '#ea580c', secondary: '#f8fafc' },
-  { name: 'Carolina', primary: '#38bdf8', secondary: '#ffffff' },
-  { name: 'Stealth', primary: '#0f172a', secondary: '#1c7ed6' },
+  { name: 'Electric Ice', primary: '#007A99', secondary: '#ffffff' },
+  { name: 'Stealth', primary: '#0A192F', secondary: '#B8C4D0' },
 ];
 
 export const GraphicStudio = ({ player = {}, colleges = [] }) => {
@@ -77,8 +79,8 @@ export const GraphicStudio = ({ player = {}, colleges = [] }) => {
   const [loadedQr, setLoadedQr] = useState(null);
 
   // Step 5 & 6: Colors & Background
-  const [primaryColor, setPrimaryColor] = useState('#1c7ed6');
-  const [secondaryColor, setSecondaryColor] = useState('#d6336c');
+  const [primaryColor, setPrimaryColor] = useState('#0A192F');
+  const [secondaryColor, setSecondaryColor] = useState('#00E5FF');
   const [bgStyle, setBgStyle] = useState('stadium');
 
   // Step 7: Headline Customization
@@ -95,9 +97,7 @@ export const GraphicStudio = ({ player = {}, colleges = [] }) => {
   const [contrast, setContrast] = useState(105);
   const [fadeStrength, setFadeStrength] = useState(85);
 
-  const profileUrl = player?.id
-    ? `https://www.dnaflagratings.com/player/${player.id}`
-    : 'https://www.dnaflagratings.com';
+  const profileUrl = getPlayerProfileUrl(player?.id);
 
   const schoolOptions = useMemo(() => {
     return [...colleges]
@@ -417,20 +417,20 @@ useEffect(() => {
 
     // 5. TOP-LEFT: VERIFIED BADGE + OPTIONAL SCHOOL LOGO
     ctx.save();
-    const badgeLabel = 'DNA FLAG RATINGS • VERIFIED';
+    const badgeLabel = `RUSHLINE RATINGS • ${VERIFIED_BADGE_LABEL.toUpperCase()}`;
     ctx.font = '800 20px "Inter", system-ui, sans-serif';
     const badgeTextWidth = ctx.measureText(badgeLabel).width;
     const badgePillWidth = Math.ceil(badgeTextWidth + 92);
 
-    ctx.fillStyle = isLight ? 'rgba(15, 23, 42, 0.92)' : 'rgba(15, 23, 42, 0.84)';
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.fillStyle = isLight ? 'rgba(11, 22, 44, 0.94)' : 'rgba(11, 22, 44, 0.88)';
+    ctx.strokeStyle = 'rgba(0, 229, 255, 0.45)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.roundRect(56, 56, badgePillWidth, 62, 31);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#00E5FF';
     ctx.beginPath();
     ctx.arc(90, 87, 9, 0, Math.PI * 2);
     ctx.fill();
@@ -455,22 +455,22 @@ useEffect(() => {
       ctx.restore();
     }
 
-    // 6. TOP-RIGHT: VERIFIED DNA SCORE BADGE
+    // 6. TOP-RIGHT: RUSHLINE SCORE BADGE
     if (showDnaScore && Number(player?.dnaScore) > 0) {
       ctx.save();
-      ctx.fillStyle = isLight ? '#0f172a' : 'rgba(255, 255, 255, 0.96)';
+      ctx.fillStyle = isLight ? '#0A192F' : 'rgba(255, 255, 255, 0.96)';
       ctx.beginPath();
-      ctx.roundRect(W - 226, 48, 170, 118, 22);
+      ctx.roundRect(W - 246, 48, 190, 118, 22);
       ctx.fill();
 
       ctx.fillStyle = isLight ? '#94a3b8' : '#64748b';
-      ctx.font = '800 18px "Inter", system-ui, sans-serif';
+      ctx.font = '800 16px "Inter", system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('DNA SCORE', W - 141, 80);
+      ctx.fillText('RUSHLINE SCORE', W - 151, 80);
 
       ctx.fillStyle = secondaryColor;
       ctx.font = '800 54px "Outfit", "Inter", sans-serif';
-      ctx.fillText(String(player.dnaScore), W - 141, 134);
+      ctx.fillText(String(player.dnaScore), W - 151, 134);
       ctx.restore();
     }
 
@@ -492,10 +492,10 @@ useEffect(() => {
 
       ctx.drawImage(loadedQr, qrX + 14, qrY + 14, qrBoxSize - 28, qrBoxSize - 28);
 
-      ctx.fillStyle = '#0f172a';
-      ctx.font = '800 16px "Inter", system-ui, sans-serif';
+      ctx.fillStyle = '#0A192F';
+      ctx.font = '800 14px "Inter", system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('SCAN DNA PROFILE', qrX + qrBoxSize / 2, qrY + qrBoxSize + 15);
+      ctx.fillText('SCAN RUSHLINE PROFILE', qrX + qrBoxSize / 2, qrY + qrBoxSize + 15);
       ctx.restore();
     }
 
@@ -533,7 +533,7 @@ useEffect(() => {
 
     // School / Team Name
     const displaySchool =
-      schoolName || (templateId === 'profile_pic' ? player?.dnaTeam || 'DNA FLAG FOOTBALL' : '');
+      schoolName || (templateId === 'profile_pic' ? player?.dnaTeam || 'RUSHLINE RATINGS' : '');
     if (displaySchool) {
       cursorY -= 30;
       ctx.fillStyle = textMain;
@@ -561,7 +561,7 @@ useEffect(() => {
     ctx.fillStyle = isLight ? 'rgba(15,23,42,0.45)' : 'rgba(255,255,255,0.48)';
     ctx.font = '700 19px "Inter", system-ui, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('dnaflagratings.com', padX, H - 34);
+    ctx.fillText(`${SITE_DISPLAY_DOMAIN.replace(/^www\./, '')}  •  POWERED BY DNA ATHLETICS`, padX, H - 34);
   }, [
     aspect, bgStyle, primaryColor, secondaryColor, loadedImg, loadedLogo, loadedQr,
     useCutout, photoScale, photoX, photoY, brightness, contrast, fadeStrength,
@@ -588,7 +588,7 @@ useEffect(() => {
       {/* HEADER */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-6 mb-6 border-b border-slate-100">
         <div className="min-w-0 flex-1">
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
             <Sparkles size={13} className="shrink-0" /> 8-Step Pro Graphic Studio
           </span>
           <h2 className="text-xl sm:text-3xl font-extrabold uppercase tracking-tight text-slate-900 font-display mt-0.5 break-words">
@@ -600,7 +600,7 @@ useEffect(() => {
           type="button"
           onClick={handleDownload}
           className="px-5 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white flex items-center gap-2 hover:opacity-95 transition-opacity shadow-sm shrink-0"
-          style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+          style={{ background: 'linear-gradient(135deg, #0A192F 0%, #132F4C 100%)' }}
         >
           <Download size={15} /> Download HD PNG
         </button>
@@ -621,7 +621,7 @@ useEffect(() => {
                 isActive
                   ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
                   : isDone
-                  ? 'bg-blue-50/70 text-[#1c7ed6] border-blue-200 hover:bg-blue-50'
+                  ? 'bg-slate-100 text-[#007A99] border-[#B8C4D0] hover:bg-slate-100'
                   : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'
               }`}
             >
@@ -678,8 +678,8 @@ useEffect(() => {
                 </datalist>
               </div>
               <label className="flex items-center gap-2.5 cursor-pointer text-xs font-bold text-slate-700 pt-1">
-                <input type="checkbox" checked={showDnaScore} onChange={(e) => setShowDnaScore(e.target.checked)} className="w-4 h-4 rounded border-slate-300 text-[#1c7ed6]" />
-                Stamp Verified DNA Score Badge ({player?.dnaScore || '0.0'})
+                <input type="checkbox" checked={showDnaScore} onChange={(e) => setShowDnaScore(e.target.checked)} className="w-4 h-4 rounded border-slate-300 text-[#007A99]" />
+                Stamp RushLine Verified Score Badge ({player?.dnaScore || '0.0'})
               </label>
             </div>
           )}
@@ -699,12 +699,12 @@ useEffect(() => {
                   onClick={() => { setPhotoMode('profile'); setUseCutout(false); }}
                   disabled={!player?.avatar}
                   className={`py-3 px-3 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition-all disabled:opacity-40 ${
-                    photoMode === 'profile' ? 'bg-blue-50 text-[#1c7ed6] border-[#1c7ed6]' : 'bg-white text-slate-700 border-slate-200'
+                    photoMode === 'profile' ? 'bg-slate-100 text-[#007A99] border-[#007A99]' : 'bg-white text-slate-700 border-slate-200'
                   }`}
                 >
                   <User size={15} /> Profile Pic
                 </button>
-                <label className="cursor-pointer py-3 px-3 rounded-xl text-xs font-bold border bg-slate-900 hover:bg-[#1c7ed6] text-white border-slate-900 flex items-center justify-center gap-1.5 transition-all">
+                <label className="cursor-pointer py-3 px-3 rounded-xl text-xs font-bold border bg-slate-900 hover:bg-[#132F4C] text-white border-slate-900 flex items-center justify-center gap-1.5 transition-all">
                   <Upload size={15} /> Upload Photo
                   <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
                 </label>
@@ -730,7 +730,7 @@ useEffect(() => {
                 type="button"
                 onClick={handleRemoveBackground}
                 disabled={removingBg}
-                className="w-full py-3.5 px-4 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-slate-900 hover:bg-[#1c7ed6] disabled:bg-slate-400 flex items-center justify-center gap-2 transition-colors"
+                className="w-full py-3.5 px-4 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-slate-900 hover:bg-[#132F4C] disabled:bg-slate-400 flex items-center justify-center gap-2 transition-colors"
               >
                 {removingBg ? (
                   <><Loader2 size={15} className="animate-spin" /> Removing Background (10–20s first time)...</>
@@ -774,7 +774,7 @@ useEffect(() => {
                 </label>
                 <div className="flex items-center gap-2.5">
                   <label className="flex-1 cursor-pointer py-3 px-4 rounded-xl text-xs font-bold border bg-white hover:bg-slate-100 text-slate-800 border-slate-200 flex items-center justify-center gap-2 transition-colors">
-                    <Upload size={14} className="text-[#1c7ed6]" /> {logoUrl ? 'Change Logo' : 'Upload School / Club Logo'}
+                    <Upload size={14} className="text-[#007A99]" /> {logoUrl ? 'Change Logo' : 'Upload School / Club Logo'}
                     <input type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
                   </label>
                   {logoUrl && (
@@ -793,7 +793,7 @@ useEffect(() => {
                 <label className="flex items-center justify-between cursor-pointer">
                   <div>
                     <span className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
-                      <QrCode size={14} className="text-[#1c7ed6]" /> Scannable DNA Profile QR Code
+                      <QrCode size={14} className="text-[#007A99]" /> Scannable DNA Profile QR Code
                     </span>
                     <span className="text-[11px] text-slate-500 block mt-0.5">
                       Coaches scan to open her verified metrics &amp; film.
@@ -803,7 +803,7 @@ useEffect(() => {
                     type="checkbox"
                     checked={showQr}
                     onChange={(e) => setShowQr(e.target.checked)}
-                    className="w-5 h-5 rounded border-slate-300 text-[#1c7ed6]"
+                    className="w-5 h-5 rounded border-slate-300 text-[#007A99]"
                   />
                 </label>
               </div>
@@ -910,7 +910,7 @@ useEffect(() => {
                 <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-900">
                   Step 8: Adjust &amp; Polish
                 </h3>
-                <button type="button" onClick={resetAdjustments} className="text-[11px] font-bold text-[#1c7ed6] flex items-center gap-1 hover:underline">
+                <button type="button" onClick={resetAdjustments} className="text-[11px] font-bold text-[#007A99] flex items-center gap-1 hover:underline">
                   <RotateCcw size={12} /> Reset
                 </button>
               </div>
@@ -942,20 +942,20 @@ useEffect(() => {
                   <div className="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
                     <span>Photo Zoom</span><span>{Math.round(photoScale * 100)}%</span>
                   </div>
-                  <input type="range" min="0.6" max="2.0" step="0.05" value={photoScale} onChange={(e) => setPhotoScale(Number(e.target.value))} className="w-full accent-[#1c7ed6]" />
+                  <input type="range" min="0.6" max="2.0" step="0.05" value={photoScale} onChange={(e) => setPhotoScale(Number(e.target.value))} className="w-full accent-[#007A99]" />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <div className="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
                       <span>Move Left/Right</span><span>{photoX}</span>
                     </div>
-                    <input type="range" min="-300" max="300" step="10" value={photoX} onChange={(e) => setPhotoX(Number(e.target.value))} className="w-full accent-[#1c7ed6]" />
+                    <input type="range" min="-300" max="300" step="10" value={photoX} onChange={(e) => setPhotoX(Number(e.target.value))} className="w-full accent-[#007A99]" />
                   </div>
                   <div>
                     <div className="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
                       <span>Move Up/Down</span><span>{photoY}</span>
                     </div>
-                    <input type="range" min="-300" max="300" step="10" value={photoY} onChange={(e) => setPhotoY(Number(e.target.value))} className="w-full accent-[#1c7ed6]" />
+                    <input type="range" min="-300" max="300" step="10" value={photoY} onChange={(e) => setPhotoY(Number(e.target.value))} className="w-full accent-[#007A99]" />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
@@ -963,20 +963,20 @@ useEffect(() => {
                     <div className="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
                       <span>Brightness</span><span>{brightness}%</span>
                     </div>
-                    <input type="range" min="70" max="135" step="5" value={brightness} onChange={(e) => setBrightness(Number(e.target.value))} className="w-full accent-[#1c7ed6]" />
+                    <input type="range" min="70" max="135" step="5" value={brightness} onChange={(e) => setBrightness(Number(e.target.value))} className="w-full accent-[#007A99]" />
                   </div>
                   <div>
                     <div className="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
                       <span>Contrast</span><span>{contrast}%</span>
                     </div>
-                    <input type="range" min="80" max="140" step="5" value={contrast} onChange={(e) => setContrast(Number(e.target.value))} className="w-full accent-[#1c7ed6]" />
+                    <input type="range" min="80" max="140" step="5" value={contrast} onChange={(e) => setContrast(Number(e.target.value))} className="w-full accent-[#007A99]" />
                   </div>
                 </div>
                 <div>
                   <div className="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
                     <span>Bottom Readability Fade</span><span>{fadeStrength}%</span>
                   </div>
-                  <input type="range" min="0" max="100" step="5" value={fadeStrength} onChange={(e) => setFadeStrength(Number(e.target.value))} className="w-full accent-[#1c7ed6]" />
+                  <input type="range" min="0" max="100" step="5" value={fadeStrength} onChange={(e) => setFadeStrength(Number(e.target.value))} className="w-full accent-[#007A99]" />
                 </div>
               </div>
             </div>
@@ -997,7 +997,7 @@ useEffect(() => {
               <button
                 type="button"
                 onClick={() => setStep((s) => Math.min(8, s + 1))}
-                className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-[#1c7ed6] text-white text-xs font-extrabold uppercase tracking-wider flex items-center gap-1 transition-colors"
+                className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-[#132F4C] text-white text-xs font-extrabold uppercase tracking-wider flex items-center gap-1 transition-colors"
               >
                 Next Step <ChevronRight size={14} />
               </button>
@@ -1006,7 +1006,7 @@ useEffect(() => {
                 type="button"
                 onClick={handleDownload}
                 className="px-5 py-2.5 rounded-xl text-white text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 shadow-sm"
-                style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+                style={{ background: 'linear-gradient(135deg, #0A192F 0%, #132F4C 100%)' }}
               >
                 <Download size={14} /> Download PNG
               </button>

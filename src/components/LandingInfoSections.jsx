@@ -10,8 +10,8 @@ import { CollegeTradingCard } from './CollegeTradingCard';
 import { CoachEmailModal } from './CoachEmailModal';
 
 // --- INSTAGRAM SETTINGS (Edit these anytime) ---
-const INSTAGRAM_HANDLE = '@dna_girlsflagfootball';
-const INSTAGRAM_PROFILE_URL = 'https://www.instagram.com/dna_girlsflagfootball/';
+const INSTAGRAM_HANDLE = '@rushline_ratings';
+const INSTAGRAM_PROFILE_URL = 'https://www.instagram.com/rushline_ratings/';
 const BEHOLD_FEED_ID = 'hqxM0A49SqJJfyX5S1Vv';
 
 const getTimestampMs = (school = {}) => {
@@ -84,7 +84,7 @@ export const LandingInfoSections = ({ colleges = [] }) => {
       <section className="space-y-5 sm:space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="min-w-0">
-            <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#1c7ed6] flex items-center gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#007A99] flex items-center gap-1.5">
               <GraduationCap size={14} /> National Program Directory
             </span>
             <h2 className="text-2xl sm:text-5xl font-extrabold tracking-tight leading-tight text-slate-900 mt-1.5">
@@ -95,7 +95,7 @@ export const LandingInfoSections = ({ colleges = [] }) => {
           <button
             type="button"
             onClick={() => navigate('/colleges')}
-            className="min-h-[44px] w-full sm:w-auto justify-center inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white bg-[#1c7ed6] hover:bg-[#1971c2] px-5 py-3 rounded-xl transition-colors shadow-xs self-stretch sm:self-auto"
+            className="min-h-[44px] w-full sm:w-auto justify-center inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white bg-[#0A192F] hover:bg-[#132F4C] px-5 py-3 rounded-xl transition-colors shadow-xs self-stretch sm:self-auto"
           >
             Browse All <span className="font-metric">{colleges.length || '300+'}</span> Schools <ArrowRight size={14} />
           </button>
@@ -122,11 +122,11 @@ export const LandingInfoSections = ({ colleges = [] }) => {
       <section className="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-10 space-y-5 sm:space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="min-w-0">
-            <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#d6336c] flex items-center gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#007A99] flex items-center gap-1.5">
               <Camera size={14} /> Live From The Turf
             </span>
             <h2 className="text-2xl sm:text-5xl font-extrabold tracking-tight leading-tight text-slate-900 mt-1.5">
-              Follow DNA Flag Football
+              Follow RushLine Ratings
             </h2>
             <p className="text-xs font-semibold text-slate-500 mt-1 font-metric break-words">{INSTAGRAM_HANDLE}</p>
           </div>
@@ -135,7 +135,7 @@ export const LandingInfoSections = ({ colleges = [] }) => {
             href={INSTAGRAM_PROFILE_URL}
             target="_blank"
             rel="noreferrer"
-            className="min-h-[44px] w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-bold uppercase tracking-wider text-white bg-slate-900 hover:bg-[#1c7ed6] transition-colors self-stretch sm:self-auto"
+            className="min-h-[44px] w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-bold uppercase tracking-wider text-white bg-slate-900 hover:bg-[#132F4C] transition-colors self-stretch sm:self-auto"
           >
             <Camera size={15} /> Follow {INSTAGRAM_HANDLE} <ExternalLink size={13} />
           </a>

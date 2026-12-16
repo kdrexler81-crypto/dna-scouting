@@ -16,7 +16,12 @@ import { AdvisoryCouncilSection } from '../components/AdvisoryCouncilSection';
 import { VerificationBadge } from '../components/VerificationBadge';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { isMiddleSchool, getGradeFromGradYear } from '../utils/dnaScore';
-import { isAthleteVerified } from '../config/verification';
+import {
+  isAthleteVerified,
+  isPreviewUnbackfilled,
+  isPreviewEntryVerified,
+  getVerifiedEventAttribution,
+} from '../config/verification';
 import { safeHttpUrl } from '../utils/safeUrl';
 
 const LOCKED_SPLIT_TOOLTIP = 'Sign up for a free account to view full combine splits';
@@ -32,33 +37,36 @@ const PLACEHOLDER_GATED_RANKS = [
 // HELPER FUNCTIONS
 const getCategoryBadge = (category) => {
   switch (category) {
-    case 'ANNOUNCEMENT': return 'bg-blue-50 text-[#1c7ed6] border-blue-200';
-    case 'COMBINE': return 'bg-rose-50 text-[#d6336c] border-rose-200';
-    case 'RECRUITING': return 'bg-violet-50 text-violet-700 border-violet-200';
-    case 'GLOBAL': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-    case 'COLLEGE': return 'bg-amber-50 text-amber-700 border-amber-200';
-    default: return 'bg-slate-100 text-slate-700 border-slate-200';
+    case 'ANNOUNCEMENT': return 'bg-[#0A192F] text-[#00E5FF] border-[#132F4C]';
+    case 'COMBINE': return 'bg-[#132F4C] text-white border-[#00E5FF]/40';
+    case 'RECRUITING': return 'bg-[#0A192F] text-white border-[#132F4C]';
+    case 'GLOBAL': return 'bg-[#0A192F] text-[#00E5FF] border-[#132F4C]';
+    case 'COLLEGE': return 'bg-[#132F4C] text-white border-[#132F4C]';
+    case 'INDUSTRY': return 'bg-slate-100 text-[#0A192F] border-[#B8C4D0]';
+    default: return 'bg-slate-100 text-[#0A192F] border-[#B8C4D0]';
   }
 };
 
 const getRankColorClass = (index) => {
-  if (index === 0) return 'text-amber-500';
-  if (index === 1) return 'text-slate-500';
-  if (index === 2) return 'text-amber-700';
-  return 'text-slate-400';
+  if (index === 0) return 'text-[#007A99]';
+  if (index === 1) return 'text-[#0A192F]';
+  if (index === 2) return 'text-[#132F4C]';
+  return 'text-slate-500';
 };
 
 const getNewsIcon = (news) => {
-  if (news.source === 'web') return <Globe size={17} className="text-[#1c7ed6]" />;
-  if (news.category === 'COMBINE') return <Zap size={17} className="text-[#d6336c]" />;
-  return <Megaphone size={17} className="text-slate-700" />;
+  if (news.source === 'web') return <Globe size={17} className="text-[#007A99]" />;
+  if (news.category === 'COMBINE') return <Zap size={17} className="text-[#0A192F]" />;
+  return <Megaphone size={17} className="text-[#0A192F]" />;
 };
 
 export const PublicHub = ({ onSelect, onOpenLogin }) => {
   usePageMeta({
-    title: 'DNA Flag Ratings | National Girls Flag Football Rankings',
+    title: 'RushLine Ratings | Verified Flag Football Rankings & Recruiting',
     description:
-      'Verified laser-timed girls flag football combine metrics, national high school and middle school leaderboards, 320+ college programs, and parent-moderated recruiting.',
+      'The Standard for Verified Flag Football Rankings & Recruiting. Powered by DNA Athletics.',
+    ogTitle: 'RushLine Ratings — Powered by DNA Athletics',
+    ogDescription: 'The Standard for Verified Flag Football Rankings & Recruiting.',
   });
 
   const location = useLocation();
@@ -143,7 +151,9 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
     [leaderboardPreview]
   );
   const previewTotalActive = Number(leaderboardPreview?.totalActive) || 0;
-  const previewVerifiedCount = Number(leaderboardPreview?.verifiedCount) || 0;
+  const previewVerifiedCount = isPreviewUnbackfilled(leaderboardPreview)
+    ? previewTotalActive
+    : Number(leaderboardPreview?.verifiedCount) || 0;
   const previewGradYears = useMemo(
     () => (Array.isArray(leaderboardPreview?.gradYears) ? leaderboardPreview.gradYears : []),
     [leaderboardPreview]
@@ -198,19 +208,19 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
 
           {/* LEFT COLUMN: NATIONAL LEADERBOARD */}
           <div className="lg:col-span-7 min-w-0">
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div className="bg-white rounded-2xl border border-[#B8C4D0] shadow-xs overflow-hidden">
               <div className="p-4 sm:p-6 border-b border-slate-200 bg-slate-50/70">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="min-w-0">
-                    <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-slate-900">
+                    <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-[#0A192F] font-display uppercase">
                       {isAuthenticated && divisionTab === 'MS' ? 'Middle School Leaderboard' : 'National Leaderboard'}
                     </h2>
-                    <p className="text-xs font-medium text-slate-500 mt-1">
+                    <p className="text-xs font-medium text-slate-600 mt-1">
                       {isAuthenticated
                         ? divisionTab === 'MS'
                           ? `${divisionRoster.length} grade-adjusted youth prospects (Grades 6–8)`
-                          : `${divisionRoster.length} high school prospects ranked by DNA Score`
-                        : 'Top national prospects ranked by DNA Score with verified combine badges'}
+                          : `${divisionRoster.length} high school prospects ranked by RushLine Score`
+                        : 'Top national prospects ranked by RushLine Score with RushLine Verified badges'}
                     </p>
                   </div>
 
@@ -223,7 +233,7 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
                         placeholder="Filter name, pos, state..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full bg-white border border-slate-200 text-slate-900 placeholder-slate-400 rounded-xl pl-9 pr-4 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                        className="w-full bg-white border border-[#B8C4D0] text-[#0A192F] placeholder-slate-400 rounded-xl pl-9 pr-4 py-2 text-xs font-medium focus:outline-none focus:border-[#00E5FF] focus:ring-2 focus:ring-[#00E5FF]/30"
                       />
                     </div>
                   )}
@@ -242,15 +252,15 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
                     </>
                   ) : (
                     <>
-                      <span className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700">
-                        <span className="font-metric font-extrabold text-slate-900">{headerTotalActive}</span>
+                      <span className="inline-flex items-center gap-1.5 bg-white border border-[#B8C4D0] rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700">
+                        <span className="font-metric font-extrabold text-[#0A192F]">{headerTotalActive}</span>
                         <span>Active Athletes</span>
                       </span>
-                      <span className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700">
-                        <span className="font-metric font-extrabold text-[#0e7490]">{headerVerifiedCount}</span>
+                      <span className="inline-flex items-center gap-1.5 bg-white border border-[#B8C4D0] rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700">
+                        <span className="font-metric font-extrabold text-[#007A99]">{headerVerifiedCount}</span>
                         <span>Verified</span>
                       </span>
-                      <span className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-600 font-metric">
+                      <span className="inline-flex items-center gap-1.5 bg-white border border-[#B8C4D0] rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-600 font-metric">
                         {gradClassLabel}
                       </span>
                     </>
@@ -260,14 +270,14 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
                 {/* HIGH SCHOOL vs. MIDDLE SCHOOL TABS (AUTHENTICATED FULL DIRECTORY) */}
                 {isAuthenticated && (
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex sm:inline-flex w-full sm:w-auto bg-slate-200/70 p-1 rounded-xl">
+                    <div className="flex sm:inline-flex w-full sm:w-auto bg-[#0A192F] p-1 rounded-xl border border-[#132F4C]">
                       <button
                         type="button"
                         onClick={() => setDivisionTab('HS')}
                         className={`flex-1 sm:flex-none min-h-[40px] px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wider transition-all whitespace-nowrap ${
                           divisionTab === 'HS'
-                            ? 'bg-slate-900 text-white shadow-2xs'
-                            : 'text-slate-600 hover:text-slate-900'
+                            ? 'bg-[#132F4C] text-white border-b-2 border-[#00E5FF] shadow-2xs'
+                            : 'text-[#B8C4D0] hover:text-white'
                         }`}
                       >
                         High School (9–12)
@@ -277,8 +287,8 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
                         onClick={() => setDivisionTab('MS')}
                         className={`flex-1 sm:flex-none min-h-[40px] px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wider transition-all whitespace-nowrap ${
                           divisionTab === 'MS'
-                            ? 'bg-[#1c7ed6] text-white shadow-2xs'
-                            : 'text-slate-600 hover:text-slate-900'
+                            ? 'bg-[#132F4C] text-white border-b-2 border-[#00E5FF] shadow-2xs'
+                            : 'text-[#B8C4D0] hover:text-white'
                         }`}
                       >
                         Middle School (6–8)
@@ -288,9 +298,9 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
                 )}
 
                 {!isAuthenticated && (
-                  <div className="mt-4 bg-blue-50/70 border border-blue-200/80 rounded-xl px-3.5 py-2">
-                    <span className="text-[11px] font-semibold text-slate-700 flex items-center gap-2">
-                      <Lock size={12} className="text-[#1c7ed6] shrink-0" />
+                  <div className="mt-4 bg-[#0A192F] border border-[#132F4C] rounded-xl px-3.5 py-2.5">
+                    <span className="text-[11px] font-semibold text-[#B8C4D0] flex items-center gap-2">
+                      <Lock size={12} className="text-[#00E5FF] shrink-0" />
                       Showing Top 5 preview • Create a free account to view full rankings and combine splits
                     </span>
                   </div>
@@ -326,14 +336,14 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
                         <button
                           type="button"
                           onClick={handleOpenSignup}
-                          className="min-h-[40px] px-4 py-2 rounded-xl bg-[#1c7ed6] hover:bg-[#1971c2] text-white text-xs font-extrabold uppercase tracking-wider transition-colors"
+                          className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0A192F] hover:bg-[#132F4C] text-white text-xs font-extrabold uppercase tracking-wider transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
                         >
                           Create Free Account
                         </button>
                         <button
                           type="button"
                           onClick={handleOpenSignIn}
-                          className="min-h-[40px] px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-extrabold uppercase tracking-wider transition-colors"
+                          className="min-h-[40px] px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-[#B8C4D0] text-[#0A192F] text-xs font-extrabold uppercase tracking-wider transition-colors"
                         >
                           Sign In
                         </button>
@@ -341,12 +351,12 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
                     </div>
                   ) : (
                     <>
-                      {/* Column Sub-Header (Desktop) */}
-                      <div className="hidden sm:grid sm:grid-cols-12 items-center gap-2 px-6 py-2.5 bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-                        <div className="col-span-6">Rank &amp; Athlete</div>
+                      {/* Column Sub-Header (Desktop) — Midnight Navy Table Bar */}
+                      <div className="hidden sm:grid sm:grid-cols-12 items-center gap-2 px-6 py-2.5 bg-[#0A192F] border-b border-[#132F4C] text-[10px] font-extrabold uppercase tracking-wider text-[#B8C4D0]">
+                        <div className="col-span-6 text-white">Rank &amp; Athlete</div>
                         <div className="col-span-2 text-center">40-Yd</div>
                         <div className="col-span-2 text-center">5-10-5</div>
-                        <div className="col-span-2 text-right">DNA Score</div>
+                        <div className="col-span-2 text-right text-[#00E5FF]">RushLine Score</div>
                       </div>
 
                       {/* Ranks #1–5 Preview Rows */}
@@ -387,12 +397,17 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
 
                                 <div className="min-w-0 flex-1">
                                   <div className="flex flex-wrap items-center gap-1.5">
-                                    <p className="text-sm font-bold text-slate-900 truncate group-hover:text-[#1c7ed6] transition-colors">
+                                    <p className="text-sm font-bold text-[#0A192F] truncate group-hover:text-[#007A99] transition-colors">
                                       {entry.displayName}
                                     </p>
                                   </div>
                                   <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                                    <VerificationBadge isVerified={entry.isVerified === true} size="sm" />
+                                    <VerificationBadge
+                                      isVerified={isPreviewEntryVerified(entry, leaderboardPreview)}
+                                      eventLabel={entry.verifiedEvent || ''}
+                                      size="sm"
+                                      variant="shield-compact"
+                                    />
                                     <span className="text-[11px] font-medium text-slate-500 truncate">
                                       {entry.position || 'ATH'}
                                       {entry.gradYear ? ` • '${String(entry.gradYear).slice(-2)}` : ''}
@@ -430,9 +445,9 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
                               <div className="col-span-4 sm:col-span-2 flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
                                 <div className="text-right">
                                   <span className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider">
-                                    DNA Score
+                                    RushLine Score
                                   </span>
-                                  <span className="text-base sm:text-xl font-bold text-[#d6336c] font-metric leading-tight">
+                                  <span className="text-base sm:text-xl font-bold text-[#007A99] font-metric leading-tight">
                                     {Number(entry.overallRating || 0).toFixed(1)}
                                   </span>
                                   <span
@@ -443,7 +458,7 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
                                     <Lock size={10} aria-hidden="true" /> Splits
                                   </span>
                                 </div>
-                                <ChevronRight size={15} className="text-slate-400 group-hover:text-[#1c7ed6] transition-colors shrink-0" />
+                                <ChevronRight size={15} className="text-slate-400 group-hover:text-[#007A99] transition-colors shrink-0" />
                               </div>
                             </div>
                           );
@@ -492,11 +507,11 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
 
                         {/* Crisp White Gradient Fade + Free Signup Overlay Card */}
                         <div className="absolute inset-0 bg-gradient-to-b from-white/30 via-white/85 to-white flex items-center justify-center p-4 sm:p-6">
-                          <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-lg p-5 sm:p-6 text-center space-y-3">
-                            <span className="inline-flex items-center gap-1.5 font-metric text-[10px] font-extrabold uppercase tracking-wider text-[#1c7ed6] bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-full">
+                          <div className="w-full max-w-md bg-white border border-[#B8C4D0] rounded-2xl shadow-lg p-5 sm:p-6 text-center space-y-3">
+                            <span className="inline-flex items-center gap-1.5 font-metric text-[10px] font-extrabold uppercase tracking-wider text-[#00E5FF] bg-[#0A192F] border border-[#132F4C] px-2.5 py-1 rounded-full">
                               <Lock size={11} aria-hidden="true" /> Free Recruiting Access
                             </span>
-                            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">
+                            <h3 className="text-base sm:text-lg font-extrabold text-[#0A192F] leading-snug">
                               Create a free account to view all {previewTotalActive} ranked athletes and verified combine splits
                             </h3>
                             <p className="text-xs text-slate-600 leading-relaxed">
@@ -506,14 +521,14 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
                               <button
                                 type="button"
                                 onClick={handleOpenSignup}
-                                className="min-h-[42px] px-4 py-2.5 rounded-xl bg-[#1c7ed6] hover:bg-[#1971c2] text-white text-xs font-extrabold uppercase tracking-wider transition-colors"
+                                className="min-h-[42px] px-4 py-2.5 rounded-xl bg-[#0A192F] hover:bg-[#132F4C] text-white text-xs font-extrabold uppercase tracking-wider transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
                               >
                                 Create Free Account
                               </button>
                               <button
                                 type="button"
                                 onClick={handleOpenSignIn}
-                                className="min-h-[42px] px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-extrabold uppercase tracking-wider transition-colors"
+                                className="min-h-[42px] px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-[#0A192F] text-[#0A192F] text-xs font-extrabold uppercase tracking-wider transition-colors"
                               >
                                 Sign In
                               </button>
@@ -558,10 +573,15 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
                           {/* DETAILS */}
                           <div className="flex-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <p className="text-sm sm:text-base font-bold text-slate-900 truncate group-hover:text-[#1c7ed6] transition-colors">
+                              <p className="text-sm sm:text-base font-bold text-[#0A192F] truncate group-hover:text-[#007A99] transition-colors">
                                 {player.name}
                               </p>
-                              <VerificationBadge player={player} size="sm" />
+                              <VerificationBadge
+                                player={player}
+                                eventLabel={getVerifiedEventAttribution(player)}
+                                size="sm"
+                                variant="shield-compact"
+                              />
                             </div>
                             <p className="text-xs font-medium text-slate-500 truncate mt-0.5">
                               {player.primaryPos} <span className="text-slate-300 mx-1">•</span>
@@ -575,19 +595,19 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
                             <div>
                               <div className="flex items-center justify-end gap-1">
                                 <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">
-                                  {divisionTab === 'MS' ? 'MS Score' : 'DNA Score'}
+                                  {divisionTab === 'MS' ? 'MS Score' : 'RushLine Score'}
                                 </span>
                                 {divisionTab === 'MS' && (
-                                  <span className="text-[9px] font-extrabold bg-blue-50 text-[#1c7ed6] border border-blue-200 px-1.5 py-0.2 rounded">
+                                  <span className="text-[9px] font-extrabold bg-[#0A192F] text-[#00E5FF] border border-[#132F4C] px-1.5 py-0.2 rounded">
                                     Gr {gradeNum}
                                   </span>
                                 )}
                               </div>
-                              <span className="text-lg sm:text-xl font-bold text-[#d6336c] font-metric">
+                              <span className="text-lg sm:text-xl font-bold text-[#007A99] font-metric">
                                 {player.dnaScore || '0.0'}
                               </span>
                             </div>
-                            <ChevronRight size={16} className="text-slate-400 group-hover:text-[#1c7ed6] transition-colors" />
+                            <ChevronRight size={16} className="text-slate-400 group-hover:text-[#007A99] transition-colors" />
                           </div>
                         </div>
                       );
@@ -600,20 +620,20 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
 
           {/* RIGHT COLUMN: LIVE NEWS WIRE */}
           <div className="lg:col-span-5 min-w-0">
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div className="bg-white rounded-2xl border border-[#B8C4D0] shadow-xs overflow-hidden">
               <div className="p-4 sm:p-6 border-b border-slate-200 bg-slate-50/70">
-                <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-slate-900">
+                <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-[#0A192F] font-display uppercase">
                   Live News Wire
                 </h2>
-                <p className="text-xs font-medium text-slate-500 mt-1">
-                  Latest DNA &amp; National Flag Football Headlines
+                <p className="text-xs font-medium text-slate-600 mt-1">
+                  Latest RushLine &amp; National Flag Football Headlines
                 </p>
               </div>
 
               <div className="p-4 space-y-3 max-h-[720px] overflow-y-auto">
                 {loading ? (
-                  <div className="bg-slate-50 p-12 rounded-xl border border-slate-200 text-center">
-                    <div className="animate-spin w-7 h-7 border-2 border-[#1c7ed6] border-t-transparent rounded-full mx-auto mb-3" />
+                  <div className="bg-slate-50 p-12 rounded-xl border border-[#B8C4D0] text-center">
+                    <div className="animate-spin w-7 h-7 border-2 border-[#007A99] border-t-transparent rounded-full mx-auto mb-3" />
                     <p className="text-xs font-medium text-slate-500">Loading latest updates...</p>
                   </div>
                 ) : combinedFeed.length === 0 ? (
@@ -652,7 +672,7 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
                             href={safeHttpUrl(news.link)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1c7ed6] mt-2.5 hover:underline"
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#007A99] hover:text-[#0A192F] mt-2.5 hover:underline"
                           >
                             Read Full Article <ExternalLink size={11} />
                           </a>

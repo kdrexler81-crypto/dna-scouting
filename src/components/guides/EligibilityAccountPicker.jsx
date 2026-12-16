@@ -4,7 +4,7 @@ import React from 'react';
 const ACCOUNT_ROWS = [
   {
     level: 'NCAA Division I or II',
-    badgeClass: 'text-[#1c7ed6] bg-blue-50 border-blue-200',
+    badgeClass: 'text-[#007A99] bg-slate-100 border-[#B8C4D0]',
     portalName: 'Academic & Athletics Certification Account',
     portalHost: 'eligibilitycenter.org',
     whoNeedsIt:
@@ -24,7 +24,7 @@ const ACCOUNT_ROWS = [
   },
   {
     level: 'NAIA (Championship Sport)',
-    badgeClass: 'text-[#d6336c] bg-rose-50 border-rose-200',
+    badgeClass: 'text-[#007A99] bg-rose-50 border-rose-200',
     portalName: 'PlayNAIA Eligibility Center',
     portalHost: 'play.mynaia.org',
     whoNeedsIt:
@@ -54,7 +54,7 @@ export const EligibilityAccountPicker = () => {
         <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-700">
           Which Account Do You Need? Quick-Picker
         </span>
-        <span className="font-metric text-[10px] font-bold uppercase tracking-wider text-[#1c7ed6] bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-md">
+        <span className="font-metric text-[10px] font-bold uppercase tracking-wider text-[#007A99] bg-slate-100 border border-[#B8C4D0] px-2.5 py-0.5 rounded-md">
           4 Collegiate Pathways
         </span>
       </div>

@@ -7,7 +7,7 @@ const MILESTONES = [
     step: '01',
     timing: '10th–11th Grade',
     title: 'Create Account',
-    accent: 'border-[#1c7ed6] text-[#1c7ed6]',
+    accent: 'border-[#007A99] text-[#007A99]',
     detail:
       'Open your NCAA Eligibility Center and/or PlayNAIA profile early to log your high school, sport, and graduation year.',
   },
@@ -15,7 +15,7 @@ const MILESTONES = [
     step: '02',
     timing: '11th Grade',
     title: 'Upload Transcripts & Check Core Courses',
-    accent: 'border-[#d6336c] text-[#d6336c]',
+    accent: 'border-[#007A99] text-[#007A99]',
     detail:
       'Have your school counselor submit 6th-semester transcripts and confirm every core class matches division approval lists.',
   },
@@ -39,7 +39,7 @@ export const ClearinghouseMilestoneStrip = () => {
         <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-700">
           3-Step Clearinghouse Milestone Progression
         </span>
-        <span className="font-metric text-[10px] font-bold uppercase tracking-wider text-[#1c7ed6] bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">
+        <span className="font-metric text-[10px] font-bold uppercase tracking-wider text-[#007A99] bg-slate-100 border border-[#B8C4D0] px-2 py-0.5 rounded-md">
           Grades 10 → 12
         </span>
       </div>

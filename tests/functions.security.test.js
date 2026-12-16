@@ -779,6 +779,8 @@ describe('Pass 4.1 Pre-Deploy Hardening — markMessageRead Approval Gate & Expl
   it('getAllowedOrigins enforces strict production origins and gates localhost origins to emulator mode only', () => {
     const prodOrigins = getAllowedOrigins({ isEmulator: false });
     expect(prodOrigins).toEqual(PROD_ALLOWED_ORIGINS);
+    expect(prodOrigins).toContain('https://www.rushlineratings.com');
+    expect(prodOrigins).toContain('https://rushlineratings.com');
     expect(prodOrigins).toContain('https://www.dnaflagratings.com');
     expect(prodOrigins).toContain('https://dnaflagratings.com');
     expect(prodOrigins).not.toContain('http://localhost:5173');

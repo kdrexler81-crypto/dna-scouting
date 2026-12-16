@@ -11,7 +11,7 @@ const VARIANT_COPY = {
   homepage: {
     eyebrow: 'College Coach Oversight',
     heading: 'Founding College Coach Advisory Council',
-    lead: 'DNA Flag Ratings is built to match how college staffs actually evaluate athletes. Our Founding Advisory Council brings sitting NAIA and NCAA head coaches into the room to review testing protocols, film expectations, and family communication standards.',
+    lead: 'RushLine Ratings (powered by DNA Athletics) is built to match how college staffs actually evaluate athletes. Our Founding Advisory Council brings sitting NAIA and NCAA head coaches into the room to review testing protocols, film expectations, and family communication standards.',
     footerNote: 'Founding NAIA and NCAA coach announcements roll out as each seat completes onboarding.',
     ctaLabel: 'See How Verification Works',
     ctaTo: '/guides/verification-standards',
@@ -37,9 +37,9 @@ const VARIANT_COPY = {
 const getDivisionBadgeClass = (division) => {
   switch (division) {
     case 'NCAA D1':
-      return 'bg-blue-50 text-[#1c7ed6] border-blue-200';
+      return 'bg-slate-100 text-[#007A99] border-[#B8C4D0]';
     case 'NAIA':
-      return 'bg-rose-50 text-[#d6336c] border-rose-200';
+      return 'bg-rose-50 text-[#007A99] border-rose-200';
     case 'NCAA D2':
       return 'bg-emerald-50 text-emerald-700 border-emerald-200';
     default:
@@ -60,7 +60,7 @@ export const AdvisoryCouncilSection = ({ variant = 'homepage' }) => {
     >
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-slate-200">
         <div className="max-w-3xl min-w-0">
-          <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+          <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
             {copy.eyebrow}
           </span>
           <h2
@@ -80,14 +80,14 @@ export const AdvisoryCouncilSection = ({ variant = 'homepage' }) => {
               href={copy.ctaMailto}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs font-extrabold uppercase tracking-wider text-slate-900 transition-colors"
             >
-              {copy.ctaLabel} <ArrowRight size={14} className="text-[#1c7ed6]" />
+              {copy.ctaLabel} <ArrowRight size={14} className="text-[#007A99]" />
             </a>
           ) : (
             <Link
               to={copy.ctaTo}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs font-extrabold uppercase tracking-wider text-slate-900 transition-colors"
             >
-              {copy.ctaLabel} <ArrowRight size={14} className="text-[#1c7ed6]" />
+              {copy.ctaLabel} <ArrowRight size={14} className="text-[#007A99]" />
             </Link>
           )}
         </div>
@@ -101,7 +101,7 @@ export const AdvisoryCouncilSection = ({ variant = 'homepage' }) => {
               key={item}
               className="bg-white border border-slate-200 rounded-xl px-4 py-3 flex items-start gap-3"
             >
-              <span className="font-metric text-xs font-bold text-[#1c7ed6] pt-0.5 shrink-0">
+              <span className="font-metric text-xs font-bold text-[#007A99] pt-0.5 shrink-0">
                 0{idx + 1}
               </span>
               <p className="text-xs font-medium text-slate-700 leading-relaxed">{item}</p>
@@ -174,7 +174,7 @@ export const AdvisoryCouncilSection = ({ variant = 'homepage' }) => {
         <p>{copy.footerNote}</p>
         <a
           href={`mailto:${ADVISORY_COUNCIL_META.contactEmail}?subject=Advisory%20Council%20Inquiry`}
-          className="font-bold text-[#1c7ed6] hover:underline whitespace-nowrap"
+          className="font-bold text-[#007A99] hover:underline whitespace-nowrap"
         >
           {ADVISORY_COUNCIL_META.contactEmail}
         </a>

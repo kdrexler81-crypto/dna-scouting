@@ -23,17 +23,17 @@ export const LaserVerificationDiagram = () => {
           <svg
             viewBox="0 0 760 230"
             role="img"
-            aria-label="Schematic of DNA combine laser timing: Start Line Laser Gate leads into Timing Corridor with a display-only 10m Fly Speed Trap, through the Finish Laser Gate, and into the Audited Database with Verified Badge"
+            aria-label="Schematic of RushLine combine laser timing: Start Line Laser Gate leads into Timing Corridor with a display-only 10m Fly Speed Trap, through the Finish Laser Gate, and into the Audited Database with RushLine Verified Badge"
             className="w-full h-auto block"
           >
-            <title>DNA Combine Electronic Laser Timing Verification Schematic</title>
+            <title>RushLine Combine Electronic Laser Timing Verification Schematic</title>
 
             <rect x="0" y="0" width="760" height="230" rx="8" fill="#ffffff" />
 
             {/* Step 1: Start Line Laser Gate */}
             <g>
-              <rect x="18" y="34" width="124" height="162" rx="8" fill="#eff6ff" stroke="#93c5fd" strokeWidth="1.5" />
-              <text x="80" y="55" textAnchor="middle" fill="#1e40af" fontSize="9.5" fontWeight="800" fontFamily="IBM Plex Mono, monospace">
+              <rect x="18" y="34" width="124" height="162" rx="8" fill="#F1F5F9" stroke="#00E5FF" strokeWidth="1.5" />
+              <text x="80" y="55" textAnchor="middle" fill="#0A192F" fontSize="9.5" fontWeight="800" fontFamily="IBM Plex Mono, monospace">
                 STEP 01
               </text>
               <text x="80" y="72" textAnchor="middle" fill="#0f172a" fontSize="11" fontWeight="800" fontFamily="Inter, sans-serif">
@@ -44,10 +44,10 @@ export const LaserVerificationDiagram = () => {
               </text>
 
               {/* Gate Posts & Beam */}
-              <rect x="44" y="102" width="10" height="20" rx="2" fill="#1c7ed6" />
-              <rect x="106" y="102" width="10" height="20" rx="2" fill="#1c7ed6" />
-              <line x1="54" y1="112" x2="106" y2="112" stroke="#1c7ed6" strokeWidth="2.5" strokeDasharray="4 2" />
-              <circle cx="80" cy="112" r="4" fill="#d6336c" />
+              <rect x="44" y="102" width="10" height="20" rx="2" fill="#007A99" />
+              <rect x="106" y="102" width="10" height="20" rx="2" fill="#007A99" />
+              <line x1="54" y1="112" x2="106" y2="112" stroke="#007A99" strokeWidth="2.5" strokeDasharray="4 2" />
+              <circle cx="80" cy="112" r="4" fill="#007A99" />
 
               <text x="80" y="144" textAnchor="middle" fill="#475569" fontSize="9" fontWeight="600" fontFamily="Inter, sans-serif">
                 Auto-triggers on
@@ -55,7 +55,7 @@ export const LaserVerificationDiagram = () => {
               <text x="80" y="157" textAnchor="middle" fill="#475569" fontSize="9" fontWeight="600" fontFamily="Inter, sans-serif">
                 first movement
               </text>
-              <text x="80" y="178" textAnchor="middle" fill="#1c7ed6" fontSize="9" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+              <text x="80" y="178" textAnchor="middle" fill="#007A99" fontSize="9" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
                 0.00s START
               </text>
             </g>
@@ -76,10 +76,10 @@ export const LaserVerificationDiagram = () => {
 
               {/* Lane Track */}
               <rect x="196" y="88" width="190" height="16" rx="4" fill="#e2e8f0" />
-              <line x1="204" y1="96" x2="378" y2="96" stroke="#1c7ed6" strokeWidth="2" strokeDasharray="6 4" />
+              <line x1="204" y1="96" x2="378" y2="96" stroke="#007A99" strokeWidth="2" strokeDasharray="6 4" />
 
               {/* 10m Fly Speed Trap Callout */}
-              <rect x="200" y="114" width="182" height="68" rx="6" fill="#ffffff" stroke="#d6336c" strokeWidth="1.5" strokeDasharray="4 3" />
+              <rect x="200" y="114" width="182" height="68" rx="6" fill="#ffffff" stroke="#007A99" strokeWidth="1.5" strokeDasharray="4 3" />
               <text x="291" y="132" textAnchor="middle" fill="#be123c" fontSize="9" fontWeight="800" fontFamily="IBM Plex Mono, monospace">
                 10M FLY SPEED TRAP
               </text>
@@ -90,7 +90,7 @@ export const LaserVerificationDiagram = () => {
                 Shown for scouting context;
               </text>
               <text x="291" y="175" textAnchor="middle" fill="#475569" fontSize="8.8" fontWeight="600" fontFamily="Inter, sans-serif">
-                excluded from DNA Score math
+                excluded from RushLine Score math
               </text>
             </g>
 
@@ -100,8 +100,8 @@ export const LaserVerificationDiagram = () => {
 
             {/* Step 3: Finish Laser Gate */}
             <g>
-              <rect x="440" y="34" width="124" height="162" rx="8" fill="#eff6ff" stroke="#93c5fd" strokeWidth="1.5" />
-              <text x="502" y="55" textAnchor="middle" fill="#1e40af" fontSize="9.5" fontWeight="800" fontFamily="IBM Plex Mono, monospace">
+              <rect x="440" y="34" width="124" height="162" rx="8" fill="#F1F5F9" stroke="#00E5FF" strokeWidth="1.5" />
+              <text x="502" y="55" textAnchor="middle" fill="#0A192F" fontSize="9.5" fontWeight="800" fontFamily="IBM Plex Mono, monospace">
                 STEP 03
               </text>
               <text x="502" y="72" textAnchor="middle" fill="#0f172a" fontSize="11" fontWeight="800" fontFamily="Inter, sans-serif">
@@ -112,9 +112,9 @@ export const LaserVerificationDiagram = () => {
               </text>
 
               {/* Gate Posts & Beam */}
-              <rect x="466" y="102" width="10" height="20" rx="2" fill="#1c7ed6" />
-              <rect x="528" y="102" width="10" height="20" rx="2" fill="#1c7ed6" />
-              <line x1="476" y1="112" x2="528" y2="112" stroke="#1c7ed6" strokeWidth="2.5" strokeDasharray="4 2" />
+              <rect x="466" y="102" width="10" height="20" rx="2" fill="#007A99" />
+              <rect x="528" y="102" width="10" height="20" rx="2" fill="#007A99" />
+              <line x1="476" y1="112" x2="528" y2="112" stroke="#007A99" strokeWidth="2.5" strokeDasharray="4 2" />
               <circle cx="502" cy="112" r="4" fill="#059669" />
 
               <text x="502" y="144" textAnchor="middle" fill="#475569" fontSize="9" fontWeight="600" fontFamily="Inter, sans-serif">
@@ -123,7 +123,7 @@ export const LaserVerificationDiagram = () => {
               <text x="502" y="157" textAnchor="middle" fill="#475569" fontSize="9" fontWeight="600" fontFamily="Inter, sans-serif">
                 Zero thumb delay
               </text>
-              <text x="502" y="178" textAnchor="middle" fill="#1c7ed6" fontSize="9" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+              <text x="502" y="178" textAnchor="middle" fill="#007A99" fontSize="9" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
                 EXACT 0.01s
               </text>
             </g>
@@ -176,7 +176,7 @@ export const LaserVerificationDiagram = () => {
             <ul className="space-y-1.5 text-xs sm:text-[13px] text-slate-700 leading-relaxed">
               <li>Electronic start and finish gates measure splits to <span className="font-metric font-bold text-slate-900">0.01s</span> with zero human reaction bias.</li>
               <li>Comparable across states, surfaces, and graduation classes on the national leaderboard.</li>
-              <li>Staff-locked in the audited DNA database and credited with a Verified Badge.</li>
+              <li>Staff-locked in the audited RushLine database and credited with a RushLine Verified badge.</li>
             </ul>
           </div>
 

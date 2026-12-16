@@ -79,7 +79,7 @@ const PARENT_GUIDES = [
 
 const PARENT_FAQS = [
   {
-    q: 'How much does DNA Flag Ratings cost for families?',
+    q: 'How much does RushLine Ratings cost for families?',
     a: 'Claiming your daughter’s profile, updating her GPA and highlight links, browsing all 320+ college programs, and using the parent-moderated inbox are free. Families only pay if they choose to register for an in-person clinic or showcase event.',
   },
   {
@@ -103,7 +103,7 @@ const PublicGatedFallback = () => (
         <p className="text-sm font-extrabold text-slate-900">Maya Brooks (Demo)</p>
         <p className="text-xs text-slate-500">WR / DB • Class of 2028</p>
       </div>
-      <span className="font-metric text-base font-extrabold text-[#d6336c]">8.6</span>
+      <span className="font-metric text-base font-extrabold text-[#007A99]">8.6</span>
     </div>
     <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center">
       <p className="text-xs font-extrabold text-slate-900">Verified Metrics &amp; Contact Locked</p>
@@ -121,18 +121,18 @@ const CoachUnlockedFallback = () => (
         <p className="text-sm font-extrabold text-slate-900">Maya Brooks (Demo)</p>
         <p className="text-xs text-slate-500">WR / DB • Class of 2028 • GPA 3.88</p>
       </div>
-      <span className="text-[10px] font-extrabold uppercase tracking-wider bg-[#1c7ed6] text-white px-2.5 py-1 rounded-lg">
+      <span className="text-[10px] font-extrabold uppercase tracking-wider bg-[#0A192F] text-white px-2.5 py-1 rounded-lg">
         Message Athlete
       </span>
     </div>
     <div className="grid grid-cols-3 gap-2 text-center">
       <div className="bg-slate-50 border border-slate-200 rounded-lg p-2">
         <span className="block text-[9px] font-bold text-slate-500 uppercase">40-Yd</span>
-        <span className="font-metric text-xs font-extrabold text-[#1c7ed6]">5.26s</span>
+        <span className="font-metric text-xs font-extrabold text-[#007A99]">5.26s</span>
       </div>
       <div className="bg-slate-50 border border-slate-200 rounded-lg p-2">
         <span className="block text-[9px] font-bold text-slate-500 uppercase">Shuttle</span>
-        <span className="font-metric text-xs font-extrabold text-[#1c7ed6]">4.72s</span>
+        <span className="font-metric text-xs font-extrabold text-[#007A99]">4.72s</span>
       </div>
       <div className="bg-slate-50 border border-slate-200 rounded-lg p-2">
         <span className="block text-[9px] font-bold text-slate-500 uppercase">L-Drill</span>
@@ -144,9 +144,9 @@ const CoachUnlockedFallback = () => (
 
 export const ForParentsPage = ({ onOpenLogin }) => {
   usePageMeta({
-    title: 'For Parents | College Girls Flag Football Recruiting Guide — DNA Flag Ratings',
+    title: 'For Parents | College Girls Flag Football Recruiting Guide — RushLine Ratings',
     description:
-      'Straightforward coach-to-parent guidance on college girls flag football recruiting, cost clarity, minor safety, verified combine testing, and NCAA/NAIA eligibility.',
+      'Straightforward coach-to-parent guidance from RushLine Ratings (powered by DNA Athletics) on college girls flag football recruiting, cost clarity, minor safety, verified combine testing, and NCAA/NAIA eligibility.',
   });
 
   return (
@@ -156,7 +156,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
           <div className="max-w-3xl">
             <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#059669]">
-              For Parents &amp; Families
+              For Parents &amp; Families • Powered by DNA Athletics
             </span>
             <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 mt-2 leading-[1.08]">
               Straight Answers on College Girls Flag Football Recruiting
@@ -191,7 +191,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
                 <div className="font-metric text-2xl sm:text-3xl font-extrabold text-slate-900">
                   {item.stat}
                 </div>
-                <div className="text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6] mt-1">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-[#007A99] mt-1">
                   {item.label}
                 </div>
                 <p className="text-xs text-slate-600 mt-2 leading-relaxed">
@@ -247,8 +247,8 @@ export const ForParentsPage = ({ onOpenLogin }) => {
           {/* VERIFIED VS ATHLETE SUBMITTED BADGE CLARITY */}
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
             <div className="space-y-2 max-w-3xl">
-              <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
-                How DNA Flag Ratings Helps • Transparent Data Labels
+              <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
+                How RushLine Ratings Helps • Transparent Data Labels
               </span>
               <h3 className="text-lg font-extrabold text-slate-900">
                 Clear Separation Between {VERIFIED_BADGE_LABEL} and {UNVERIFIED_BADGE_LABEL} Metrics
@@ -276,8 +276,8 @@ export const ForParentsPage = ({ onOpenLogin }) => {
         {/* SECTION 1B: PARENT OVERSIGHT & OUTREACH TOOLS */}
         <section aria-labelledby="parent-platform-tools-heading" className="space-y-10">
           <div className="max-w-3xl">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
-              How DNA Flag Ratings Helps Families
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
+              How RushLine Ratings Helps Families
             </span>
             <h2
               id="parent-platform-tools-heading"
@@ -295,7 +295,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
             <div className="space-y-3 min-w-0">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
                 <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#059669]">
-                  How DNA Flag Ratings Helps • Minor Safety
+                  How RushLine Ratings Helps • Minor Safety
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900">
                   Two-Way Compliance Inbox With Parent Approval
@@ -319,8 +319,8 @@ export const ForParentsPage = ({ onOpenLogin }) => {
             {/* 2. EMAIL COACHES MODAL */}
             <div className="space-y-3 min-w-0">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
-                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
-                  How DNA Flag Ratings Helps • Direct Outreach
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
+                  How RushLine Ratings Helps • Direct Outreach
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900">
                   Structured Coach Emails Without Paid Blast Services
@@ -344,8 +344,8 @@ export const ForParentsPage = ({ onOpenLogin }) => {
             {/* 3. COLLEGE DIRECTORY (VARSITY VS CLUB) */}
             <div className="space-y-3 min-w-0">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
-                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#1c7ed6]">
-                  How DNA Flag Ratings Helps • Cost &amp; Program Clarity
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
+                  How RushLine Ratings Helps • Cost &amp; Program Clarity
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900">
                   Separate Varsity Programs From Club Teams Up Front
@@ -369,8 +369,8 @@ export const ForParentsPage = ({ onOpenLogin }) => {
             {/* 4. EVENTS TAB */}
             <div className="space-y-3 min-w-0">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
-                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#d6336c]">
-                  How DNA Flag Ratings Helps • Travel Budget Planning
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
+                  How RushLine Ratings Helps • Travel Budget Planning
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900">
                   Compare Official Verification Clinics &amp; Campus Prospect Days
@@ -384,7 +384,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
                 label="Events & Prospect Days Tab"
                 badge="Transparent Cost"
                 src="/images/hubs/feature-events-calendar.webp"
-                alt="Demo Events calendar showing upcoming DNA Verification Clinics and NCAA/NAIA college prospect days with dates, locations, grade ranges, and prices"
+                alt="Demo Events calendar showing upcoming RushLine Verification Clinics and NCAA/NAIA college prospect days with dates, locations, grade ranges, and prices"
                 caption="Demo events calendar (fictional dates): official registration links with automatic past-event cleanup."
                 ctaLabel="View Upcoming Events"
                 ctaTo="/events"
@@ -396,7 +396,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
         {/* SECTION 2: 4-YEAR TIMELINE VISUAL */}
         <section aria-labelledby="parent-timeline-heading" className="space-y-5">
           <div className="max-w-3xl">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               When Things Actually Happen
             </span>
             <h2
@@ -415,7 +415,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
         {/* SECTION 3: PROTECTING FAMILIES FROM HYPE */}
         <section aria-labelledby="parent-reality-heading">
           <div className="max-w-2xl mb-6">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               Cost, Safety &amp; Data Clarity
             </span>
             <h2
@@ -433,7 +433,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
             <div className="hidden md:grid md:grid-cols-12 bg-slate-50 border-b border-slate-200 px-6 py-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
               <div className="col-span-3">Recruiting Area</div>
               <div className="col-span-4">What to Watch Out For</div>
-              <div className="col-span-5">The DNA Flag Ratings Standard</div>
+              <div className="col-span-5">The RushLine Ratings Standard</div>
             </div>
             <div className="divide-y divide-slate-200">
               {HYPE_VS_FACTS.map((row) => (
@@ -452,7 +452,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
                   </div>
                   <div className="md:col-span-5 text-sm text-slate-800 font-medium leading-relaxed">
                     <span className="md:hidden block text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 mb-1">
-                      The DNA Standard
+                      The RushLine Standard
                     </span>
                     {row.reality}
                   </div>
@@ -468,7 +468,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
         {/* SECTION 5: ESSENTIAL GUIDES */}
         <section aria-labelledby="parent-guides-heading">
           <div className="max-w-2xl mb-6">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               Family Reference Library
             </span>
             <h2
@@ -484,20 +484,20 @@ export const ForParentsPage = ({ onOpenLogin }) => {
               <Link
                 key={guide.to}
                 to={guide.to}
-                className="group bg-white border border-slate-200 hover:border-[#1c7ed6] rounded-2xl p-6 flex flex-col justify-between transition-colors"
+                className="group bg-white border border-slate-200 hover:border-[#007A99] rounded-2xl p-6 flex flex-col justify-between transition-colors"
               >
                 <div>
-                  <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-[#1c7ed6] bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-md mb-3">
+                  <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-[#007A99] bg-slate-100 border border-[#B8C4D0] px-2.5 py-0.5 rounded-md mb-3">
                     {guide.tag}
                   </span>
-                  <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-[#1c7ed6] transition-colors">
+                  <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-[#007A99] transition-colors">
                     {guide.title}
                   </h3>
                   <p className="text-sm text-slate-600 mt-2 leading-relaxed">
                     {guide.summary}
                   </p>
                 </div>
-                <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6]">
+                <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#007A99]">
                   Read Guide <ArrowRight size={14} />
                 </span>
               </Link>
@@ -508,7 +508,7 @@ export const ForParentsPage = ({ onOpenLogin }) => {
         {/* SECTION 6: PARENT FAQ */}
         <section aria-labelledby="parent-faq-heading">
           <div className="max-w-2xl mb-6">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#d6336c]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               Parent Questions
             </span>
             <h2

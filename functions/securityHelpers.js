@@ -8,6 +8,8 @@ const MAX_ID_LENGTH = 128;
 const MAX_URL_LENGTH = 2048;
 
 const PROD_ALLOWED_ORIGINS = [
+  "https://www.rushlineratings.com",
+  "https://rushlineratings.com",
   "https://www.dnaflagratings.com",
   "https://dnaflagratings.com",
 ];
@@ -23,8 +25,9 @@ const EMULATOR_ALLOWED_ORIGINS = [
 
 /**
  * Return the explicit CORS origin allowlist for Cloud Functions.
- * Production permits only dnaflagratings.com origins; localhost/127.0.0.1
- * dev/preview/emulator origins are added strictly when running in emulator mode.
+ * Production permits RushLine Ratings and legacy dnaflagratings.com origins
+ * during cutover; localhost/127.0.0.1 dev/preview/emulator origins are added
+ * strictly when running in emulator mode.
  */
 function getAllowedOrigins({ isEmulator = process.env.FUNCTIONS_EMULATOR === "true" } = {}) {
   return isEmulator

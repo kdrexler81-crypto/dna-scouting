@@ -19,7 +19,7 @@ import { Search, LayoutDashboard, GitCompare, Building, Star, Heart, MessageSqua
 import { useApp } from '../context/AppContext';
 import { TutorialModal } from '../components/TutorialModal';
 import { VerificationBadge } from '../components/VerificationBadge';
-import { isAthleteVerified } from '../config/verification';
+import { isAthleteVerified, getVerifiedEventAttribution } from '../config/verification';
 import { getBestEverMetrics, parsePositiveNumber } from '../utils/bestMetrics';
 import { safeHttpUrl } from '../utils/safeUrl';
 
@@ -50,10 +50,10 @@ const DatabaseRow = ({ player, bestMetrics, onSelect, boardData, onMoveToBoard, 
     <tr
       ref={setNodeRef}
       className={`hover:bg-slate-50/80 border-b border-slate-50 transition-colors group ${
-        isDragging ? 'opacity-40 bg-blue-50/70' : isSelected ? 'bg-blue-50/40' : ''
+        isDragging ? 'opacity-40 bg-slate-100' : isSelected ? 'bg-slate-100' : ''
       }`}
     >
-      <td className="p-4 md:p-5 text-center"><input type="checkbox" checked={isSelected} onChange={() => onToggleSelect(player.id)} className="w-4 h-4 rounded border-slate-300 text-[#1c7ed6] focus:ring-[#1c7ed6] cursor-pointer" /></td>
+      <td className="p-4 md:p-5 text-center"><input type="checkbox" checked={isSelected} onChange={() => onToggleSelect(player.id)} className="w-4 h-4 rounded border-slate-300 text-[#007A99] focus:ring-[#00E5FF] cursor-pointer" /></td>
       <td className="p-4 md:p-5">
          <div className="flex items-center gap-3">
            <button
@@ -62,21 +62,26 @@ const DatabaseRow = ({ player, bestMetrics, onSelect, boardData, onMoveToBoard, 
              {...attributes}
              title="Drag to move"
              aria-label={`Drag ${player.name} to board or compare`}
-             className="inline-flex items-center justify-center w-8 h-9 rounded-xl bg-slate-100 hover:bg-[#1c7ed6] text-slate-600 hover:text-white border border-slate-200 hover:border-[#1c7ed6] cursor-grab active:cursor-grabbing touch-none shrink-0 transition-colors shadow-xs"
+             className="inline-flex items-center justify-center w-8 h-9 rounded-xl bg-slate-100 hover:bg-[#132F4C] text-slate-600 hover:text-white border border-slate-200 hover:border-[#007A99] cursor-grab active:cursor-grabbing touch-none shrink-0 transition-colors shadow-xs"
            >
              <GripVertical size={18} strokeWidth={2.25} />
            </button>
-           <img src={player.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${player.name}`} alt={player.name} className="w-10 h-10 rounded-full border border-slate-200 object-cover cursor-pointer hover:border-[#1c7ed6] transition-colors shrink-0" onClick={() => onSelect(player)} />
+           <img src={player.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${player.name}`} alt={player.name} className="w-10 h-10 rounded-full border border-slate-200 object-cover cursor-pointer hover:border-[#007A99] transition-colors shrink-0" onClick={() => onSelect(player)} />
            <div onClick={() => onSelect(player)} className="cursor-pointer min-w-0">
-             <p className="font-extrabold text-slate-900 text-sm group-hover:text-[#1c7ed6] transition-colors truncate" style={displayFont}>{player.name}</p>
+             <p className="font-extrabold text-slate-900 text-sm group-hover:text-[#007A99] transition-colors truncate" style={displayFont}>{player.name}</p>
              <div className="mt-1">
-               <VerificationBadge player={player} size="sm" />
+               <VerificationBadge
+                 player={player}
+                 eventLabel={getVerifiedEventAttribution(player)}
+                 size="sm"
+                 variant="shield-compact"
+               />
              </div>
              <p className="text-slate-400 text-[10px] font-bold tracking-widest uppercase mt-1 truncate">{player.city}, {player.state}</p>
            </div>
          </div>
       </td>
-      <td className="p-4 md:p-5 text-center"><span className="font-black text-lg text-[#d6336c] bg-white px-3 py-1 rounded-lg border border-slate-100 shadow-sm" style={displayFont}>{best.dnaScore || '-'}</span></td>
+      <td className="p-4 md:p-5 text-center"><span className="font-black text-lg text-[#007A99] bg-white px-3 py-1 rounded-lg border border-slate-100 shadow-sm" style={displayFont}>{best.dnaScore || '-'}</span></td>
       <td className="p-4 md:p-5 text-center text-xs font-bold text-slate-600">{player.primaryPos} / {player.gradYear}</td>
       <td className="p-4 md:p-5 text-center text-xs font-semibold font-metric text-slate-700">{best.sprint || '-'}</td>
       <td className="p-4 md:p-5 text-center text-xs font-semibold font-metric text-slate-700">{best.shuttle || '-'}</td>
@@ -88,7 +93,7 @@ const DatabaseRow = ({ player, bestMetrics, onSelect, boardData, onMoveToBoard, 
       <td className="p-4 md:p-5 text-center text-xs font-semibold font-metric text-slate-600">{player.gpa || '-'}</td>
       <td className="p-4 md:p-5 text-center">
          <div className="flex flex-col items-center gap-2 w-full max-w-[100px] mx-auto">
-           <button onClick={() => onMessageClick(player)} className="bg-[#1c7ed6] hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 w-full shadow-sm shadow-blue-500/20 transition-colors">
+           <button onClick={() => onMessageClick(player)} className="bg-[#0A192F] hover:bg-[#132F4C] text-white px-3 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 w-full shadow-sm transition-colors">
              <MessageSquare size={12}/> Message
            </button>
            {(player.coachReferences?.hsName || player.coachReferences?.clubName) && (
@@ -100,15 +105,15 @@ const DatabaseRow = ({ player, bestMetrics, onSelect, boardData, onMoveToBoard, 
                Coach Refs
              </button>
            )}
-           {twitterHref && <a href={twitterHref} target="_blank" rel="noopener noreferrer" className="text-[10px] text-slate-400 hover:text-[#1c7ed6] font-bold transition-colors uppercase tracking-widest flex items-center gap-1"><AtSign size={10}/> Twitter</a>}
+           {twitterHref && <a href={twitterHref} target="_blank" rel="noopener noreferrer" className="text-[10px] text-slate-400 hover:text-[#007A99] font-bold transition-colors uppercase tracking-widest flex items-center gap-1"><AtSign size={10}/> Twitter</a>}
          </div>
       </td>
       <td className="p-4 md:p-5 text-center">
-         <select className={`text-[10px] font-extrabold uppercase tracking-wider rounded-lg px-3 py-2 border cursor-pointer focus:outline-none transition-colors ${currentStatus ? 'bg-[#1c7ed6] text-white border-[#1c7ed6] shadow-md shadow-blue-500/20' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'}`} value={currentStatus} onChange={(e) => onMoveToBoard(player.id, e.target.value)}>
+         <select className={`text-[10px] font-extrabold uppercase tracking-wider rounded-lg px-3 py-2 border cursor-pointer focus:outline-none transition-colors ${currentStatus ? 'bg-[#0A192F] text-white border-[#00E5FF]/50 shadow-sm' : 'bg-slate-50 text-slate-500 border-[#B8C4D0] hover:bg-slate-100'}`} value={currentStatus} onChange={(e) => onMoveToBoard(player.id, e.target.value)}>
             <option value="">+ Add to Board</option><option value="priority">⭐ Priority</option><option value="interested">👀 Interested</option><option value="pass">🚫 Pass</option>
          </select>
       </td>
-      <td className="p-4 md:p-5 text-center">{safeHttpUrl(player.hudlLink) ? <a href={safeHttpUrl(player.hudlLink)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-white bg-slate-900 px-3 py-1.5 rounded-lg hover:bg-[#1c7ed6] transition-colors uppercase tracking-wide"><Video size={14}/> Film</a> : '-'}</td>
+      <td className="p-4 md:p-5 text-center">{safeHttpUrl(player.hudlLink) ? <a href={safeHttpUrl(player.hudlLink)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-white bg-slate-900 px-3 py-1.5 rounded-lg hover:bg-[#132F4C] transition-colors uppercase tracking-wide"><Video size={14}/> Film</a> : '-'}</td>
     </tr>
   );
 };
@@ -137,8 +142,8 @@ const DraggableCard = ({ player, columnId, onClick, note, onEditNote, onMessageC
       ref={setCombinedRef}
       className={`bg-white p-3.5 rounded-2xl border shadow-[0_4px_12px_rgb(0,0,0,0.03)] transition-all relative group ${
         isDragging
-          ? 'opacity-35 scale-[0.98] border-dashed border-[#1c7ed6] bg-blue-50/40'
-          : 'border-slate-200 hover:border-[#1c7ed6]/50 hover:shadow-md'
+          ? 'opacity-35 scale-[0.98] border-dashed border-[#007A99] bg-slate-100'
+          : 'border-slate-200 hover:border-[#007A99]/60 hover:shadow-md'
       }`}
     >
        <div className="flex items-center gap-3">
@@ -148,26 +153,31 @@ const DraggableCard = ({ player, columnId, onClick, note, onEditNote, onMessageC
            {...attributes}
            title="Drag to move"
            aria-label={`Drag ${player.name} to move`}
-           className="flex items-center justify-center w-9 h-11 rounded-xl bg-slate-100 hover:bg-[#1c7ed6] text-slate-600 hover:text-white border border-slate-200 hover:border-[#1c7ed6] cursor-grab active:cursor-grabbing touch-none shrink-0 transition-colors shadow-xs"
+           className="flex items-center justify-center w-9 h-11 rounded-xl bg-slate-100 hover:bg-[#132F4C] text-slate-600 hover:text-white border border-slate-200 hover:border-[#007A99] cursor-grab active:cursor-grabbing touch-none shrink-0 transition-colors shadow-xs"
          >
            <GripVertical size={20} strokeWidth={2.25} />
          </button>
          <img
            src={player.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${player.name}`}
-           className="w-11 h-11 rounded-full border border-slate-100 object-cover shrink-0 cursor-pointer hover:border-[#1c7ed6] transition-colors"
+           className="w-11 h-11 rounded-full border border-slate-100 object-cover shrink-0 cursor-pointer hover:border-[#007A99] transition-colors"
            alt={player.name}
            onClick={() => onClick(player)}
          />
          <div className="flex-1 min-w-0 cursor-pointer" onClick={() => onClick(player)}>
-           <p className="text-sm font-bold text-slate-800 truncate group-hover:text-[#1c7ed6] transition-colors" style={displayFont}>{player.name}</p>
+           <p className="text-sm font-bold text-slate-800 truncate group-hover:text-[#007A99] transition-colors" style={displayFont}>{player.name}</p>
            <div className="mt-1">
-             <VerificationBadge player={player} size="sm" />
+             <VerificationBadge
+               player={player}
+               eventLabel={getVerifiedEventAttribution(player)}
+               size="sm"
+               variant="shield-compact"
+             />
            </div>
            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate mt-1">{player.primaryPos} • {player.gradYear}</p>
          </div>
          <div className="text-center shrink-0 pr-1">
            <span className="block text-[9px] font-bold text-slate-400 uppercase mb-0.5">DNA</span>
-           <span className="text-sm font-black text-[#d6336c]" style={displayFont}>{player.dnaScore}</span>
+           <span className="text-sm font-black text-[#007A99]" style={displayFont}>{player.dnaScore}</span>
          </div>
        </div>
 
@@ -187,7 +197,7 @@ const DraggableCard = ({ player, columnId, onClick, note, onEditNote, onMessageC
                onMessageClick(player);
              }}
              title={`Message ${player.name}`}
-             className="text-[10px] font-extrabold uppercase tracking-wider text-white bg-[#1c7ed6] hover:bg-blue-600 px-2.5 py-1 rounded-lg shrink-0 inline-flex items-center gap-1 shadow-xs transition-colors"
+             className="text-[10px] font-extrabold uppercase tracking-wider text-white bg-[#0A192F] hover:bg-[#132F4C] px-2.5 py-1 rounded-lg shrink-0 inline-flex items-center gap-1 shadow-xs transition-colors"
            >
              <MessageSquare size={11} /> Message
            </button>
@@ -199,7 +209,7 @@ const DraggableCard = ({ player, columnId, onClick, note, onEditNote, onMessageC
                e.stopPropagation();
                onEditNote(player);
              }}
-             className="text-[10px] font-extrabold uppercase tracking-wider text-[#1c7ed6] hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg shrink-0 transition-colors"
+             className="text-[10px] font-extrabold uppercase tracking-wider text-[#007A99] hover:text-[#0A192F] bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg shrink-0 transition-colors"
            >
              {note ? 'Edit Note' : '+ Note'}
            </button>
@@ -212,9 +222,9 @@ const DraggableCard = ({ player, columnId, onClick, note, onEditNote, onMessageC
 const DragPreviewCard = ({ player }) => {
   if (!player) return null;
   return (
-    <div className="bg-white p-3.5 rounded-2xl border-2 border-[#1c7ed6] shadow-2xl w-[290px] rotate-1 pointer-events-none">
+    <div className="bg-white p-3.5 rounded-2xl border-2 border-[#007A99] shadow-2xl w-[290px] rotate-1 pointer-events-none">
       <div className="flex items-center gap-3">
-        <div className="flex items-center justify-center w-9 h-11 rounded-xl bg-[#1c7ed6] text-white shrink-0">
+        <div className="flex items-center justify-center w-9 h-11 rounded-xl bg-[#0A192F] text-white shrink-0">
           <GripVertical size={20} strokeWidth={2.25} />
         </div>
         <img
@@ -230,7 +240,7 @@ const DragPreviewCard = ({ player }) => {
         </div>
         <div className="text-center shrink-0 pr-1">
           <span className="block text-[9px] font-bold text-slate-400 uppercase mb-0.5">DNA</span>
-          <span className="text-sm font-black text-[#d6336c]" style={displayFont}>{player.dnaScore}</span>
+          <span className="text-sm font-black text-[#007A99]" style={displayFont}>{player.dnaScore}</span>
         </div>
       </div>
     </div>
@@ -248,22 +258,22 @@ const DroppableColumn = ({ id, title, players, onPlayerClick, scoutNotes, onEdit
       ref={setNodeRef}
       className={`flex flex-col rounded-2xl border w-full md:flex-1 md:min-w-[300px] md:h-[650px] transition-all ${
         isOver
-          ? 'bg-blue-50/70 border-[#1c7ed6] ring-2 ring-[#1c7ed6]/40 shadow-lg'
+          ? 'bg-slate-100 border-[#007A99] ring-2 ring-[#00E5FF]/40 shadow-lg'
           : isDraggingAny
           ? 'bg-slate-50/70 border-slate-200 border-dashed'
           : 'bg-slate-50/70 border-slate-200'
       }`}
     >
-       <div className={`shrink-0 p-5 border-b flex justify-between items-center rounded-t-2xl transition-colors ${isOver ? 'bg-blue-50 border-blue-200' : 'bg-white border-slate-200'}`}>
+       <div className={`shrink-0 p-5 border-b flex justify-between items-center rounded-t-2xl transition-colors ${isOver ? 'bg-slate-100 border-[#B8C4D0]' : 'bg-white border-slate-200'}`}>
          <h3 className="font-extrabold text-slate-800 uppercase tracking-tight text-sm" style={displayFont}>{title}</h3>
-         <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${isOver ? 'bg-[#1c7ed6] text-white' : 'bg-slate-100 text-slate-500'}`}>{players.length}</span>
+         <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${isOver ? 'bg-[#0A192F] text-white' : 'bg-slate-100 text-slate-500'}`}>{players.length}</span>
        </div>
        <div className="flex-1 p-4 min-h-[160px] md:overflow-y-auto space-y-3 rounded-b-3xl">
          {players.length === 0 ? (
            <div
              className={`h-full min-h-[120px] rounded-2xl border-2 border-dashed flex flex-col items-center justify-center p-6 text-center transition-colors ${
                isOver
-                 ? 'border-[#1c7ed6] bg-blue-100/50 text-[#1c7ed6]'
+                 ? 'border-[#007A99] bg-slate-100 text-[#007A99]'
                  : 'border-slate-200 text-slate-400'
              }`}
            >
@@ -304,13 +314,9 @@ const DroppableTabButton = ({
   });
 
   const overClass =
-    dragAccent === 'pink'
-      ? 'ring-4 ring-[#d6336c] bg-pink-50 text-[#d6336c] scale-[1.03] shadow-lg'
-      : 'ring-4 ring-[#1c7ed6] bg-blue-50 text-[#1c7ed6] scale-[1.03] shadow-lg';
+    'ring-2 ring-[#00E5FF] bg-[#132F4C] text-[#00E5FF] scale-[1.02] shadow-lg';
   const inviteClass =
-    dragAccent === 'pink'
-      ? 'ring-2 ring-dashed ring-[#d6336c]/50 bg-pink-50/40 text-[#d6336c]'
-      : 'ring-2 ring-dashed ring-[#1c7ed6]/50 bg-blue-50/40 text-[#1c7ed6]';
+    'ring-2 ring-dashed ring-[#00E5FF]/50 bg-[#132F4C]/60 text-[#00E5FF]';
 
   return (
     <button
@@ -318,20 +324,15 @@ const DroppableTabButton = ({
       type="button"
       data-tour={dataTour}
       onClick={onClick}
-      className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${
+      className={`flex-1 py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all font-display ${
         isOver
           ? overClass
           : isDraggingAny && !isActive
           ? inviteClass
           : isActive
-          ? 'text-white shadow-md'
-          : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+          ? 'bg-[#132F4C] text-white border-b-[3px] border-[#00E5FF] shadow-md'
+          : 'text-[#B8C4D0] hover:text-white hover:bg-[#132F4C]/50 border-b-[3px] border-transparent'
       }`}
-      style={
-        isActive && !isOver
-          ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }
-          : undefined
-      }
     >
       {children}
     </button>
@@ -349,14 +350,14 @@ const QuickDropZone = ({ id, label, tone = 'blue' }) => {
       ? 'bg-emerald-500 text-white border-emerald-400 scale-[1.03] shadow-lg'
       : 'bg-emerald-500/15 text-emerald-200 border-emerald-400/40',
     blue: isOver
-      ? 'bg-[#1c7ed6] text-white border-blue-400 scale-[1.03] shadow-lg'
-      : 'bg-[#1c7ed6]/20 text-blue-200 border-blue-400/40',
+      ? 'bg-[#007A99] text-white border-[#00E5FF] scale-[1.03] shadow-lg'
+      : 'bg-[#132F4C] text-[#00E5FF] border-[#00E5FF]/40',
     slate: isOver
       ? 'bg-slate-600 text-white border-slate-400 scale-[1.03] shadow-lg'
-      : 'bg-slate-700/60 text-slate-200 border-slate-500/50',
+      : 'bg-[#132F4C]/70 text-[#B8C4D0] border-[#B8C4D0]/40',
     pink: isOver
-      ? 'bg-[#d6336c] text-white border-pink-400 scale-[1.03] shadow-lg'
-      : 'bg-[#d6336c]/20 text-pink-200 border-pink-400/40',
+      ? 'bg-[#007A99] text-white border-[#00E5FF] scale-[1.03] shadow-lg'
+      : 'bg-[#132F4C] text-[#00E5FF] border-[#00E5FF]/40',
   };
 
   return (
@@ -914,7 +915,7 @@ export const RecruiterPortal = ({ onSelect }) => {
     const status = getBoardStatus(playerId);
     return (
       <select 
-        className={`text-[10px] font-extrabold uppercase tracking-wider rounded-lg px-3 py-2 border cursor-pointer focus:outline-none transition-colors ${status ? 'bg-[#1c7ed6] text-white border-[#1c7ed6] shadow-md shadow-blue-500/20' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'} ${className}`}
+        className={`text-[10px] font-extrabold uppercase tracking-wider rounded-lg px-3 py-2 border cursor-pointer focus:outline-none transition-colors ${status ? 'bg-[#0A192F] text-white border-[#00E5FF]/50 shadow-sm' : 'bg-slate-50 text-slate-500 border-[#B8C4D0] hover:bg-slate-100'} ${className}`}
         value={status} onChange={(e) => handleMoveToBoard(playerId, e.target.value)}
       >
          <option value="">+ Add to Board</option><option value="priority">⭐ Priority</option><option value="interested">👀 Interested</option><option value="pass">🚫 Pass</option>
@@ -989,7 +990,7 @@ export const RecruiterPortal = ({ onSelect }) => {
 
   const exportDatabaseCSV = () => {
     const headers = [
-      'Name', 'Position', 'Class', 'DNA Score', 'Status', 'High School', 'Club Team',
+      'Name', 'Position', 'Class', 'RushLine Score', 'Status', 'High School', 'Club Team',
       'City', 'State', 'GPA', 'SAT', '40-Yd', '5-10-5 Shuttle', 'L-Drill', 'Max Speed',
       'Broad Jump', 'Catching %', 'Throwing %', 'Flag Pull %', 'Film Link',
       'Guardian Email', 'Twitter', 'HS Coach', 'Club Coach', 'Private Scout Notes'
@@ -999,7 +1000,7 @@ export const RecruiterPortal = ({ onSelect }) => {
 
   const exportBoardCSV = () => {
     const headers = [
-      'Name', 'Position', 'Class', 'Board Status', 'DNA Score', 'Status', 'High School', 'Club Team',
+      'Name', 'Position', 'Class', 'Board Status', 'RushLine Score', 'Status', 'High School', 'Club Team',
       'City', 'State', 'GPA', 'SAT', '40-Yd', '5-10-5 Shuttle', 'L-Drill', 'Max Speed',
       'Broad Jump', 'Catching %', 'Throwing %', 'Flag Pull %', 'Film Link',
       'Guardian Email', 'Twitter', 'HS Coach', 'Club Coach', 'Private Scout Notes'
@@ -1025,12 +1026,12 @@ export const RecruiterPortal = ({ onSelect }) => {
       onDragEnd={handleDragEnd}
     >
       <div className="w-full max-w-[1600px] mx-auto p-4 py-8 animate-in fade-in relative overflow-x-clip box-border">
-        <div className="bg-slate-900 rounded-2xl p-8 shadow-xl flex flex-col md:flex-row justify-between items-center gap-6 mb-10 border border-slate-800">
+        <div className="bg-[#0A192F] rounded-2xl p-8 shadow-xl flex flex-col md:flex-row justify-between items-center gap-6 mb-8 border border-[#132F4C]">
           <div className="flex items-center gap-5">
-            <div className="p-4 bg-white/10 rounded-2xl"><Building size={28} className="text-white" /></div>
+            <div className="p-4 bg-[#132F4C] border border-[#00E5FF]/35 rounded-2xl"><Building size={28} className="text-[#00E5FF]" /></div>
             <div>
-              <h2 className="text-2xl font-extrabold text-white uppercase tracking-tight" style={displayFont}>Scout Portal: {recruiterData?.school}</h2>
-              <p className="text-xs font-bold text-[#1c7ed6] uppercase tracking-widest mt-1">Logged in as {recruiterData?.name}</p>
+              <h2 className="text-2xl font-extrabold text-white uppercase tracking-tight font-display">Scout Portal: {recruiterData?.school}</h2>
+              <p className="text-xs font-bold text-[#00E5FF] uppercase tracking-widest mt-1">Logged in as {recruiterData?.name}</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -1038,29 +1039,29 @@ export const RecruiterPortal = ({ onSelect }) => {
               type="button"
               data-tour="scout-needs"
               onClick={() => setShowNeedsModal(true)}
-              className={`text-xs font-extrabold px-4 py-2.5 rounded-full border transition-colors uppercase tracking-wider flex items-center gap-2 ${
+              className={`text-xs font-extrabold px-4 py-2.5 rounded-full border transition-colors uppercase tracking-wider flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF] ${
                 activelyRecruiting
                   ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40 hover:bg-emerald-500 hover:text-white'
-                  : 'bg-[#1c7ed6]/20 text-blue-300 border-blue-400/30 hover:bg-[#1c7ed6] hover:text-white'
+                  : 'bg-[#132F4C] text-[#00E5FF] border-[#00E5FF]/40 hover:bg-[#007A99] hover:text-white'
               }`}
             >
-              <span className={`w-2 h-2 rounded-full ${activelyRecruiting ? 'bg-emerald-400 animate-pulse' : 'bg-slate-400'}`} />
+              <span className={`w-2 h-2 rounded-full ${activelyRecruiting ? 'bg-emerald-400 animate-pulse' : 'bg-[#00E5FF]'}`} />
               {activelyRecruiting ? `Actively Recruiting (${recruitingNeeds.length})` : 'Claim & Set Team Needs'}
             </button>
             <button
               type="button"
               data-tour="scout-settings"
               onClick={() => setManualTutorialOpen(true)}
-              className="text-xs font-bold text-blue-300 border border-blue-400/30 bg-[#1c7ed6]/15 px-4 py-2.5 rounded-full hover:bg-[#1c7ed6] hover:text-white hover:border-[#1c7ed6] transition-colors uppercase tracking-wider flex items-center gap-1.5"
+              className="text-xs font-bold text-[#00E5FF] border border-[#00E5FF]/40 bg-[#132F4C] px-4 py-2.5 rounded-full hover:bg-[#007A99] hover:text-white transition-colors uppercase tracking-wider flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
             >
               <HelpCircle size={13} /> Tips
             </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 sm:gap-3 mb-8 bg-white p-2 rounded-2xl shadow-xs border border-slate-200 max-w-full overflow-x-auto">
-           <button data-tour="scout-search" onClick={() => setActiveTab('database')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'database' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'database' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><Search size={16} className="hidden sm:block"/> Database</button>
-           <button data-tour="scout-messages" onClick={() => setActiveTab('inbox')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'inbox' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'inbox' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}><MessageSquare size={16} className="hidden sm:block"/> Inbox</button>
+        <div className="flex flex-wrap gap-2 sm:gap-2.5 mb-8 bg-[#0A192F] p-2 rounded-2xl shadow-md border border-[#132F4C] max-w-full overflow-x-auto">
+           <button data-tour="scout-search" onClick={() => setActiveTab('database')} className={`flex-1 py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all font-display ${activeTab === 'database' ? 'bg-[#132F4C] text-white border-b-[3px] border-[#00E5FF] shadow-md' : 'text-[#B8C4D0] hover:text-white hover:bg-[#132F4C]/50 border-b-[3px] border-transparent'}`}><Search size={16} className={`hidden sm:block ${activeTab === 'database' ? 'text-[#00E5FF]' : ''}`}/> Database</button>
+           <button data-tour="scout-messages" onClick={() => setActiveTab('inbox')} className={`flex-1 py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all font-display ${activeTab === 'inbox' ? 'bg-[#132F4C] text-white border-b-[3px] border-[#00E5FF] shadow-md' : 'text-[#B8C4D0] hover:text-white hover:bg-[#132F4C]/50 border-b-[3px] border-transparent'}`}><MessageSquare size={16} className={`hidden sm:block ${activeTab === 'inbox' ? 'text-[#00E5FF]' : ''}`}/> Inbox</button>
            <DroppableTabButton
              dropId="drop-board"
              dataTour="scout-board"
@@ -1069,17 +1070,17 @@ export const RecruiterPortal = ({ onSelect }) => {
              dragAccent="blue"
              onClick={() => setActiveTab('board')}
            >
-             <LayoutDashboard size={16} className="hidden sm:block"/> Board
+             <LayoutDashboard size={16} className={`hidden sm:block ${activeTab === 'board' ? 'text-[#00E5FF]' : ''}`}/> Board
              {totalBoardCount > 0 && (
-               <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${activeTab === 'board' ? 'bg-white/20 text-white' : 'bg-blue-100 text-[#1c7ed6]'}`}>
+               <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${activeTab === 'board' ? 'bg-[#00E5FF] text-[#0A192F]' : 'bg-[#132F4C] text-[#00E5FF] border border-[#00E5FF]/30'}`}>
                  {totalBoardCount}
                </span>
              )}
            </DroppableTabButton>
-           <button data-tour="scout-interested" onClick={() => setActiveTab('interested')} className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all ${activeTab === 'interested' ? 'text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`} style={activeTab === 'interested' ? { background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' } : {}}>
-             <Heart size={16} className="hidden sm:block"/> Interested
+           <button data-tour="scout-interested" onClick={() => setActiveTab('interested')} className={`flex-1 py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-all font-display ${activeTab === 'interested' ? 'bg-[#132F4C] text-white border-b-[3px] border-[#00E5FF] shadow-md' : 'text-[#B8C4D0] hover:text-white hover:bg-[#132F4C]/50 border-b-[3px] border-transparent'}`}>
+             <Heart size={16} className={`hidden sm:block ${activeTab === 'interested' ? 'text-[#00E5FF]' : ''}`}/> Interested
              {interestedAthletes.length > 0 && (
-               <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${activeTab === 'interested' ? 'bg-white/20 text-white' : 'bg-[#d6336c] text-white'}`}>
+               <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${activeTab === 'interested' ? 'bg-[#00E5FF] text-[#0A192F]' : 'bg-[#132F4C] text-[#00E5FF] border border-[#00E5FF]/30'}`}>
                  {interestedAthletes.length}
                </span>
              )}
@@ -1092,9 +1093,9 @@ export const RecruiterPortal = ({ onSelect }) => {
              dragAccent="pink"
              onClick={() => setActiveTab('compare')}
            >
-             <GitCompare size={16} className="hidden sm:block"/> Compare
+             <GitCompare size={16} className={`hidden sm:block ${activeTab === 'compare' ? 'text-[#00E5FF]' : ''}`}/> Compare
              {compareIds.length > 0 && (
-               <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${activeTab === 'compare' ? 'bg-white/20 text-white' : 'bg-[#d6336c] text-white'}`}>
+               <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${activeTab === 'compare' ? 'bg-[#00E5FF] text-[#0A192F]' : 'bg-[#132F4C] text-[#00E5FF] border border-[#00E5FF]/30'}`}>
                  {compareIds.length}/4
                </span>
              )}
@@ -1102,37 +1103,37 @@ export const RecruiterPortal = ({ onSelect }) => {
         </div>
 
         {activeDrag && activeTab === 'database' && (
-          <div className="sticky top-3 z-40 mb-6 bg-slate-900/95 text-white p-4 rounded-3xl shadow-2xl border border-slate-700 animate-in fade-in">
+          <div className="sticky top-3 z-40 mb-6 bg-[#0A192F]/95 text-white p-4 rounded-3xl shadow-2xl border border-[#132F4C] animate-in fade-in">
             <div className="flex items-center justify-between gap-3 mb-3 px-1">
-              <span className="text-[10px] font-black uppercase tracking-widest text-blue-300">
+              <span className="text-[10px] font-black uppercase tracking-widest text-[#00E5FF]">
                 Drop {activeDrag.player?.name || 'Prospect'} onto a Board Column or Compare:
               </span>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#B8C4D0]">
                 Or drop onto the Board / Compare tabs above
               </span>
             </div>
             <div className="flex flex-wrap gap-3">
-              <QuickDropZone id="priority" label="⭐ High Priority" tone="emerald" />
-              <QuickDropZone id="interested" label="👀 Interested / Watch" tone="blue" />
-              <QuickDropZone id="pass" label="🚫 Pass / Archive" tone="slate" />
-              <QuickDropZone id="drop-compare-bar" label={`⚖️ Add to Compare (${compareIds.length}/4)`} tone="pink" />
+              <QuickDropZone id="priority" label="High Priority" tone="emerald" />
+              <QuickDropZone id="interested" label="Interested / Watch" tone="blue" />
+              <QuickDropZone id="pass" label="Pass / Archive" tone="slate" />
+              <QuickDropZone id="drop-compare-bar" label={`Add to Compare (${compareIds.length}/4)`} tone="pink" />
             </div>
           </div>
         )}
 
         {activeTab === 'database' && (
           <div className="animate-in fade-in slide-in-from-left-4">
-             <div className="bg-white rounded-2xl shadow-xs border border-slate-200 p-6 md:p-8 mb-8">
+             <div className="bg-white rounded-2xl shadow-xs border border-[#B8C4D0] p-6 md:p-8 mb-8">
                 <div className="flex flex-wrap justify-between items-center gap-3 mb-6 border-b border-slate-100 pb-4">
                    <div>
-                     <h3 className="text-sm font-extrabold uppercase tracking-widest text-slate-800" style={displayFont}>Advanced Filters</h3>
+                     <h3 className="text-sm font-extrabold uppercase tracking-widest text-[#0A192F] font-display">Advanced Filters</h3>
                      <p data-testid="recruiter-filtered-count" className="text-xs font-semibold text-slate-600 mt-1">
                        {verifiedOnly
                          ? `Showing ${filteredPlayers.length} verified ${filteredPlayers.length === 1 ? 'athlete' : 'athletes'}`
                          : `Showing ${filteredPlayers.length} ${filteredPlayers.length === 1 ? 'athlete' : 'athletes'} (${filteredVerifiedCount} verified)`}
                      </p>
                    </div>
-                   <button onClick={exportDatabaseCSV} className="text-[10px] font-bold text-white bg-slate-900 px-4 py-2 rounded-full flex items-center gap-2 uppercase tracking-wider hover:bg-[#1c7ed6] transition-colors shadow-sm"><Download size={14}/> Export CSV</button>
+                   <button onClick={exportDatabaseCSV} className="text-[10px] font-bold text-white bg-[#0A192F] px-4 py-2 rounded-full flex items-center gap-2 uppercase tracking-wider hover:bg-[#132F4C] border border-[#00E5FF]/40 transition-colors shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"><Download size={14} className="text-[#00E5FF]"/> Export CSV</button>
                 </div>
                 <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3 mb-6">
                   <div className="relative flex-1">
@@ -1142,7 +1143,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                       placeholder="Search by athlete name, high school, club, or city..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+                      className="w-full bg-white border border-[#B8C4D0] rounded-xl pl-10 pr-4 py-2.5 text-xs font-semibold text-[#0A192F] focus:outline-none focus:border-[#00E5FF] focus:ring-2 focus:ring-[#00E5FF]/30"
                     />
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -1150,7 +1151,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                       aria-label="Filter by Graduation Year"
                       value={yearFilter}
                       onChange={(e) => setYearFilter(e.target.value)}
-                      className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+                      className="bg-white border border-[#B8C4D0] rounded-xl px-3 py-2.5 text-xs font-bold text-[#0A192F] focus:outline-none focus:border-[#00E5FF] focus:ring-2 focus:ring-[#00E5FF]/30"
                     >
                       {uniqueYears.map(yr => <option key={yr} value={yr}>{yr === 'All' ? 'All Grad Years' : `Class of ${yr}`}</option>)}
                     </select>
@@ -1158,7 +1159,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                       aria-label="Filter by Position"
                       value={posFilter}
                       onChange={(e) => setPosFilter(e.target.value)}
-                      className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+                      className="bg-white border border-[#B8C4D0] rounded-xl px-3 py-2.5 text-xs font-bold text-[#0A192F] focus:outline-none focus:border-[#00E5FF] focus:ring-2 focus:ring-[#00E5FF]/30"
                     >
                       {uniquePositions.map(pos => <option key={pos} value={pos}>{pos === 'All' ? 'All Positions' : pos}</option>)}
                     </select>
@@ -1166,7 +1167,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                       aria-label="Filter by State"
                       value={stateFilter}
                       onChange={(e) => setStateFilter(e.target.value)}
-                      className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+                      className="bg-white border border-[#B8C4D0] rounded-xl px-3 py-2.5 text-xs font-bold text-[#0A192F] focus:outline-none focus:border-[#00E5FF] focus:ring-2 focus:ring-[#00E5FF]/30"
                     >
                       {uniqueStates.map(st => <option key={st} value={st}>{st === 'All' ? 'All States' : st}</option>)}
                     </select>
@@ -1175,10 +1176,10 @@ export const RecruiterPortal = ({ onSelect }) => {
                       data-testid="recruiter-verified-only-toggle"
                       aria-pressed={verifiedOnly}
                       onClick={() => setVerifiedOnly(!verifiedOnly)}
-                      className={`px-4 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider border transition-colors ${
+                      className={`px-4 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF] ${
                         verifiedOnly
-                          ? 'bg-[#0f172a] text-cyan-200 border-[#0e7490]'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                          ? 'bg-[#0A192F] text-[#00E5FF] border-[#00E5FF]'
+                          : 'bg-white text-[#0A192F] border-[#B8C4D0] hover:border-[#007A99]'
                       }`}
                     >
                       Verified Only
@@ -1186,49 +1187,49 @@ export const RecruiterPortal = ({ onSelect }) => {
                     <button
                       type="button"
                       onClick={() => setHasFilmOnly(!hasFilmOnly)}
-                      className={`px-4 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider border transition-colors ${hasFilmOnly ? 'bg-[#1c7ed6] text-white border-[#1c7ed6]' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}
+                      className={`px-4 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF] ${hasFilmOnly ? 'bg-[#0A192F] text-white border-[#00E5FF]' : 'bg-white text-[#0A192F] border-[#B8C4D0] hover:border-[#007A99]'}`}
                     >
                       Has Film
                     </button>
                     <button
                       type="button"
                       onClick={() => setUncommittedOnly(!uncommittedOnly)}
-                      className={`px-4 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider border transition-colors ${uncommittedOnly ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}
+                      className={`px-4 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF] ${uncommittedOnly ? 'bg-[#132F4C] text-[#00E5FF] border-[#00E5FF]' : 'bg-white text-[#0A192F] border-[#B8C4D0] hover:border-[#007A99]'}`}
                     >
                       Uncommitted Only
                     </button>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-5">
-                   <div><label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Min DNA ({minDna})</label><input type="range" min="0" max="10" step="0.1" value={minDna} onChange={e=>setMinDna(e.target.value)} className="w-full accent-[#d6336c]" /></div>
-                   <div><label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Min GPA ({minGpa})</label><input type="range" min="0" max="4.5" step="0.1" value={minGpa} onChange={e=>setMinGpa(e.target.value)} className="w-full accent-[#1c7ed6]" /></div>
-                   <div><label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Max 40-Yd ({maxSprint >= 10 ? 'Any' : maxSprint + 's'})</label><input type="range" min="4.5" max="10" step="0.1" value={maxSprint} onChange={e=>setMaxSprint(e.target.value)} className="w-full accent-emerald-500" /></div>
-                   <div><label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Max Shuttle ({maxShuttle >= 10 ? 'Any' : maxShuttle + 's'})</label><input type="range" min="4.0" max="10" step="0.1" value={maxShuttle} onChange={e=>setMaxShuttle(e.target.value)} className="w-full accent-emerald-500" /></div>
-                   <div><label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Max L-Drill ({maxLDrill >= 10 ? 'Any' : maxLDrill + 's'})</label><input type="range" min="4.0" max="10" step="0.1" value={maxLDrill} onChange={e=>setMaxLDrill(e.target.value)} className="w-full accent-emerald-500" /></div>
-                   <div><label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Min Broad ({minBroad <= 0 ? 'Any' : minBroad + '"'})</label><input type="range" min="0" max="120" step="1" value={minBroad} onChange={e=>setMinBroad(e.target.value)} className="w-full accent-amber-500" /></div>
+                   <div><label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-2">Min RushLine ({minDna})</label><input type="range" min="0" max="10" step="0.1" value={minDna} onChange={e=>setMinDna(e.target.value)} className="w-full rl-range" /></div>
+                   <div><label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-2">Min GPA ({minGpa})</label><input type="range" min="0" max="4.5" step="0.1" value={minGpa} onChange={e=>setMinGpa(e.target.value)} className="w-full rl-range" /></div>
+                   <div><label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-2">Max 40-Yd ({maxSprint >= 10 ? 'Any' : maxSprint + 's'})</label><input type="range" min="4.5" max="10" step="0.1" value={maxSprint} onChange={e=>setMaxSprint(e.target.value)} className="w-full rl-range" /></div>
+                   <div><label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-2">Max Shuttle ({maxShuttle >= 10 ? 'Any' : maxShuttle + 's'})</label><input type="range" min="4.0" max="10" step="0.1" value={maxShuttle} onChange={e=>setMaxShuttle(e.target.value)} className="w-full rl-range" /></div>
+                   <div><label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-2">Max L-Drill ({maxLDrill >= 10 ? 'Any' : maxLDrill + 's'})</label><input type="range" min="4.0" max="10" step="0.1" value={maxLDrill} onChange={e=>setMaxLDrill(e.target.value)} className="w-full rl-range" /></div>
+                   <div><label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-2">Min Broad ({minBroad <= 0 ? 'Any' : minBroad + '"'})</label><input type="range" min="0" max="120" step="1" value={minBroad} onChange={e=>setMinBroad(e.target.value)} className="w-full rl-range" /></div>
                 </div>
              </div>
              {selectedPlayerIds.length > 0 && (
-               <div className="bg-slate-900 text-white p-4 rounded-2xl mb-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl border border-slate-800 animate-in fade-in">
-                  <div className="flex items-center gap-3"><span className="bg-[#1c7ed6] text-white text-xs font-black px-3 py-1 rounded-full">{selectedPlayerIds.length}</span><span className="text-xs font-extrabold uppercase tracking-widest">Athletes Selected</span></div>
+               <div className="bg-[#0A192F] text-white p-4 rounded-2xl mb-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl border border-[#132F4C] animate-in fade-in">
+                  <div className="flex items-center gap-3"><span className="bg-[#00E5FF] text-[#0A192F] text-xs font-black px-3 py-1 rounded-full">{selectedPlayerIds.length}</span><span className="text-xs font-extrabold uppercase tracking-widest">Athletes Selected</span></div>
                   <div className="flex items-center gap-2 flex-wrap">
-                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mr-1">Batch Add to:</span>
-                     <button onClick={() => handleBatchMoveToBoard('priority')} className="text-[10px] font-extrabold uppercase px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition-colors">⭐ Priority</button>
-                     <button onClick={() => handleBatchMoveToBoard('interested')} className="text-[10px] font-extrabold uppercase px-3 py-2 rounded-xl bg-[#1c7ed6] hover:bg-blue-500 text-white shadow-sm transition-colors">👀 Interested</button>
-                     <button onClick={() => handleBatchMoveToBoard('pass')} className="text-[10px] font-extrabold uppercase px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white shadow-sm transition-colors">🚫 Pass</button>
-                     <button onClick={() => setSelectedPlayerIds([])} className="text-[10px] font-bold text-slate-400 hover:text-white px-2 py-1 ml-2 underline uppercase tracking-wider">Clear</button>
+                     <span className="text-[10px] font-bold text-[#B8C4D0] uppercase tracking-widest mr-1">Batch Add to:</span>
+                     <button onClick={() => handleBatchMoveToBoard('priority')} className="text-[10px] font-extrabold uppercase px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition-colors">Priority</button>
+                     <button onClick={() => handleBatchMoveToBoard('interested')} className="text-[10px] font-extrabold uppercase px-3 py-2 rounded-xl bg-[#007A99] hover:bg-[#005F77] text-white shadow-sm transition-colors">Interested</button>
+                     <button onClick={() => handleBatchMoveToBoard('pass')} className="text-[10px] font-extrabold uppercase px-3 py-2 rounded-xl bg-[#132F4C] hover:bg-[#132F4C]/80 text-[#B8C4D0] shadow-sm transition-colors">Pass</button>
+                     <button onClick={() => setSelectedPlayerIds([])} className="text-[10px] font-bold text-[#B8C4D0] hover:text-white px-2 py-1 ml-2 underline uppercase tracking-wider">Clear</button>
                   </div>
                </div>
              )}
-             <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden max-w-full">
+             <div className="bg-white rounded-2xl shadow-xs border border-[#B8C4D0] overflow-hidden max-w-full">
                 <div className="overflow-x-auto max-w-full">
                    <table className="w-full text-left border-collapse min-w-[1120px]">
                       <thead>
-                        <tr className="bg-slate-50/80 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100">
-                           <th className="p-4 md:p-5 w-12 text-center"><input type="checkbox" checked={filteredPlayers.length > 0 && filteredPlayers.every(p => selectedPlayerIds.includes(p.id))} onChange={toggleSelectAll} className="w-4 h-4 rounded border-slate-300 text-[#1c7ed6] focus:ring-[#1c7ed6] cursor-pointer" /></th>
-                           <th className="p-4 md:p-5 w-[230px]">Athlete</th>
+                        <tr className="bg-[#0A192F] text-[10px] font-bold text-[#B8C4D0] uppercase tracking-widest border-b border-[#132F4C]">
+                           <th className="p-4 md:p-5 w-12 text-center"><input type="checkbox" checked={filteredPlayers.length > 0 && filteredPlayers.every(p => selectedPlayerIds.includes(p.id))} onChange={toggleSelectAll} className="w-4 h-4 rounded border-[#B8C4D0] accent-[#00E5FF] cursor-pointer" /></th>
+                           <th className="p-4 md:p-5 w-[230px] text-white">Athlete</th>
                            {[
-                             { key: 'dnaScore', label: 'DNA Score', defaultDir: 'desc' },
+                             { key: 'dnaScore', label: 'RushLine Score', defaultDir: 'desc' },
                            ].map((col) => {
                              const isActive = sortConfig.key === col.key;
                              return (
@@ -1236,7 +1237,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                                  <button
                                    type="button"
                                    onClick={() => handleSort(col.key, col.defaultDir)}
-                                   className={`inline-flex items-center gap-1 uppercase tracking-widest transition-colors ${isActive ? 'text-[#1c7ed6] font-extrabold' : 'text-slate-400 hover:text-slate-700'}`}
+                                   className={`inline-flex items-center gap-1 uppercase tracking-widest transition-colors ${isActive ? 'text-[#00E5FF] font-extrabold' : 'text-[#B8C4D0] hover:text-white'}`}
                                  >
                                    {col.label}
                                    <ArrowUpDown size={11} />
@@ -1260,7 +1261,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                                  <button
                                    type="button"
                                    onClick={() => handleSort(col.key, col.defaultDir)}
-                                   className={`inline-flex items-center gap-1 uppercase tracking-widest transition-colors ${isActive ? 'text-[#1c7ed6] font-extrabold' : 'text-slate-400 hover:text-slate-700'}`}
+                                   className={`inline-flex items-center gap-1 uppercase tracking-widest transition-colors ${isActive ? 'text-[#00E5FF] font-extrabold' : 'text-[#B8C4D0] hover:text-white'}`}
                                  >
                                    {col.label}
                                    <ArrowUpDown size={11} />
@@ -1297,7 +1298,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                    <p className="text-center text-xs font-bold text-slate-400 uppercase tracking-widest p-6">No messages yet.</p>
                 ) : (
                    visibleThreads.map(t => (
-                     <div key={t.threadId} onClick={() => { setActiveThreadId(t.threadId); setActiveAthlete(players.find(p=>p.id===t.athleteId)); }} className={`p-4 rounded-2xl cursor-pointer transition-all border ${activeThreadId === t.threadId ? 'bg-white border-[#1c7ed6] shadow-sm' : 'border-transparent hover:bg-slate-100'}`}>
+                     <div key={t.threadId} onClick={() => { setActiveThreadId(t.threadId); setActiveAthlete(players.find(p=>p.id===t.athleteId)); }} className={`p-4 rounded-2xl cursor-pointer transition-all border ${activeThreadId === t.threadId ? 'bg-white border-[#007A99] shadow-sm' : 'border-transparent hover:bg-slate-100'}`}>
                        <div className="flex justify-between items-start mb-1">
                          <p className="font-extrabold text-sm text-slate-900 truncate pr-2" style={displayFont}>{t.athleteName}</p>
                          <span className="text-[9px] font-bold text-slate-400 uppercase shrink-0">{new Date(t.lastUpdate).toLocaleDateString()}</span>
@@ -1315,13 +1316,13 @@ export const RecruiterPortal = ({ onSelect }) => {
                  <>
                    <div className="p-5 border-b border-slate-100 flex justify-between items-center bg-white shadow-sm z-10">
                      <div className="flex items-center gap-4">
-                       <img src={activeAthlete.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${activeAthlete.name}`} className="w-12 h-12 rounded-full border border-slate-200 object-cover cursor-pointer hover:border-[#1c7ed6] transition-colors" onClick={() => onSelect(activeAthlete)} />
+                       <img src={activeAthlete.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${activeAthlete.name}`} className="w-12 h-12 rounded-full border border-slate-200 object-cover cursor-pointer hover:border-[#007A99] transition-colors" onClick={() => onSelect(activeAthlete)} />
                        <div>
-                         <h3 className="font-extrabold text-lg text-slate-900 uppercase cursor-pointer hover:text-[#1c7ed6] transition-colors" style={displayFont} onClick={() => onSelect(activeAthlete)}>{activeAthlete.name}</h3>
-                         <p className="text-[10px] font-bold text-[#1c7ed6] uppercase tracking-widest">{activeAthlete.primaryPos} • Class of {activeAthlete.gradYear}</p>
+                         <h3 className="font-extrabold text-lg text-slate-900 uppercase cursor-pointer hover:text-[#007A99] transition-colors" style={displayFont} onClick={() => onSelect(activeAthlete)}>{activeAthlete.name}</h3>
+                         <p className="text-[10px] font-bold text-[#007A99] uppercase tracking-widest">{activeAthlete.primaryPos} • Class of {activeAthlete.gradYear}</p>
                        </div>
                      </div>
-                     <span className="hidden md:block font-black text-xl text-[#d6336c] bg-slate-50 px-4 py-1.5 rounded-xl border border-slate-100 shadow-sm" style={displayFont}>{getPlayerBest(activeAthlete).dnaScore || activeAthlete.dnaScore}</span>
+                     <span className="hidden md:block font-black text-xl text-[#007A99] bg-slate-50 px-4 py-1.5 rounded-xl border border-slate-100 shadow-sm" style={displayFont}>{getPlayerBest(activeAthlete).dnaScore || activeAthlete.dnaScore}</span>
                    </div>
                    
                    <div className="flex-1 overflow-y-auto p-6 bg-slate-50/50 flex flex-col gap-4">
@@ -1336,7 +1337,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                           const isScout = msg.senderRole === 'scout';
                           return (
                             <div key={msg.id} className={`flex flex-col max-w-[80%] md:max-w-[70%] ${isScout ? 'self-end items-end' : 'self-start items-start'}`}>
-                              <div className={`p-4 rounded-2xl ${isScout ? 'bg-[#1c7ed6] text-white rounded-tr-sm shadow-md' : 'bg-white border border-slate-200 text-slate-700 rounded-tl-sm shadow-sm'}`}>
+                              <div className={`p-4 rounded-2xl ${isScout ? 'bg-[#0A192F] text-white rounded-tr-sm shadow-md' : 'bg-white border border-slate-200 text-slate-700 rounded-tl-sm shadow-sm'}`}>
                                 <p className="text-sm font-medium leading-relaxed whitespace-pre-wrap">{msg.content}</p>
                               </div>
                               <div className="flex items-center gap-1.5 mt-1.5 px-1">
@@ -1345,7 +1346,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                                 </span>
                                 {isScout && (
                                   <span className="text-slate-400">
-                                    {msg.readAt ? <CheckCheck size={12} className="text-[#1c7ed6]" /> : (msg.status === 'pending' ? <Clock size={10} /> : <Check size={12} />)}
+                                    {msg.readAt ? <CheckCheck size={12} className="text-[#007A99]" /> : (msg.status === 'pending' ? <Clock size={10} /> : <Check size={12} />)}
                                   </span>
                                 )}
                               </div>
@@ -1358,8 +1359,8 @@ export const RecruiterPortal = ({ onSelect }) => {
                    
                    <div className="p-4 bg-white border-t border-slate-100">
                      <form onSubmit={handleSendMessage} className="flex gap-3 relative">
-                       <input type="text" placeholder={`Secure message to ${activeAthlete.name}...`} className="flex-1 bg-slate-50 border border-slate-200 rounded-full pl-5 pr-14 py-3 text-sm font-medium focus:outline-none focus:border-[#1c7ed6] focus:ring-1 focus:ring-[#1c7ed6] transition-all" value={messageContent} onChange={e => setMessageContent(e.target.value)} />
-                       <button type="submit" disabled={sendingMessage || !messageContent.trim()} className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 bg-[#1c7ed6] hover:bg-blue-600 disabled:bg-slate-300 text-white rounded-full flex items-center justify-center transition-colors shadow-sm">
+                       <input type="text" placeholder={`Secure message to ${activeAthlete.name}...`} className="flex-1 bg-slate-50 border border-slate-200 rounded-full pl-5 pr-14 py-3 text-sm font-medium focus:outline-none focus:border-[#00E5FF] focus:ring-1 focus:ring-[#00E5FF] transition-all" value={messageContent} onChange={e => setMessageContent(e.target.value)} />
+                       <button type="submit" disabled={sendingMessage || !messageContent.trim()} className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 bg-[#0A192F] hover:bg-[#132F4C] disabled:bg-slate-300 text-white rounded-full flex items-center justify-center transition-colors shadow-sm">
                          {sendingMessage ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} className="ml-0.5" />}
                        </button>
                      </form>
@@ -1386,7 +1387,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                      <p className="text-[11px] font-semibold text-slate-400 uppercase mt-0.5">Drag cards by the grip handle across columns or drop onto Compare.</p>
                    </div>
                 </div>
-                <button onClick={exportBoardCSV} className="text-[10px] font-bold text-white bg-slate-900 px-5 py-2.5 rounded-full flex items-center gap-2 uppercase tracking-wider hover:bg-[#1c7ed6] transition-colors shadow-sm whitespace-nowrap"><Download size={14}/> Export Board to CSV</button>
+                <button onClick={exportBoardCSV} className="text-[10px] font-bold text-white bg-slate-900 px-5 py-2.5 rounded-full flex items-center gap-2 uppercase tracking-wider hover:bg-[#132F4C] transition-colors shadow-sm whitespace-nowrap"><Download size={14}/> Export Board to CSV</button>
              </div>
              <div className="flex flex-col md:flex-row gap-6 md:overflow-x-auto max-w-full pb-6">
                 <DroppableColumn
@@ -1427,7 +1428,7 @@ export const RecruiterPortal = ({ onSelect }) => {
             <div className="mb-8 p-6 bg-white rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
               <div className="flex items-center gap-4">
                 <div className="p-3 bg-rose-50 rounded-2xl">
-                  <Heart className="text-[#d6336c] shrink-0" size={24} />
+                  <Heart className="text-[#007A99] shrink-0" size={24} />
                 </div>
                 <div>
                   <h3 className="text-lg font-extrabold uppercase tracking-tight text-slate-900" style={displayFont}>
@@ -1438,7 +1439,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-extrabold uppercase tracking-wider px-4 py-2 rounded-full bg-rose-50 text-[#d6336c] border border-rose-200">
+              <span className="text-xs font-extrabold uppercase tracking-wider px-4 py-2 rounded-full bg-rose-50 text-[#007A99] border border-rose-200">
                 {interestedAthletes.length} Warm {interestedAthletes.length === 1 ? 'Lead' : 'Leads'}
               </span>
             </div>
@@ -1460,7 +1461,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                     <thead>
                       <tr className="bg-slate-50/80 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100">
                         <th className="p-5 w-[240px]">Athlete</th>
-                        <th className="p-5 text-center">DNA Score</th>
+                        <th className="p-5 text-center">RushLine Score</th>
                         <th className="p-5 text-center">Pos / Yr</th>
                         <th className="p-5 text-center">40-Yd</th>
                         <th className="p-5 text-center">GPA</th>
@@ -1479,15 +1480,20 @@ export const RecruiterPortal = ({ onSelect }) => {
                               <img
                                 src={p.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${p.name}`}
                                 alt={p.name}
-                                className="w-10 h-10 rounded-full border border-slate-200 object-cover cursor-pointer hover:border-[#1c7ed6]"
+                                className="w-10 h-10 rounded-full border border-slate-200 object-cover cursor-pointer hover:border-[#007A99]"
                                 onClick={() => onSelect(p)}
                               />
                                <div onClick={() => onSelect(p)} className="cursor-pointer min-w-0">
-                                 <p className="font-extrabold text-slate-900 text-sm group-hover:text-[#1c7ed6]" style={displayFont}>
+                                 <p className="font-extrabold text-slate-900 text-sm group-hover:text-[#007A99]" style={displayFont}>
                                    {p.name}
                                  </p>
                                  <div className="mt-1">
-                                   <VerificationBadge player={p} size="sm" />
+                                   <VerificationBadge
+                                     player={p}
+                                     eventLabel={getVerifiedEventAttribution(p)}
+                                     size="sm"
+                                     variant="shield-compact"
+                                   />
                                  </div>
                                  <p className="text-slate-400 text-[10px] font-bold tracking-widest uppercase mt-1">
                                    {p.city}, {p.state}
@@ -1496,7 +1502,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                             </div>
                           </td>
                           <td className="p-4 md:p-5 text-center">
-                            <span className="font-black text-lg text-[#d6336c] bg-white px-3 py-1 rounded-lg border border-slate-100 shadow-sm" style={displayFont}>
+                            <span className="font-black text-lg text-[#007A99] bg-white px-3 py-1 rounded-lg border border-slate-100 shadow-sm" style={displayFont}>
                               {best.dnaScore || p.dnaScore}
                             </span>
                           </td>
@@ -1513,7 +1519,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                             <button
                               type="button"
                               onClick={() => handleOpenChat(p)}
-                              className="bg-[#1c7ed6] hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 shadow-sm shadow-blue-500/20 transition-colors"
+                              className="bg-[#0A192F] hover:bg-[#132F4C] text-white px-3 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 shadow-sm transition-colors"
                             >
                               <MessageSquare size={12} /> Message
                             </button>
@@ -1527,7 +1533,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                                 href={safeHttpUrl(p.hudlLink)}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-white bg-slate-900 px-3 py-1.5 rounded-lg hover:bg-[#1c7ed6] transition-colors uppercase tracking-wide"
+                                className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-white bg-slate-900 px-3 py-1.5 rounded-lg hover:bg-[#132F4C] transition-colors uppercase tracking-wide"
                               >
                                 <Video size={14} /> Film
                               </a>
@@ -1573,7 +1579,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                     placeholder="Search name, school, club..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#00E5FF]"
                   />
                 </div>
 
@@ -1582,21 +1588,21 @@ export const RecruiterPortal = ({ onSelect }) => {
                   <select
                     value={posFilter}
                     onChange={(e) => setPosFilter(e.target.value)}
-                    className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-[11px] font-bold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+                    className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-[11px] font-bold text-slate-700 focus:outline-none focus:border-[#00E5FF]"
                   >
                     {uniquePositions.map(pos => <option key={pos} value={pos}>{pos === 'All' ? 'Pos' : pos}</option>)}
                   </select>
                   <select
                     value={yearFilter}
                     onChange={(e) => setYearFilter(e.target.value)}
-                    className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-[11px] font-bold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+                    className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-[11px] font-bold text-slate-700 focus:outline-none focus:border-[#00E5FF]"
                   >
                     {uniqueYears.map(yr => <option key={yr} value={yr}>{yr === 'All' ? 'Class' : yr}</option>)}
                   </select>
                   <select
                     value={stateFilter}
                     onChange={(e) => setStateFilter(e.target.value)}
-                    className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-[11px] font-bold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+                    className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-[11px] font-bold text-slate-700 focus:outline-none focus:border-[#00E5FF]"
                   >
                     {uniqueStates.map(st => <option key={st} value={st}>{st === 'All' ? 'State' : st}</option>)}
                   </select>
@@ -1608,14 +1614,14 @@ export const RecruiterPortal = ({ onSelect }) => {
                     type="button"
                     aria-pressed={verifiedOnly}
                     onClick={() => setVerifiedOnly(!verifiedOnly)}
-                    className={`flex-1 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider border transition-colors ${verifiedOnly ? 'bg-[#0f172a] text-cyan-200 border-[#0e7490]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}`}
+                    className={`flex-1 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider border transition-colors ${verifiedOnly ? 'bg-[#0f172a] text-cyan-200 border-[#007A99]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}`}
                   >
                     Verified
                   </button>
                   <button
                     type="button"
                     onClick={() => setHasFilmOnly(!hasFilmOnly)}
-                    className={`flex-1 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider border transition-colors ${hasFilmOnly ? 'bg-[#1c7ed6] text-white border-[#1c7ed6]' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}
+                    className={`flex-1 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider border transition-colors ${hasFilmOnly ? 'bg-[#0A192F] text-white border-[#007A99]' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}
                   >
                     Film
                   </button>
@@ -1651,7 +1657,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                         }}
                         className={`w-full text-left p-3 rounded-2xl border transition-all flex items-center gap-3 ${
                           isAdded
-                            ? 'bg-blue-50/70 border-[#1c7ed6] shadow-xs'
+                            ? 'bg-slate-100 border-[#007A99] shadow-xs'
                             : isFull
                             ? 'bg-slate-50 border-slate-100 opacity-50 cursor-not-allowed'
                             : 'bg-white border-slate-100 hover:border-slate-300 hover:bg-slate-50'
@@ -1665,16 +1671,21 @@ export const RecruiterPortal = ({ onSelect }) => {
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-extrabold text-slate-900 truncate" style={displayFont}>{p.name}</p>
                           <div className="mt-1">
-                            <VerificationBadge player={p} size="sm" />
+                            <VerificationBadge
+                              player={p}
+                              eventLabel={getVerifiedEventAttribution(p)}
+                              size="sm"
+                              variant="shield-compact"
+                            />
                           </div>
                           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate mt-1">
                             {p.primaryPos} • {p.gradYear} • {p.state || 'N/A'}
                           </p>
                         </div>
                         <div className="text-right shrink-0">
-                          <span className="block text-xs font-black text-[#d6336c]" style={displayFont}>{getPlayerBest(p).dnaScore || '-'}</span>
+                          <span className="block text-xs font-black text-[#007A99]" style={displayFont}>{getPlayerBest(p).dnaScore || '-'}</span>
                           {isAdded && (
-                            <span className="text-[9px] font-extrabold text-[#1c7ed6] uppercase">Added ✓</span>
+                            <span className="text-[9px] font-extrabold text-[#007A99] uppercase">Added ✓</span>
                           )}
                         </div>
                       </button>
@@ -1711,14 +1722,22 @@ export const RecruiterPortal = ({ onSelect }) => {
                               <th key={p.id} className="p-5 border-b border-r last:border-r-0 border-slate-100 text-center relative w-56 bg-white">
                                 <button onClick={() => setCompareIds(compareIds.filter(cid => cid !== p.id))} className="absolute top-4 right-4 text-rose-400 hover:bg-rose-50 hover:text-rose-600 p-1.5 rounded-full transition-colors"><X size={16}/></button>
                                 <img src={p.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${p.name}`} className="w-16 h-16 mx-auto rounded-full object-cover mb-3 border border-slate-200" alt={p.name} />
-                                <div className="font-extrabold text-slate-900 uppercase text-sm tracking-tight cursor-pointer hover:text-[#1c7ed6] transition-colors" style={displayFont} onClick={() => onSelect(p)}>{p.name}</div>
+                                <div className="font-extrabold text-slate-900 uppercase text-sm tracking-tight cursor-pointer hover:text-[#007A99] transition-colors" style={displayFont} onClick={() => onSelect(p)}>{p.name}</div>
+                                <div className="flex justify-center mt-1.5">
+                                  <VerificationBadge
+                                    player={p}
+                                    eventLabel={getVerifiedEventAttribution(p)}
+                                    size="sm"
+                                    variant="shield-compact"
+                                  />
+                                </div>
                                 <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1 mb-3">{p.primaryPos} • Class of {p.gradYear}</div>
                                 <div className="space-y-2">
                                   <BoardStatusDropdown playerId={p.id} className="w-full" />
                                   <button
                                     type="button"
                                     onClick={() => handleOpenChat(p)}
-                                    className="w-full bg-[#1c7ed6] hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 shadow-xs transition-colors"
+                                    className="w-full bg-[#0A192F] hover:bg-[#132F4C] text-white px-3 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 shadow-xs transition-colors"
                                   >
                                     <MessageSquare size={12} /> Message
                                   </button>
@@ -1730,7 +1749,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                       </thead>
                       <tbody className="divide-y divide-slate-50">
                         {[
-                          { label: 'DNA Score', bestKey: 'dnaScore', numKey: 'dnaScore', direction: 'higher', isScore: true },
+                          { label: 'RushLine Score', bestKey: 'dnaScore', numKey: 'dnaScore', direction: 'higher', isScore: true },
                           { label: 'High School GPA', playerKey: 'gpa', direction: 'higher' },
                           { label: 'State / Location', playerKey: 'state', direction: null },
                           { label: '40-Yd Dash', bestKey: 'sprint', numKey: 'sprint', direction: 'lower' },
@@ -1777,7 +1796,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                                     key={id}
                                     className={`p-4 text-center border-r last:border-r-0 border-slate-100 ${
                                       isWinner
-                                        ? 'bg-blue-50/60'
+                                        ? 'bg-slate-100'
                                         : metric.isScore
                                         ? 'bg-slate-50/30'
                                         : ''
@@ -1785,20 +1804,20 @@ export const RecruiterPortal = ({ onSelect }) => {
                                   >
                                     {metric.isScore ? (
                                       <div className="inline-flex flex-col items-center gap-1">
-                                        <span className="font-black text-2xl text-[#d6336c]" style={displayFont}>{display || '0.0'}</span>
+                                        <span className="font-black text-2xl text-[#007A99]" style={displayFont}>{display || '0.0'}</span>
                                         {isWinner && (
-                                          <span className="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#1c7ed6] text-white">
+                                          <span className="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#0A192F] text-white">
                                             Best
                                           </span>
                                         )}
                                       </div>
                                     ) : (
                                       <div className="inline-flex items-center justify-center gap-1.5">
-                                        <span className={`text-sm font-metric ${isWinner ? 'font-extrabold text-[#1c7ed6]' : 'font-semibold text-slate-700'}`}>
+                                        <span className={`text-sm font-metric ${isWinner ? 'font-extrabold text-[#007A99]' : 'font-semibold text-slate-700'}`}>
                                           {display || '-'}
                                         </span>
                                         {isWinner && (
-                                          <span className="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-blue-100 text-[#1c7ed6]">
+                                          <span className="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-slate-100 text-[#007A99]">
                                             Best
                                           </span>
                                         )}
@@ -1816,7 +1835,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                             const p = players.find(player => player.id === id);
                             return (
                               <td key={id} className="p-4 text-center border-r last:border-r-0 border-slate-100">
-                                {safeHttpUrl(p?.hudlLink) ? <a href={safeHttpUrl(p.hudlLink)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-white bg-slate-900 px-4 py-2 rounded-lg hover:bg-[#1c7ed6] transition-colors uppercase tracking-wide shadow-sm"><Video size={14}/> Film</a> : <span className="text-sm font-medium text-slate-400">-</span>}
+                                {safeHttpUrl(p?.hudlLink) ? <a href={safeHttpUrl(p.hudlLink)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-white bg-slate-900 px-4 py-2 rounded-lg hover:bg-[#132F4C] transition-colors uppercase tracking-wide shadow-sm"><Video size={14}/> Film</a> : <span className="text-sm font-medium text-slate-400">-</span>}
                               </td>
                             );
                           })}
@@ -1849,11 +1868,11 @@ export const RecruiterPortal = ({ onSelect }) => {
                 placeholder="Private staff notes (e.g., Invite to June camp, great hip turn, 3.8 GPA)..."
                 value={noteDraft}
                 onChange={(e) => setNoteDraft(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm text-slate-800 focus:outline-none focus:border-[#1c7ed6]"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm text-slate-800 focus:outline-none focus:border-[#00E5FF]"
               />
               <div className="flex justify-end gap-2 mt-4">
                 <button onClick={() => setEditingNotePlayer(null)} className="px-4 py-2 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100">Cancel</button>
-                <button onClick={handleSaveScoutNote} className="px-5 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider bg-[#1c7ed6] hover:bg-blue-600 text-white">Save Note</button>
+                <button onClick={handleSaveScoutNote} className="px-5 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider bg-[#0A192F] hover:bg-[#132F4C] text-white">Save Note</button>
               </div>
             </div>
           </div>
@@ -1884,7 +1903,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                     </span>
                     <p className="text-sm font-extrabold text-slate-900">{viewingRefsPlayer.coachReferences.hsName}</p>
                     {viewingRefsPlayer.coachReferences.hsEmail && (
-                      <a href={`mailto:${viewingRefsPlayer.coachReferences.hsEmail}`} className="text-xs font-bold text-[#1c7ed6] hover:underline block mt-1">
+                      <a href={`mailto:${viewingRefsPlayer.coachReferences.hsEmail}`} className="text-xs font-bold text-[#007A99] hover:underline block mt-1">
                         {viewingRefsPlayer.coachReferences.hsEmail}
                       </a>
                     )}
@@ -1903,7 +1922,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                     </span>
                     <p className="text-sm font-extrabold text-slate-900">{viewingRefsPlayer.coachReferences.clubName}</p>
                     {viewingRefsPlayer.coachReferences.clubEmail && (
-                      <a href={`mailto:${viewingRefsPlayer.coachReferences.clubEmail}`} className="text-xs font-bold text-[#1c7ed6] hover:underline block mt-1">
+                      <a href={`mailto:${viewingRefsPlayer.coachReferences.clubEmail}`} className="text-xs font-bold text-[#007A99] hover:underline block mt-1">
                         {viewingRefsPlayer.coachReferences.clubEmail}
                       </a>
                     )}
@@ -1968,7 +1987,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                     <select
                       value={needYear}
                       onChange={(e) => setNeedYear(e.target.value)}
-                      className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+                      className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-[#00E5FF]"
                     >
                       {['2026', '2027', '2028', '2029', '2030', 'Transfer'].map((yr) => (
                         <option key={yr} value={yr}>{yr}</option>
@@ -1977,7 +1996,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                     <select
                       value={needPos}
                       onChange={(e) => setNeedPos(e.target.value)}
-                      className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+                      className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-[#00E5FF]"
                     >
                       {['QB', 'WR', 'RB', 'C', 'DB', 'LB', 'RUSHER', 'ATH'].map((pos) => (
                         <option key={pos} value={pos}>{pos}</option>
@@ -1991,7 +2010,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                           setRecruitingNeeds([...recruitingNeeds, tag]);
                         }
                       }}
-                      className="bg-slate-900 hover:bg-[#1c7ed6] text-white text-xs font-extrabold uppercase tracking-wider px-4 py-2.5 rounded-xl transition-colors"
+                      className="bg-slate-900 hover:bg-[#132F4C] text-white text-xs font-extrabold uppercase tracking-wider px-4 py-2.5 rounded-xl transition-colors"
                     >
                       + Add
                     </button>
@@ -2002,7 +2021,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                       {recruitingNeeds.map((tag) => (
                         <span
                           key={tag}
-                          className="inline-flex items-center gap-1.5 bg-blue-50 text-[#1c7ed6] border border-blue-200 px-3 py-1 rounded-full text-xs font-extrabold"
+                          className="inline-flex items-center gap-1.5 bg-slate-100 text-[#007A99] border border-[#B8C4D0] px-3 py-1 rounded-full text-xs font-extrabold"
                         >
                           {tag}
                           <button
@@ -2028,7 +2047,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                     placeholder="e.g. Hosting Fall Prospect Camp Oct 18 — 3.5+ GPA preferred"
                     value={recruitingNote}
                     onChange={(e) => setRecruitingNote(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1c7ed6]"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#00E5FF]"
                   />
                 </div>
 
@@ -2044,7 +2063,7 @@ export const RecruiterPortal = ({ onSelect }) => {
                     type="button"
                     onClick={handleSaveTeamNeeds}
                     disabled={savingNeeds || !matchedCollegeDocId}
-                    className="px-5 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider bg-[#1c7ed6] hover:bg-blue-600 disabled:bg-slate-300 text-white flex items-center gap-2 transition-colors"
+                    className="px-5 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider bg-[#0A192F] hover:bg-[#132F4C] disabled:bg-slate-300 text-white flex items-center gap-2 transition-colors"
                   >
                     {savingNeeds ? <Loader2 size={14} className="animate-spin" /> : <><Check size={14} /> Save &amp; Publish</>}
                   </button>

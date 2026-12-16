@@ -18,9 +18,9 @@ const REEL_SEGMENTS = [
     title: 'Best 5–6 Impact Plays First',
     detail: 'No slow-motion intros or music build-ups. Open with full-speed varsity plays.',
     widthClass: 'w-[28%]',
-    barBg: 'bg-[#d6336c] text-white',
-    badgeClass: 'text-[#d6336c] bg-rose-50 border-rose-200',
-    dotClass: 'bg-[#d6336c]',
+    barBg: 'bg-[#0A192F] text-white',
+    badgeClass: 'text-[#007A99] bg-rose-50 border-rose-200',
+    dotClass: 'bg-[#0A192F]',
   },
   {
     step: '03',
@@ -28,15 +28,15 @@ const REEL_SEGMENTS = [
     title: 'Position Versatility & Both-Way Clips',
     detail: 'Clean flag pulls, sharp route breaks, spatial reads, and secondary-side reps.',
     widthClass: 'w-[43%]',
-    barBg: 'bg-[#1c7ed6] text-white',
-    badgeClass: 'text-[#1c7ed6] bg-blue-50 border-blue-200',
-    dotClass: 'bg-[#1c7ed6]',
+    barBg: 'bg-[#0A192F] text-white',
+    badgeClass: 'text-[#007A99] bg-slate-100 border-[#B8C4D0]',
+    dotClass: 'bg-[#0A192F]',
   },
   {
     step: '04',
     time: '2:30–3:00',
     title: 'End Card',
-    detail: 'Verified DNA profile link, jersey number/color, and parent/coach contact info.',
+    detail: 'RushLine Verified profile link, jersey number/color, and parent/coach contact info.',
     widthClass: 'w-[15%]',
     barBg: 'bg-emerald-600 text-white',
     badgeClass: 'text-emerald-700 bg-emerald-50 border-emerald-200',
@@ -55,7 +55,7 @@ export const HighlightReelAnatomyBar = () => {
         <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-700">
           Ideal Recruiting Highlight Reel Anatomy
         </span>
-        <span className="font-metric text-[10px] font-bold uppercase tracking-wider text-[#1c7ed6] bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-md">
+        <span className="font-metric text-[10px] font-bold uppercase tracking-wider text-[#007A99] bg-slate-100 border border-[#B8C4D0] px-2.5 py-0.5 rounded-md">
           Target Length: 2:30 – 3:00
         </span>
       </div>

@@ -12,6 +12,7 @@ import { useCollegeActions } from '../hooks/useCollegeActions';
 import { CollegeLogo } from '../components/CollegeLogo';
 import { CollegeTradingCard, getQuestionnaireUrl } from '../components/CollegeTradingCard';
 import { CoachEmailModal } from '../components/CoachEmailModal';
+import { getPlayerProfileUrl } from '../config/site';
 
 const DIVISIONS = [
   { value: 'All', label: 'All Divisions' },
@@ -99,11 +100,9 @@ export const CollegeDirectory = ({ onBack }) => {
     const athleteName = linkedPlayer?.name || '[Athlete Name]';
     const gradYear = linkedPlayer?.gradYear || '[Grad Year]';
     const pos = linkedPlayer?.primaryPos || '[Position]';
-    const score = linkedPlayer?.dnaScore ? ` | DNA Score: ${linkedPlayer.dnaScore}` : '';
+    const score = linkedPlayer?.dnaScore ? ` | RushLine Score: ${linkedPlayer.dnaScore}` : '';
     const gpa = linkedPlayer?.gpa ? ` | GPA: ${linkedPlayer.gpa}` : '';
-    const profileUrl = linkedPlayer?.id
-      ? `https://www.dnaflagratings.com/player/${linkedPlayer.id}`
-      : 'https://www.dnaflagratings.com';
+    const profileUrl = getPlayerProfileUrl(linkedPlayer?.id);
 
     setEmailModalSchool(school);
     setEmailSubject(
@@ -172,12 +171,12 @@ export const CollegeDirectory = ({ onBack }) => {
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-clip bg-slate-50/50 text-slate-900 pb-24 animate-in fade-in">
       {/* HEADER */}
-      <div className="bg-white border-b border-slate-200 pt-8 pb-16">
+      <div className="bg-white border-b border-[#B8C4D0]/70 pt-8 pb-16">
         <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 box-border">
           <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
             <button
               onClick={() => (onBack ? onBack() : navigate('/'))}
-              className="flex items-center gap-2 text-slate-500 hover:text-slate-900 transition-colors text-xs font-bold uppercase tracking-wider"
+              className="flex items-center gap-2 text-slate-600 hover:text-[#0A192F] transition-colors text-xs font-bold uppercase tracking-wider"
             >
               <ArrowLeft size={15} /> Back to Hub
             </button>
@@ -185,10 +184,10 @@ export const CollegeDirectory = ({ onBack }) => {
             {hasValidRole && (
               <button
                 onClick={() => setForceBlurPreview(!forceBlurPreview)}
-                className={`text-xs font-bold px-3.5 py-2 rounded-xl border flex items-center gap-2 transition-colors ${
+                className={`text-xs font-bold px-3.5 py-2 rounded-xl border flex items-center gap-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF] ${
                   forceBlurPreview
-                    ? 'bg-amber-400 text-slate-950 border-amber-400'
-                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                    ? 'bg-[#0A192F] text-[#00E5FF] border-[#00E5FF]'
+                    : 'bg-white text-[#0A192F] border-[#B8C4D0] hover:border-[#0A192F]'
                 }`}
               >
                 {forceBlurPreview ? (
@@ -205,14 +204,14 @@ export const CollegeDirectory = ({ onBack }) => {
           </div>
 
           <div className="max-w-3xl">
-            <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#1c7ed6] flex items-center gap-1.5 mb-2">
+            <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#007A99] flex items-center gap-1.5 mb-2">
               <GraduationCap size={14} /> National Recruiting Directory
             </span>
-            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 mb-3">
+            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0A192F] mb-3 font-display uppercase">
               College Women&apos;s Flag Football Database
             </h1>
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              Browse all <span className="font-metric font-bold text-slate-900">{COLLEGES_DB.length}</span> active and emerging collegiate women&apos;s flag football programs across NCAA, NAIA, and JuCo divisions. Direct coaching staff contact info is unlocked for verified DNA Families and Athletes.
+              Browse all <span className="font-metric font-bold text-[#0A192F]">{COLLEGES_DB.length}</span> active and emerging collegiate women&apos;s flag football programs across NCAA, NAIA, and JuCo divisions. Direct coaching staff contact info is visible to signed-in RushLine Ratings families and athletes.
             </p>
           </div>
         </div>
@@ -220,7 +219,7 @@ export const CollegeDirectory = ({ onBack }) => {
 
       {/* FILTER BAR */}
       <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 -mt-8 relative z-10 box-border">
-        <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm mb-8">
+        <div className="bg-white rounded-2xl p-5 border border-[#B8C4D0] shadow-sm mb-8">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
             <div className="md:col-span-5 relative">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
@@ -229,7 +228,7 @@ export const CollegeDirectory = ({ onBack }) => {
                 placeholder="Search school or state..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 rounded-xl pl-11 pr-4 py-3 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]"
+                className="w-full bg-white border border-[#B8C4D0] text-[#0A192F] placeholder-slate-400 rounded-xl pl-11 pr-4 py-3 text-sm font-medium focus:outline-none focus:border-[#00E5FF] focus:ring-2 focus:ring-[#00E5FF]/30"
               />
             </div>
 
@@ -238,7 +237,7 @@ export const CollegeDirectory = ({ onBack }) => {
               <select
                 value={selectedDivision}
                 onChange={(e) => setSelectedDivision(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:bg-white focus:border-[#1c7ed6]"
+                className="w-full bg-white border border-[#B8C4D0] rounded-xl px-4 py-3 text-sm font-semibold text-[#0A192F] focus:outline-none focus:border-[#00E5FF] focus:ring-2 focus:ring-[#00E5FF]/30"
               >
                 {DIVISIONS.map((div) => (
                   <option key={div.value} value={div.value}>{div.label}</option>
@@ -250,7 +249,7 @@ export const CollegeDirectory = ({ onBack }) => {
               <select
                 value={selectedState}
                 onChange={(e) => setSelectedState(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:bg-white focus:border-[#1c7ed6]"
+                className="w-full bg-white border border-[#B8C4D0] rounded-xl px-4 py-3 text-sm font-semibold text-[#0A192F] focus:outline-none focus:border-[#00E5FF] focus:ring-2 focus:ring-[#00E5FF]/30"
               >
                 {availableStates.map((st) => (
                   <option key={st} value={st}>{st === 'All' ? 'All States' : st}</option>
@@ -262,21 +261,21 @@ export const CollegeDirectory = ({ onBack }) => {
           <div className="flex flex-wrap items-center justify-between gap-3 mt-4 pt-4 border-t border-slate-100 text-xs font-medium text-slate-500">
             <div className="flex flex-wrap items-center gap-3">
               <span>
-                Showing <span className="font-metric font-bold text-slate-900">{filteredColleges.length}</span> of{' '}
-                <span className="font-metric font-bold text-slate-900">{COLLEGES_DB.length}</span> programs
+                Showing <span className="font-metric font-bold text-[#0A192F]">{filteredColleges.length}</span> of{' '}
+                <span className="font-metric font-bold text-[#0A192F]">{COLLEGES_DB.length}</span> programs
               </span>
 
               {linkedPlayer && (
                 <button
                   type="button"
                   onClick={() => setShowTargetsOnly(!showTargetsOnly)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-colors border ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors border focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF] ${
                     showTargetsOnly
-                      ? 'bg-amber-400 text-slate-950 border-amber-400'
-                      : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
+                      ? 'bg-[#0A192F] text-[#00E5FF] border-[#00E5FF]'
+                      : 'bg-white text-[#0A192F] border-[#B8C4D0] hover:border-[#0A192F]'
                   }`}
                 >
-                  <Star size={12} className={showTargetsOnly ? 'fill-slate-950' : 'fill-amber-500'} />
+                  <Star size={12} className={showTargetsOnly ? 'fill-[#00E5FF] text-[#00E5FF]' : 'text-[#007A99]'} />
                   My Target Schools (<span className="font-metric">{targetSchools.length}</span>)
                 </button>
               )}
@@ -284,32 +283,32 @@ export const CollegeDirectory = ({ onBack }) => {
               <button
                 type="button"
                 onClick={() => setShowQuestionnaireOnly(!showQuestionnaireOnly)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-colors border ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors border focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF] ${
                   showQuestionnaireOnly
-                    ? 'bg-[#1c7ed6] text-white border-[#1c7ed6]'
-                    : 'bg-blue-50 text-[#1c7ed6] border-blue-200 hover:bg-blue-100'
+                    ? 'bg-[#0A192F] text-white border-[#00E5FF]'
+                    : 'bg-white text-[#0A192F] border-[#B8C4D0] hover:border-[#007A99] hover:text-[#007A99]'
                 }`}
               >
-                <ClipboardList size={12} />
+                <ClipboardList size={12} className={showQuestionnaireOnly ? 'text-[#00E5FF]' : 'text-[#007A99]'} />
                 Has Questionnaire (<span className="font-metric">{questionnaireCount}</span>)
               </button>
 
               <button
                 type="button"
                 onClick={() => setShowRecruitingOnly(!showRecruitingOnly)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-colors border ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors border focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF] ${
                   showRecruitingOnly
-                    ? 'bg-emerald-600 text-white border-emerald-600'
-                    : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                    ? 'bg-[#0A192F] text-[#00E5FF] border-[#00E5FF]'
+                    : 'bg-white text-[#0A192F] border-[#B8C4D0] hover:border-[#007A99] hover:text-[#007A99]'
                 }`}
               >
-                <span className={`w-2 h-2 rounded-full ${showRecruitingOnly ? 'bg-white' : 'bg-emerald-500 animate-pulse'}`} />
+                <span className={`w-2 h-2 rounded-full ${showRecruitingOnly ? 'bg-[#00E5FF]' : 'bg-[#007A99] animate-pulse'}`} />
                 Actively Recruiting (<span className="font-metric">{recruitingCount}</span>)
               </button>
             </div>
 
             {isLocked && (
-              <span className="flex items-center gap-1.5 text-[#1c7ed6] font-semibold">
+              <span className="flex items-center gap-1.5 text-[#007A99] font-semibold">
                 <Lock size={13} /> Sign in via Menu to unlock Coach Names, Phones &amp; Emails
               </span>
             )}

@@ -18,7 +18,7 @@ export const RecruitingTimelineGuide = () => {
   return (
     <GuideLayout
       currentSlug="recruiting-timeline"
-      metaTitle="4-Year Girls Flag Football Recruiting Timeline (9th–12th Grade) — DNA Flag Ratings"
+      metaTitle="4-Year Girls Flag Football Recruiting Timeline (9th–12th Grade) — RushLine Ratings"
       metaDescription="A plain-English 9th through 12th grade recruiting timeline for girls flag football covering GPA, verified combine testing, highlight film, and college coach outreach."
       eyebrow="Recruiting Guide • Timeline"
       title="4-Year Girls Flag Football Recruiting Timeline"
@@ -44,8 +44,8 @@ export const RecruitingTimelineGuide = () => {
 
       <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
         <div className="space-y-1.5">
-          <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#1c7ed6]">
-            How DNA Flag Ratings Helps • 4-Year Recruiting Roadmap
+          <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
+            How RushLine Ratings Helps • 4-Year Recruiting Roadmap
           </span>
           <h3 className="text-lg font-extrabold text-slate-900">
             Turn This Timeline Into a Trackable Grade-by-Grade Checklist
@@ -59,7 +59,7 @@ export const RecruitingTimelineGuide = () => {
           label="4-Year Recruiting Roadmap Tab"
           badge="Athlete Dashboard"
           src="/images/hubs/feature-roadmap-tab.webp"
-          alt="Demo DNA Flag Ratings 4-Year Recruiting Roadmap tab showing completion progress and grade-by-grade recruiting milestones"
+          alt="Demo RushLine Ratings 4-Year Recruiting Roadmap tab showing completion progress and grade-by-grade recruiting milestones"
           caption="Demo roadmap checklist (fictional athlete): check off milestones across all four years of high school."
           ctaLabel="Create Athlete Profile"
           ctaTo="/for-athletes"
@@ -67,7 +67,7 @@ export const RecruitingTimelineGuide = () => {
       </div>
 
       <section id="freshman-year" className="scroll-mt-32 space-y-3">
-        <span className="font-metric text-xs font-bold uppercase tracking-wider text-[#1c7ed6]">
+        <span className="font-metric text-xs font-bold uppercase tracking-wider text-[#007A99]">
           Year 01 • Grade 9
         </span>
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
@@ -85,7 +85,7 @@ export const RecruitingTimelineGuide = () => {
       </section>
 
       <section id="sophomore-year" className="scroll-mt-32 space-y-3">
-        <span className="font-metric text-xs font-bold uppercase tracking-wider text-[#1c7ed6]">
+        <span className="font-metric text-xs font-bold uppercase tracking-wider text-[#007A99]">
           Year 02 • Grade 10
         </span>
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
@@ -95,13 +95,13 @@ export const RecruitingTimelineGuide = () => {
           Sophomore year is when you move from curiosity to a real recruiting profile. College coaches start tracking sophomores who show verified speed and clean game tape.
         </p>
         <ul className="space-y-2.5 text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-2xl p-5">
-          <li><strong>Record verified laser times:</strong> Attend a verified combine or DNA clinic to post official 40-yard dash, 5-10-5 shuttle, and 3-cone L-drill benchmarks.</li>
+          <li><strong>Record verified laser times:</strong> Attend a verified combine or RushLine Verification Clinic to post official 40-yard dash, 5-10-5 shuttle, and 3-cone L-drill benchmarks.</li>
           <li><strong>Build your first 2.5–3 minute reel:</strong> Put your best 4–5 plays in the first 30 seconds. See our{' '}
-            <Link to="/guides/film-guide" className="font-bold text-[#1c7ed6] hover:underline">
+            <Link to="/guides/film-guide" className="font-bold text-[#007A99] hover:underline">
               Recruiting Film Guide
             </Link>{' '}for exact camera angles and clip order.</li>
           <li><strong>Research 25–30 realistic schools:</strong> Use the{' '}
-            <Link to="/colleges" className="font-bold text-[#1c7ed6] hover:underline">
+            <Link to="/colleges" className="font-bold text-[#007A99] hover:underline">
               College Directory
             </Link>{' '}to shortlist NCAA, NAIA, and NJCAA programs that fit your academic major, geography, and playing level.</li>
           <li><strong>Start filling out recruiting questionnaires:</strong> Official athletics websites almost always have a free online recruiting questionnaire—complete them for every school on your list.</li>
@@ -109,14 +109,14 @@ export const RecruitingTimelineGuide = () => {
 
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4 pt-5">
           <div className="space-y-1.5">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
-              How DNA Flag Ratings Helps • Sophomore &amp; Junior Outreach
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
+              How RushLine Ratings Helps • Sophomore &amp; Junior Outreach
             </span>
             <h3 className="text-lg font-extrabold text-slate-900">
               Email College Coaches With Verified Metrics &amp; Film Pre-Filled
             </h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              When outreach picks up in late 10th and 11th grade, open any program in the College Directory to launch the Email Coaches modal. It inserts your verified DNA Score, laser 40-yard and shuttle splits, GPA, Hudl film, and profile link directly into Gmail, Outlook, Yahoo, or Apple Mail.
+              When outreach picks up in late 10th and 11th grade, open any program in the College Directory to launch the Email Coaches modal. It inserts your verified RushLine Score, laser 40-yard and shuttle splits, GPA, Hudl film, and profile link directly into Gmail, Outlook, Yahoo, or Apple Mail.
             </p>
           </div>
           <HubScreenshotFrame
@@ -133,7 +133,7 @@ export const RecruitingTimelineGuide = () => {
       </section>
 
       <section id="junior-year" className="scroll-mt-32 space-y-3">
-        <span className="font-metric text-xs font-bold uppercase tracking-wider text-[#d6336c]">
+        <span className="font-metric text-xs font-bold uppercase tracking-wider text-[#007A99]">
           Year 03 • Grade 11
         </span>
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
@@ -144,12 +144,12 @@ export const RecruitingTimelineGuide = () => {
         </p>
         <ul className="space-y-2.5 text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-2xl p-5">
           <li><strong>Register with eligibility centers:</strong> Open your NCAA Eligibility Center and/or PlayNAIA account early in 11th grade so there are zero transcript surprises. Review our{' '}
-            <Link to="/guides/eligibility" className="font-bold text-[#1c7ed6] hover:underline">
+            <Link to="/guides/eligibility" className="font-bold text-[#007A99] hover:underline">
               Eligibility Guide
             </Link>.</li>
           <li><strong>Email coaches with verified data:</strong> Keep emails short—graduation year, primary position, GPA, verified combine metrics, one profile link, and why you like their specific school.</li>
           <li><strong>Pick targeted campus prospect days:</strong> Instead of flying to random showcases, prioritize ID camps hosted by schools that match your target list on the{' '}
-            <Link to="/events" className="font-bold text-[#1c7ed6] hover:underline">
+            <Link to="/events" className="font-bold text-[#007A99] hover:underline">
               Events Calendar
             </Link>.</li>
           <li><strong>Re-test to show year-over-year growth:</strong> Dropping 0.15 seconds off your shuttle or 40-yard dash between 10th and 11th grade signals trainability to college staffs.</li>
@@ -157,14 +157,14 @@ export const RecruitingTimelineGuide = () => {
 
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-1.5">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#d6336c]">
-              How DNA Flag Ratings Helps • Prospect Days &amp; Clinics
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
+              How RushLine Ratings Helps • Prospect Days &amp; Clinics
             </span>
             <h3 className="text-lg font-extrabold text-slate-900">
               Filter Upcoming Verification Clinics &amp; College Prospect Days
             </h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Match your junior-year travel budget to real opportunities. The Events tab filters official DNA Verification Clinics and NCAA, NAIA, and NJCAA campus ID camps by state, division, grade range, and cost.
+              Match your junior-year travel budget to real opportunities. The Events tab filters official RushLine Verification Clinics and NCAA, NAIA, and NJCAA campus ID camps by state, division, grade range, and cost.
             </p>
           </div>
           <HubScreenshotFrame
@@ -172,7 +172,7 @@ export const RecruitingTimelineGuide = () => {
             label="Events & Prospect Days Calendar"
             badge="Junior Year Camps"
             src="/images/hubs/feature-events-calendar.webp"
-            alt="Demo Events calendar showing upcoming DNA Verification Clinics and NCAA/NAIA college prospect days with state and division filters"
+            alt="Demo Events calendar showing upcoming RushLine Verification Clinics and NCAA/NAIA college prospect days with state and division filters"
             caption="Demo events calendar (fictional dates): find regional verification clinics and target-school prospect days."
             ctaLabel="View Verification Clinics"
             ctaTo="/events"
@@ -199,7 +199,7 @@ export const RecruitingTimelineGuide = () => {
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-1.5">
             <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#059669]">
-              How DNA Flag Ratings Helps • Profile Analytics
+              How RushLine Ratings Helps • Profile Analytics
             </span>
             <h3 className="text-lg font-extrabold text-slate-900">
               Track Which Verified .edu Coaches Are Viewing Your Profile

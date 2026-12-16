@@ -27,6 +27,7 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ReportIssueButton } from './components/ReportIssueButton';
 import { SiteAssistant } from './components/SiteAssistant';
+import { RushLineWordmark } from './components/BrandMark';
 
 // --- GLOBAL STATE ---
 import { useApp } from './context/AppContext';
@@ -260,10 +261,10 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
   };
 
   const getActiveColor = () => {
-    if (mode.includes('admin')) return '#d6336c';
-    if (mode.includes('recruiter')) return '#1c7ed6';
+    if (mode.includes('admin')) return '#007A99';
+    if (mode.includes('recruiter')) return '#007A99';
     if (mode.includes('parent')) return '#059669';
-    if (mode.includes('athlete')) return '#8b5cf6';
+    if (mode.includes('athlete')) return '#007A99';
     return '#334155';
   };
 
@@ -277,18 +278,21 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
         
         <div className="p-6 sm:p-8 max-h-[85vh] overflow-y-auto">
           <div className="flex flex-wrap gap-1.5 mb-8 bg-slate-50 p-1.5 rounded-xl border border-slate-100">
-            <button type="button" onClick={() => { setMode('admin'); setShowReset(false); setError(''); setSuccessMsg(''); }} className={`flex-1 py-2 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest rounded-lg transition-all ${mode === 'admin' ? 'bg-white shadow-sm text-[#d6336c]' : 'text-slate-500 hover:text-slate-700'}`}>Admin</button>
-            <button type="button" onClick={() => { setMode('recruiter_login'); setShowReset(false); setError(''); setSuccessMsg(''); }} className={`flex-1 py-2 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest rounded-lg transition-all ${mode.includes('recruiter') ? 'bg-white shadow-sm text-[#1c7ed6]' : 'text-slate-500 hover:text-slate-700'}`}>Scout</button>
+            <button type="button" onClick={() => { setMode('admin'); setShowReset(false); setError(''); setSuccessMsg(''); }} className={`flex-1 py-2 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest rounded-lg transition-all ${mode === 'admin' ? 'bg-white shadow-sm text-[#007A99]' : 'text-slate-500 hover:text-slate-700'}`}>Admin</button>
+            <button type="button" onClick={() => { setMode('recruiter_login'); setShowReset(false); setError(''); setSuccessMsg(''); }} className={`flex-1 py-2 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest rounded-lg transition-all ${mode.includes('recruiter') ? 'bg-white shadow-sm text-[#007A99]' : 'text-slate-500 hover:text-slate-700'}`}>Scout</button>
             <button type="button" onClick={() => { setMode('parent_login'); setShowReset(false); setError(''); setSuccessMsg(''); }} className={`flex-1 py-2 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest rounded-lg transition-all ${mode.includes('parent') ? 'bg-white shadow-sm text-[#059669]' : 'text-slate-500 hover:text-slate-700'}`}>Parent</button>
-            <button type="button" onClick={() => { setMode('athlete_login'); setShowReset(false); setError(''); setSuccessMsg(''); }} className={`flex-1 py-2 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest rounded-lg transition-all ${mode.includes('athlete') ? 'bg-white shadow-sm text-[#8b5cf6]' : 'text-slate-500 hover:text-slate-700'}`}>Athlete</button>
+            <button type="button" onClick={() => { setMode('athlete_login'); setShowReset(false); setError(''); setSuccessMsg(''); }} className={`flex-1 py-2 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest rounded-lg transition-all ${mode.includes('athlete') ? 'bg-white shadow-sm text-[#007A99]' : 'text-slate-500 hover:text-slate-700'}`}>Athlete</button>
           </div>
 
           <div className="text-center mb-8">
-            <div className="w-14 h-14 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center mx-auto mb-4" style={{ color: getActiveColor() }}>
-              {mode === 'admin' && <Lock size={24} />}
-              {mode.includes('recruiter') && <Building size={24} />}
-              {mode.includes('parent') && <Shield size={24} />}
-              {mode.includes('athlete') && <Trophy size={24} />}
+            <div className="flex justify-center mb-4">
+              <RushLineWordmark theme="light" size="sm" showAttribution={true} />
+            </div>
+            <div className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center mx-auto mb-3" style={{ color: getActiveColor() }}>
+              {mode === 'admin' && <Lock size={22} />}
+              {mode.includes('recruiter') && <Building size={22} />}
+              {mode.includes('parent') && <Shield size={22} />}
+              {mode.includes('athlete') && <Trophy size={22} />}
             </div>
             <h2 className="text-3xl font-extrabold text-slate-900 uppercase tracking-tight" style={displayFont}>
               {mode === 'admin' && 'Coach Portal'}
@@ -346,7 +350,7 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
                   <button
                     type="button"
                     onClick={() => { setShowReset(true); setError(''); setSuccessMsg(''); }}
-                    className="text-[10px] font-bold text-[#1c7ed6] hover:underline uppercase tracking-wider"
+                    className="text-[10px] font-bold text-[#007A99] hover:underline uppercase tracking-wider"
                   >
                     Forgot Password?
                   </button>
@@ -362,7 +366,7 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
               <div className="space-y-3 pt-2">
                 <div>
                   <InputLabel>Coach Full Name</InputLabel>
-                  <input required type="text" placeholder="Coach Jane Doe" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#1c7ed6] focus:ring-2 transition-all" value={coachName} onChange={e => setCoachName(e.target.value)} />
+                  <input required type="text" placeholder="Coach Jane Doe" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#00E5FF] focus:ring-2 transition-all" value={coachName} onChange={e => setCoachName(e.target.value)} />
                 </div>
                 <div>
                   <InputLabel>Claim Your Exact Program</InputLabel>
@@ -371,13 +375,13 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
                     placeholder="Type to filter colleges (e.g. Keiser, NJ, Florida)..."
                     value={collegeSearch}
                     onChange={(e) => setCollegeSearch(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-xs font-semibold mb-2 focus:outline-none focus:border-[#1c7ed6]"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-xs font-semibold mb-2 focus:outline-none focus:border-[#00E5FF]"
                   />
                   <select
                     required
                     value={selectedCollegeId}
                     onChange={(e) => setSelectedCollegeId(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#1c7ed6] focus:ring-2 transition-all"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#00E5FF] focus:ring-2 transition-all"
                   >
                     <option value="" disabled>-- Select Your University ({filteredColleges.length}) --</option>
                     {filteredColleges.map((c) => (
@@ -428,7 +432,7 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
               </div>
             )}
             
-            <button type="submit" disabled={loading} className="w-full hover:-translate-y-0.5 transition-all text-white font-bold py-4 rounded-xl uppercase tracking-wider text-sm shadow-lg mt-6 flex justify-center items-center gap-2" style={{ background: mode === 'admin' ? 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' : getActiveColor() }}>
+            <button type="submit" disabled={loading} className="w-full hover:-translate-y-0.5 transition-all text-white font-bold py-4 rounded-xl uppercase tracking-wider text-sm shadow-lg mt-6 flex justify-center items-center gap-2" style={{ background: mode === 'admin' ? 'linear-gradient(135deg, #0A192F 0%, #132F4C 100%)' : getActiveColor() }}>
               {loading ? <Loader2 size={18} className="animate-spin" /> : (mode.includes('signup') ? 'Create Account' : 'Authenticate & Enter')}
             </button>
           </form>

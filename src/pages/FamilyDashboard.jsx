@@ -18,6 +18,7 @@ import { ProfilePage } from './ProfilePage';
 import { ClipboardList } from 'lucide-react';
 import { CollegeTradingCard, getQuestionnaireUrl } from '../components/CollegeTradingCard';
 import { CoachEmailModal } from '../components/CoachEmailModal';
+import { getPlayerProfileUrl } from '../config/site';
 import { TutorialModal } from '../components/TutorialModal';
 import { getBestEverMetrics } from '../utils/bestMetrics';
 
@@ -76,10 +77,7 @@ export const FamilyDashboard = ({ viewMode }) => {
   const headerAthlete = viewMode === 'athlete' ? (activeAthlete || myLinkedAthlete) : myLinkedAthlete;
   const getPublicProfileUrl = (athleteId) => {
     if (!athleteId) return '';
-    const origin = typeof window !== 'undefined' && window.location?.origin
-      ? window.location.origin
-      : 'https://www.dnaflagratings.com';
-    return `${origin}/player/${athleteId}`;
+    return getPlayerProfileUrl(athleteId);
   };
   const {
     targetSchools,
@@ -268,11 +266,11 @@ export const FamilyDashboard = ({ viewMode }) => {
     const best = getBestEverMetrics(activeAthlete);
     const displayScore = best.dnaScore || activeAthlete.dnaScore || 'N/A';
     const coachLastName = college.coach && college.coach !== 'TBA' ? college.coach.split(' ').pop() : 'Coach';
-    const subject = `${activeAthlete.gradYear} Prospect - ${activeAthlete.name} - ${activeAthlete.primaryPos} - DNA Score: ${displayScore}`;
+    const subject = `${activeAthlete.gradYear} Prospect - ${activeAthlete.name} - ${activeAthlete.primaryPos} - RushLine Score: ${displayScore}`;
     const body = `Coach ${coachLastName},\n\n` +
       `My name is ${activeAthlete.name} and I am a ${activeAthlete.gradYear} ${activeAthlete.primaryPos} from ${activeAthlete.state}. I am very interested in ${college.name}'s women's flag football program and would love to learn more about your recruiting process.\n\n` +
-      `Here are my verified DNA Athletics metrics:\n` +
-      `- DNA Score: ${displayScore}/10.0\n` +
+      `Here are my RushLine Verified metrics:\n` +
+      `- RushLine Score: ${displayScore}/10.0\n` +
       `- 40-Yd Dash: ${best.sprint || 'N/A'}\n` +
       `- Shuttle: ${best.shuttle || 'N/A'}\n` +
       `- GPA: ${activeAthlete.gpa || 'N/A'}\n\n` +
@@ -470,8 +468,8 @@ export const FamilyDashboard = ({ viewMode }) => {
       {
         id: 'dna_combine',
         phase: 'Phase 1: Profile Verification',
-        title: 'Complete Official DNA Verification Clinic',
-        desc: 'Get laser-timed 40-yard dash, shuttle, and official DNA Score.',
+        title: 'Complete Official RushLine Verification Clinic',
+        desc: 'Get laser-timed 40-yard dash, shuttle, and official RushLine Score.',
         autoDone: hasDnaScore
       },
       {
@@ -512,7 +510,7 @@ export const FamilyDashboard = ({ viewMode }) => {
         id: 'email_5_matches',
         phase: 'Phase 3: Proactive College Outreach',
         title: 'Send Introductory Emails to Your Top 5 College Matches',
-        desc: 'Use our 1-click Outbound Engine to send your verified DNA metrics to coaches.',
+        desc: 'Use our 1-click Outbound Engine to send your RushLine Verified metrics to coaches.',
         autoDone: false,
         actionLabel: 'Go to Matches',
         onAction: () => setAthleteTab('directory')
@@ -529,7 +527,7 @@ export const FamilyDashboard = ({ viewMode }) => {
       {
         id: 'social_bio',
         phase: 'Phase 4: Recruiting Momentum & Visits',
-        title: 'Pin Your DNA Profile Link to Your Twitter/X & Instagram Bio',
+        title: 'Pin Your RushLine Profile Link to Your Twitter/X & Instagram Bio',
         desc: `Share ${getPublicProfileUrl(activeAthlete.id)} so scouts can verify your numbers.`,
         autoDone: false
       },
@@ -560,16 +558,16 @@ export const FamilyDashboard = ({ viewMode }) => {
     <div className="w-full max-w-[1600px] mx-auto px-3.5 sm:px-6 pt-5 sm:pt-8 pb-24 sm:pb-12 overflow-x-clip box-border animate-in fade-in">
       
       {/* GLOBAL HEADER */}
-      <div className={`w-full max-w-full overflow-hidden rounded-2xl p-4 sm:p-8 flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4 sm:gap-6 mb-6 sm:mb-8 border transition-colors ${viewMode === 'parent' ? 'bg-slate-900 border-slate-800 shadow-xl' : 'bg-white border-slate-200 shadow-xs'}`}>
+      <div className="w-full max-w-full overflow-hidden rounded-2xl p-4 sm:p-8 flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4 sm:gap-6 mb-6 sm:mb-8 border bg-[#0A192F] border-[#132F4C] shadow-xl transition-colors">
         <div className="flex items-center gap-3.5 sm:gap-5 min-w-0 flex-1">
-          <div className={`p-3 sm:p-4 rounded-2xl shrink-0 ${viewMode === 'parent' ? 'bg-white/10' : 'bg-violet-50 border border-slate-200'}`}>
-            {viewMode === 'parent' ? <Shield size={24} className="text-emerald-400 sm:w-7 sm:h-7" /> : <User size={24} className="text-violet-500 sm:w-7 sm:h-7" />}
+          <div className="p-3 sm:p-4 rounded-2xl shrink-0 bg-[#132F4C] border border-[#00E5FF]/35">
+            {viewMode === 'parent' ? <Shield size={24} className="text-[#00E5FF] sm:w-7 sm:h-7" /> : <User size={24} className="text-[#00E5FF] sm:w-7 sm:h-7" />}
           </div>
           <div className="min-w-0 flex-1">
-            <h2 className={`text-xl sm:text-2xl font-extrabold uppercase tracking-tight leading-tight break-words ${viewMode === 'parent' ? 'text-white' : 'text-slate-900'}`} style={displayFont}>
+            <h2 className="text-xl sm:text-2xl font-extrabold uppercase tracking-tight leading-tight break-words text-white font-display">
               {viewMode === 'parent' ? 'Family Inbox' : 'Athlete Locker Room'}
             </h2>
-            <p className={`text-[11px] sm:text-xs font-bold uppercase tracking-wider sm:tracking-widest mt-1 break-all sm:break-words ${viewMode === 'parent' ? 'text-emerald-400' : 'text-violet-500'}`}>
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider sm:tracking-widest mt-1 break-all sm:break-words text-[#00E5FF]">
               Account: {user?.email}
             </p>
           </div>
@@ -589,12 +587,10 @@ export const FamilyDashboard = ({ viewMode }) => {
                     'profile_link'
                   )
                 }
-                className={`min-h-[44px] w-full sm:w-auto justify-center text-xs font-bold border px-4 py-2.5 rounded-full uppercase tracking-wider transition-all flex items-center gap-1.5 ${
+                className={`min-h-[44px] w-full sm:w-auto justify-center text-xs font-bold border px-4 py-2.5 rounded-full uppercase tracking-wider transition-all flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF] ${
                   copiedField === 'profile_link'
-                    ? 'bg-emerald-500 text-white border-emerald-500 shadow-sm'
-                    : viewMode === 'parent'
-                    ? 'text-white border-slate-700 bg-slate-800 hover:bg-slate-700'
-                    : 'text-slate-700 border-slate-200 bg-slate-50 hover:bg-slate-100'
+                    ? 'bg-emerald-500 text-white border-emerald-400 shadow-sm'
+                    : 'text-white border-[#B8C4D0]/30 bg-[#132F4C] hover:border-[#00E5FF]/60'
                 }`}
               >
                 {copiedField === 'profile_link' ? (
@@ -603,14 +599,14 @@ export const FamilyDashboard = ({ viewMode }) => {
                   </>
                 ) : (
                   <>
-                    <Copy size={14} /> Copy Profile Link
+                    <Copy size={14} className="text-[#00E5FF]" /> Copy Profile Link
                   </>
                 )}
               </button>
               <button 
                 type="button"
                 onClick={() => navigate(`/player/${headerAthlete.id}`)} 
-                className="min-h-[44px] w-full sm:w-auto justify-center text-xs font-bold bg-gradient-to-r from-[#1c7ed6] to-[#d6336c] text-white px-5 py-2.5 rounded-full uppercase tracking-wider shadow-md hover:opacity-95 transition-all flex items-center gap-2"
+                className="min-h-[44px] w-full sm:w-auto justify-center text-xs font-bold bg-[#007A99] hover:bg-[#005F77] border border-[#00E5FF]/50 text-white px-5 py-2.5 rounded-full uppercase tracking-wider shadow-md transition-all flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
               >
                 <User size={14} /> View Public Profile
               </button>
@@ -623,11 +619,7 @@ export const FamilyDashboard = ({ viewMode }) => {
             <button
               type="button"
               onClick={() => setManualTutorialOpen(true)}
-              className={`min-h-[44px] w-full sm:w-auto justify-center text-xs font-bold border px-4 py-2.5 rounded-full uppercase tracking-wider transition-colors flex items-center gap-1.5 ${
-                viewMode === 'parent'
-                  ? 'text-emerald-300 border-emerald-400/30 bg-emerald-500/15 hover:bg-emerald-600 hover:text-white hover:border-emerald-500'
-                  : 'text-violet-700 border-violet-200 bg-violet-50 hover:bg-violet-600 hover:text-white hover:border-violet-600'
-              }`}
+              className="min-h-[44px] w-full sm:w-auto justify-center text-xs font-bold border px-4 py-2.5 rounded-full uppercase tracking-wider transition-colors flex items-center gap-1.5 text-[#00E5FF] border-[#00E5FF]/40 bg-[#132F4C] hover:bg-[#007A99] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
             >
               <HelpCircle size={13} /> Tips
             </button>
@@ -645,7 +637,7 @@ export const FamilyDashboard = ({ viewMode }) => {
               Profile Currently Hidden from Public &amp; Scout Directories
             </p>
             <p className="text-xs font-medium text-amber-800/90 mt-0.5 leading-relaxed break-words">
-              Your locker room, metrics, and event history remain safely stored, but this profile is currently hidden from public leaderboards and college scout searches. Contact DNA Athletics if you would like it made visible again.
+              Your locker room, metrics, and event history remain safely stored, but this profile is currently hidden from public leaderboards and college scout searches. Contact RushLine Ratings support (support@rushlineratings.com) if you would like it made visible again.
             </p>
           </div>
         </div>
@@ -694,7 +686,7 @@ export const FamilyDashboard = ({ viewMode }) => {
                   <div key={msg.id} className="w-full max-w-full overflow-hidden mb-4 last:mb-0 border border-slate-200 rounded-2xl p-4 sm:p-5 bg-slate-50">
                     <div className="flex justify-between items-start gap-2 mb-3 sm:mb-4">
                       <div className="min-w-0 flex-1">
-                        <p className="font-extrabold text-slate-900 text-sm uppercase break-words">{msg.senderName} <span className="text-slate-400 lowercase font-medium">from</span> <span className="text-[#1c7ed6]">{msg.senderSchool}</span></p>
+                        <p className="font-extrabold text-[#0A192F] text-sm uppercase break-words">{msg.senderName} <span className="text-slate-400 lowercase font-medium">from</span> <span className="text-[#007A99]">{msg.senderSchool}</span></p>
                         <p className="text-[10px] font-bold text-slate-400 uppercase mt-1 tracking-widest break-words">Message to: {msg.athleteName}</p>
                       </div>
                       <span className="text-[10px] text-slate-400 font-semibold shrink-0">{new Date(msg.timestamp).toLocaleDateString()}</span>
@@ -720,24 +712,24 @@ export const FamilyDashboard = ({ viewMode }) => {
             className="w-full max-w-full bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden"
           >
             <div className="bg-slate-50/70 border-b border-slate-200 p-4 sm:p-5 flex items-center gap-3">
-              <AlertCircle className="text-[#1c7ed6] shrink-0" size={20} />
-              <h3 className="font-extrabold text-slate-900 uppercase tracking-wider sm:tracking-widest text-xs sm:text-sm min-w-0 flex-1 break-words">Action Required: Athlete Draft Replies</h3>
-              <span className="ml-auto bg-blue-100 text-[#1c7ed6] font-bold px-3 py-1 rounded-full text-xs shrink-0">{pendingOutbound.length}</span>
+              <AlertCircle className="text-[#007A99] shrink-0" size={20} />
+              <h3 className="font-extrabold text-[#0A192F] uppercase tracking-wider sm:tracking-widest text-xs sm:text-sm min-w-0 flex-1 break-words">Action Required: Athlete Draft Replies</h3>
+              <span className="ml-auto bg-[#0A192F] text-[#00E5FF] font-bold px-3 py-1 rounded-full text-xs shrink-0">{pendingOutbound.length}</span>
             </div>
             <div className="p-4 sm:p-6">
               {pendingOutbound.length === 0 ? <p className="text-sm text-slate-500 italic">No drafted replies pending approval.</p> : 
                 pendingOutbound.map(msg => (
-                  <div key={msg.id} className="w-full max-w-full overflow-hidden mb-4 last:mb-0 border border-slate-200 rounded-2xl p-4 sm:p-5 bg-slate-50">
+                  <div key={msg.id} className="w-full max-w-full overflow-hidden mb-4 last:mb-0 border border-[#B8C4D0] rounded-2xl p-4 sm:p-5 bg-slate-50">
                     <div className="flex justify-between items-start gap-2 mb-3 sm:mb-4">
                       <div className="min-w-0 flex-1">
-                        <p className="font-extrabold text-slate-900 text-sm uppercase break-words">{msg.senderName} <span className="text-slate-400 lowercase font-medium">replying to</span> <span className="text-[#1c7ed6]">{msg.senderSchool}</span></p>
+                        <p className="font-extrabold text-[#0A192F] text-sm uppercase break-words">{msg.senderName} <span className="text-slate-400 lowercase font-medium">replying to</span> <span className="text-[#007A99]">{msg.senderSchool}</span></p>
                       </div>
                       <span className="text-[10px] text-slate-400 font-semibold shrink-0">{new Date(msg.timestamp).toLocaleDateString()}</span>
                     </div>
                     <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 mb-4 sm:mb-5 text-sm text-slate-700 leading-relaxed italic whitespace-pre-wrap break-words">"{msg.content}"</div>
                     <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
-                      <button onClick={() => handleModerate(msg.id, 'approve')} disabled={loadingAction === msg.id} className="min-h-[44px] w-full sm:flex-1 bg-[#1c7ed6] hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-xl uppercase tracking-wider text-[11px] flex justify-center items-center gap-2 transition-colors">
-                        {loadingAction === msg.id ? <Loader2 size={14} className="animate-spin"/> : <><Send size={14}/> Approve & Send to College</>}
+                      <button onClick={() => handleModerate(msg.id, 'approve')} disabled={loadingAction === msg.id} className="min-h-[44px] w-full sm:flex-1 bg-[#0A192F] hover:bg-[#132F4C] text-white font-bold py-3 px-4 rounded-xl uppercase tracking-wider text-[11px] flex justify-center items-center gap-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]">
+                        {loadingAction === msg.id ? <Loader2 size={14} className="animate-spin"/> : <><Send size={14} className="text-[#00E5FF]"/> Approve & Send to College</>}
                       </button>
                       <button onClick={() => handleModerate(msg.id, 'reject')} disabled={loadingAction === msg.id} className="min-h-[44px] w-full sm:flex-1 bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold py-3 px-4 rounded-xl uppercase tracking-wider text-[11px] flex justify-center items-center gap-2 transition-colors">
                         {loadingAction === msg.id ? <Loader2 size={14} className="animate-spin"/> : <><XCircle size={16}/> Delete Draft</>}
@@ -762,31 +754,31 @@ export const FamilyDashboard = ({ viewMode }) => {
             </div>
           ) : (
             <>
-              {/* ATHLETE 6-TAB SUB-NAVIGATION (Single-row horizontal scroll on mobile; grid on sm+) */}
-              <div className="mb-6 bg-white p-2 rounded-2xl shadow-xs border border-slate-200 w-full max-w-full overflow-hidden">
-                <div className="flex w-full max-w-full overflow-x-auto gap-2 pb-1 sm:pb-0 sm:grid sm:grid-cols-3 xl:grid-cols-6 sm:gap-2.5">
+              {/* ATHLETE 6-TAB SUB-NAVIGATION — Midnight Navy + Electric Cyan Portal Bar */}
+              <div className="mb-6 bg-[#0A192F] p-2 rounded-2xl shadow-md border border-[#132F4C] w-full max-w-full overflow-hidden">
+                <div className="flex w-full max-w-full overflow-x-auto gap-1.5 pb-1 sm:pb-0 sm:grid sm:grid-cols-3 xl:grid-cols-6 sm:gap-2">
                   <button
                     data-tour="athlete-profile"
                     onClick={() => setAthleteTab('profile')}
-                    className={`min-h-[40px] px-3.5 py-2.5 sm:py-3 sm:px-3 rounded-xl text-sm sm:text-[11px] xl:text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 sm:shrink sm:min-w-0 transition-all ${athleteTab === 'profile' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
+                    className={`min-h-[42px] px-3.5 py-2.5 sm:py-3 sm:px-3 rounded-xl text-sm sm:text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 sm:shrink sm:min-w-0 transition-all font-display ${athleteTab === 'profile' ? 'bg-[#132F4C] text-white border-b-[3px] border-[#00E5FF] shadow-md' : 'text-[#B8C4D0] hover:text-white hover:bg-[#132F4C]/50 border-b-[3px] border-transparent'}`}
                   >
-                    <User size={15} className="shrink-0" /> <span className="sm:truncate">My Profile</span>
+                    <User size={15} className={`shrink-0 ${athleteTab === 'profile' ? 'text-[#00E5FF]' : ''}`} /> <span className="sm:truncate">My Profile</span>
                   </button>
                   <button 
                     data-tour="athlete-inbox"
                     onClick={() => setAthleteTab('inbox')}
-                    className={`min-h-[40px] px-3.5 py-2.5 sm:py-3 sm:px-3 rounded-xl text-sm sm:text-[11px] xl:text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 sm:shrink sm:min-w-0 transition-all ${athleteTab === 'inbox' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
+                    className={`min-h-[42px] px-3.5 py-2.5 sm:py-3 sm:px-3 rounded-xl text-sm sm:text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 sm:shrink sm:min-w-0 transition-all font-display ${athleteTab === 'inbox' ? 'bg-[#132F4C] text-white border-b-[3px] border-[#00E5FF] shadow-md' : 'text-[#B8C4D0] hover:text-white hover:bg-[#132F4C]/50 border-b-[3px] border-transparent'}`}
                   >
-                    <Mail size={15} className="shrink-0" /> <span className="sm:truncate">My Inbox</span>
+                    <Mail size={15} className={`shrink-0 ${athleteTab === 'inbox' ? 'text-[#00E5FF]' : ''}`} /> <span className="sm:truncate">My Inbox</span>
                   </button>
                   <button 
                     data-tour="athlete-radar"
                     onClick={() => setAthleteTab('analytics')} 
-                    className={`min-h-[40px] px-3.5 py-2.5 sm:py-3 sm:px-3 rounded-xl text-sm sm:text-[11px] xl:text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 sm:shrink sm:min-w-0 transition-all ${athleteTab === 'analytics' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
+                    className={`min-h-[42px] px-3.5 py-2.5 sm:py-3 sm:px-3 rounded-xl text-sm sm:text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 sm:shrink sm:min-w-0 transition-all font-display ${athleteTab === 'analytics' ? 'bg-[#132F4C] text-white border-b-[3px] border-[#00E5FF] shadow-md' : 'text-[#B8C4D0] hover:text-white hover:bg-[#132F4C]/50 border-b-[3px] border-transparent'}`}
                   >
-                    <TrendingUp size={15} className="shrink-0" /> <span className="sm:truncate">Profile Analytics</span>
+                    <TrendingUp size={15} className={`shrink-0 ${athleteTab === 'analytics' ? 'text-[#00E5FF]' : ''}`} /> <span className="sm:truncate">Profile Analytics</span>
                     {analyticsSummary.totalScoutViews > 0 && (
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${athleteTab === 'analytics' ? 'bg-white text-violet-700' : 'bg-violet-100 text-violet-700'}`}>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${athleteTab === 'analytics' ? 'bg-[#00E5FF] text-[#0A192F]' : 'bg-[#132F4C] text-[#00E5FF] border border-[#00E5FF]/30'}`}>
                         {analyticsSummary.totalScoutViews}
                       </span>
                     )}
@@ -794,17 +786,17 @@ export const FamilyDashboard = ({ viewMode }) => {
                   <button 
                     data-tour="athlete-colleges"
                     onClick={() => setAthleteTab('directory')} 
-                    className={`min-h-[40px] px-3.5 py-2.5 sm:py-3 sm:px-3 rounded-xl text-sm sm:text-[11px] xl:text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 sm:shrink sm:min-w-0 transition-all ${athleteTab === 'directory' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
+                    className={`min-h-[42px] px-3.5 py-2.5 sm:py-3 sm:px-3 rounded-xl text-sm sm:text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 sm:shrink sm:min-w-0 transition-all font-display ${athleteTab === 'directory' ? 'bg-[#132F4C] text-white border-b-[3px] border-[#00E5FF] shadow-md' : 'text-[#B8C4D0] hover:text-white hover:bg-[#132F4C]/50 border-b-[3px] border-transparent'}`}
                   >
-                    <Compass size={15} className="shrink-0" /> <span className="sm:truncate">Matches &amp; Directory</span>
+                    <Compass size={15} className={`shrink-0 ${athleteTab === 'directory' ? 'text-[#00E5FF]' : ''}`} /> <span className="sm:truncate">Matches &amp; Directory</span>
                   </button>
                   <button 
                     data-tour="athlete-roadmap"
                     onClick={() => setAthleteTab('checklist')} 
-                    className={`min-h-[40px] px-3.5 py-2.5 sm:py-3 sm:px-3 rounded-xl text-sm sm:text-[11px] xl:text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 sm:shrink sm:min-w-0 transition-all ${athleteTab === 'checklist' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
+                    className={`min-h-[42px] px-3.5 py-2.5 sm:py-3 sm:px-3 rounded-xl text-sm sm:text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 sm:shrink sm:min-w-0 transition-all font-display ${athleteTab === 'checklist' ? 'bg-[#132F4C] text-white border-b-[3px] border-[#00E5FF] shadow-md' : 'text-[#B8C4D0] hover:text-white hover:bg-[#132F4C]/50 border-b-[3px] border-transparent'}`}
                   >
-                    <ListChecks size={15} className="shrink-0" /> <span className="sm:truncate">Recruiting Roadmap</span>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${athleteTab === 'checklist' ? 'bg-white text-violet-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                    <ListChecks size={15} className={`shrink-0 ${athleteTab === 'checklist' ? 'text-[#00E5FF]' : ''}`} /> <span className="sm:truncate">Recruiting Roadmap</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${athleteTab === 'checklist' ? 'bg-[#00E5FF] text-[#0A192F]' : 'bg-[#132F4C] text-[#00E5FF] border border-[#00E5FF]/30'}`}>
                       {checklistProgress.pct}%
                     </span>
                   </button>
@@ -812,9 +804,9 @@ export const FamilyDashboard = ({ viewMode }) => {
                     type="button"
                     data-tour="athlete-graphics"
                     onClick={() => setAthleteTab('graphics')}
-                    className={`min-h-[40px] px-3.5 py-2.5 sm:py-3 sm:px-3 rounded-xl text-sm sm:text-[11px] xl:text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 sm:shrink sm:min-w-0 transition-all ${athleteTab === 'graphics' ? 'bg-violet-600 text-white shadow-md' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
+                    className={`min-h-[42px] px-3.5 py-2.5 sm:py-3 sm:px-3 rounded-xl text-sm sm:text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 sm:shrink sm:min-w-0 transition-all font-display ${athleteTab === 'graphics' ? 'bg-[#132F4C] text-white border-b-[3px] border-[#00E5FF] shadow-md' : 'text-[#B8C4D0] hover:text-white hover:bg-[#132F4C]/50 border-b-[3px] border-transparent'}`}
                   >
-                    <Sparkles size={15} className="shrink-0" /> <span className="sm:truncate">Graphic Studio</span>
+                    <Sparkles size={15} className={`shrink-0 ${athleteTab === 'graphics' ? 'text-[#00E5FF]' : ''}`} /> <span className="sm:truncate">Graphic Studio</span>
                   </button>
                 </div>
               </div>
@@ -841,12 +833,12 @@ export const FamilyDashboard = ({ viewMode }) => {
                          </div>
                       ) : (
                          threads.map(t => (
-                           <div key={t.threadId} onClick={() => setActiveThread(t)} className={`p-4 rounded-2xl cursor-pointer transition-all border ${activeThread?.threadId === t.threadId ? 'bg-white border-violet-300 shadow-sm' : 'border-transparent hover:bg-slate-100'}`}>
+                           <div key={t.threadId} onClick={() => setActiveThread(t)} className={`p-4 rounded-2xl cursor-pointer transition-all border ${activeThread?.threadId === t.threadId ? 'bg-white border-[#007A99] shadow-sm' : 'border-transparent hover:bg-slate-100'}`}>
                              <div className="flex justify-between items-start mb-1">
-                               <p className="font-extrabold text-sm text-slate-900 truncate pr-2 uppercase" style={displayFont}>{t.scoutSchool}</p>
+                               <p className="font-extrabold text-sm text-[#0A192F] truncate pr-2 uppercase" style={displayFont}>{t.scoutSchool}</p>
                                <span className="text-[9px] font-bold text-slate-400 uppercase shrink-0">{new Date(t.lastUpdate).toLocaleDateString()}</span>
                              </div>
-                             <p className="text-[10px] font-bold text-[#1c7ed6] uppercase tracking-widest mb-1.5">Coach {t.scoutName}</p>
+                             <p className="text-[10px] font-bold text-[#007A99] uppercase tracking-widest mb-1.5">Coach {t.scoutName}</p>
                              <p className="text-xs text-slate-500 truncate">{t.lastMessagePreview}</p>
                            </div>
                          ))
@@ -859,10 +851,10 @@ export const FamilyDashboard = ({ viewMode }) => {
                        <>
                          <div className="p-4 sm:p-5 border-b border-slate-100 flex justify-between items-center bg-white shadow-sm z-10 min-w-0">
                            <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
-                             <div className="w-10 h-10 sm:w-12 sm:h-12 bg-blue-50 rounded-full flex items-center justify-center border border-slate-200 shrink-0"><Building className="text-[#1c7ed6]" size={20}/></div>
+                             <div className="w-10 h-10 sm:w-12 sm:h-12 bg-[#0A192F] rounded-full flex items-center justify-center border border-[#132F4C] shrink-0"><Building className="text-[#00E5FF]" size={20}/></div>
                              <div className="min-w-0 flex-1">
-                               <h3 className="font-extrabold text-base sm:text-lg text-slate-900 uppercase truncate" style={displayFont}>{activeThread.scoutSchool}</h3>
-                               <p className="text-[10px] font-bold text-[#1c7ed6] uppercase tracking-widest truncate">Coach {activeThread.scoutName}</p>
+                               <h3 className="font-extrabold text-base sm:text-lg text-[#0A192F] uppercase truncate" style={displayFont}>{activeThread.scoutSchool}</h3>
+                               <p className="text-[10px] font-bold text-[#007A99] uppercase tracking-widest truncate">Coach {activeThread.scoutName}</p>
                              </div>
                            </div>
                          </div>
@@ -872,7 +864,7 @@ export const FamilyDashboard = ({ viewMode }) => {
                               const isAthlete = msg.senderRole === 'athlete';
                               return (
                                 <div key={msg.id} className={`flex flex-col max-w-[85%] md:max-w-[75%] ${isAthlete ? 'self-end items-end' : 'self-start items-start'}`}>
-                                  <div className={`p-3.5 sm:p-4 rounded-2xl ${isAthlete ? (msg.status === 'draft' ? 'bg-violet-400' : 'bg-violet-600') + ' text-white rounded-tr-sm shadow-md' : 'bg-white border border-slate-200 text-slate-700 rounded-tl-sm shadow-sm'}`}>
+                                  <div className={`p-3.5 sm:p-4 rounded-2xl ${isAthlete ? (msg.status === 'draft' ? 'bg-[#132F4C]' : 'bg-[#0A192F]') + ' text-white rounded-tr-sm shadow-md' : 'bg-white border border-[#B8C4D0] text-slate-700 rounded-tl-sm shadow-sm'}`}>
                                     <p className="text-sm font-medium leading-relaxed whitespace-pre-wrap break-words">{msg.content}</p>
                                   </div>
                                   <div className="flex items-center gap-1.5 mt-1.5 px-1">
@@ -881,7 +873,7 @@ export const FamilyDashboard = ({ viewMode }) => {
                                     </span>
                                     {isAthlete && (
                                       <span className="text-slate-400">
-                                        {msg.readAt ? <CheckCheck size={12} className="text-violet-500" /> : (msg.status === 'draft' ? <Clock size={10} /> : <Check size={12} />)}
+                                        {msg.readAt ? <CheckCheck size={12} className="text-[#007A99]" /> : (msg.status === 'draft' ? <Clock size={10} /> : <Check size={12} />)}
                                       </span>
                                     )}
                                   </div>
@@ -893,8 +885,8 @@ export const FamilyDashboard = ({ viewMode }) => {
                          
                          <div className="p-4 bg-white border-t border-slate-100">
                            <form onSubmit={handleSendReply} className="flex gap-3 relative min-w-0">
-                             <input type="text" placeholder={`Draft reply to Coach ${activeThread.scoutName}...`} className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-full pl-5 pr-14 py-3 text-sm font-medium focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 transition-all" value={replyContent} onChange={e => setReplyContent(e.target.value)} />
-                             <button type="submit" disabled={sendingReply || !replyContent.trim()} className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 bg-violet-600 hover:bg-violet-700 disabled:bg-slate-300 text-white rounded-full flex items-center justify-center transition-colors shadow-sm">
+                             <input type="text" placeholder={`Draft reply to Coach ${activeThread.scoutName}...`} className="flex-1 min-w-0 bg-slate-50 border border-[#B8C4D0] rounded-full pl-5 pr-14 py-3 text-sm font-medium focus:outline-none focus:border-[#00E5FF] focus:ring-2 focus:ring-[#00E5FF]/30 transition-all" value={replyContent} onChange={e => setReplyContent(e.target.value)} />
+                             <button type="submit" disabled={sendingReply || !replyContent.trim()} className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 bg-[#0A192F] hover:bg-[#132F4C] disabled:bg-slate-300 text-[#00E5FF] rounded-full flex items-center justify-center transition-colors shadow-sm">
                                {sendingReply ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} className="ml-0.5" />}
                              </button>
                            </form>
@@ -924,64 +916,64 @@ export const FamilyDashboard = ({ viewMode }) => {
                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">All-Time Traffic</p>
                     </div>
 
-                    <div className="w-full max-w-full overflow-hidden bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-xs min-w-0">
+                    <div className="w-full max-w-full overflow-hidden bg-white p-4 sm:p-6 rounded-2xl border border-[#B8C4D0] shadow-xs min-w-0">
                       <div className="flex items-center justify-between gap-2 mb-2.5 sm:mb-3">
-                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest leading-tight min-w-0 break-words">Verified Scout Views</span>
-                        <div className="p-1.5 sm:p-2 rounded-xl bg-blue-50 text-[#1c7ed6] shrink-0"><Building size={15} /></div>
+                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider sm:tracking-widest leading-tight min-w-0 break-words">Verified Scout Views</span>
+                        <div className="p-1.5 sm:p-2 rounded-xl bg-[#0A192F] text-[#00E5FF] shrink-0"><Building size={15} /></div>
                       </div>
-                      <div className="text-2xl sm:text-3xl font-black text-[#1c7ed6]" style={displayFont}>{analyticsSummary.totalScoutViews}</div>
+                      <div className="text-2xl sm:text-3xl font-black text-[#007A99] font-metric">{analyticsSummary.totalScoutViews}</div>
                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">.EDU Logged-In Coaches</p>
                     </div>
 
-                    <div className="w-full max-w-full overflow-hidden bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-xs min-w-0">
+                    <div className="w-full max-w-full overflow-hidden bg-white p-4 sm:p-6 rounded-2xl border border-[#B8C4D0] shadow-xs min-w-0">
                       <div className="flex items-center justify-between gap-2 mb-2.5 sm:mb-3">
-                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest leading-tight min-w-0 break-words">Last 30 Days</span>
-                        <div className="p-1.5 sm:p-2 rounded-xl bg-violet-50 text-violet-600 shrink-0"><TrendingUp size={15} /></div>
+                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider sm:tracking-widest leading-tight min-w-0 break-words">Last 30 Days</span>
+                        <div className="p-1.5 sm:p-2 rounded-xl bg-[#0A192F] text-[#00E5FF] shrink-0"><TrendingUp size={15} /></div>
                       </div>
-                      <div className="text-2xl sm:text-3xl font-black text-violet-600" style={displayFont}>{analyticsSummary.last30DaysCount}</div>
+                      <div className="text-2xl sm:text-3xl font-black text-[#0A192F] font-metric">{analyticsSummary.last30DaysCount}</div>
                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">Recent Scout Momentum</p>
                     </div>
 
-                    <div className="w-full max-w-full overflow-hidden bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-xs min-w-0">
+                    <div className="w-full max-w-full overflow-hidden bg-white p-4 sm:p-6 rounded-2xl border border-[#B8C4D0] shadow-xs min-w-0">
                       <div className="flex items-center justify-between gap-2 mb-2.5 sm:mb-3">
-                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider sm:tracking-widest leading-tight min-w-0 break-words">Unique Colleges</span>
-                        <div className="p-1.5 sm:p-2 rounded-xl bg-pink-50 text-[#d6336c] shrink-0"><GraduationCap size={15} /></div>
+                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider sm:tracking-widest leading-tight min-w-0 break-words">Unique Colleges</span>
+                        <div className="p-1.5 sm:p-2 rounded-xl bg-[#132F4C] text-[#00E5FF] shrink-0"><GraduationCap size={15} /></div>
                       </div>
-                      <div className="text-2xl sm:text-3xl font-black text-[#d6336c]" style={displayFont}>{analyticsSummary.uniqueSchoolsCount}</div>
+                      <div className="text-2xl sm:text-3xl font-black text-[#0A192F] font-metric">{analyticsSummary.uniqueSchoolsCount}</div>
                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1">Distinct Programs</p>
                     </div>
                   </div>
 
-                  <div className="w-full max-w-full overflow-hidden bg-slate-900 text-white rounded-2xl p-4 sm:p-6 md:p-8 shadow-xl border border-slate-800">
+                  <div className="w-full max-w-full overflow-hidden bg-[#0A192F] text-white rounded-2xl p-4 sm:p-6 md:p-8 shadow-xl border border-[#132F4C]">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-8">
                       <div className="min-w-0 flex-1">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-violet-400 flex items-center gap-1.5">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-[#00E5FF] flex items-center gap-1.5">
                           <BarChart3 size={14} className="shrink-0" /> Real-Time Recruiting Radar
                         </span>
-                        <h3 className="text-lg sm:text-xl font-extrabold uppercase tracking-tight mt-1 break-words" style={displayFont}>
+                        <h3 className="text-lg sm:text-xl font-extrabold uppercase tracking-tight mt-1 break-words font-display">
                           14-Day Verified Coach Activity
                         </h3>
                       </div>
-                      <span className="self-start sm:self-auto max-w-full break-words text-[10px] font-bold uppercase tracking-widest bg-white/10 px-3 py-1.5 rounded-full text-slate-300">
+                      <span className="self-start sm:self-auto max-w-full break-words text-[10px] font-bold uppercase tracking-widest bg-[#132F4C] border border-[#00E5FF]/30 px-3 py-1.5 rounded-full text-[#B8C4D0]">
                         Updated Live via .EDU Portal Tracking
                       </span>
                     </div>
 
                     <div className="w-full max-w-full overflow-x-auto">
-                    <div className="grid grid-cols-14 gap-1.5 sm:gap-3 items-end h-40 pt-6 px-2 border-b border-slate-800 min-w-[420px]">
+                    <div className="grid grid-cols-14 gap-1.5 sm:gap-3 items-end h-40 pt-6 px-2 border-b border-[#132F4C] min-w-[420px]">
                       {analyticsSummary.chartDays.map((day, idx) => {
                         const heightPct = day.count === 0 ? 6 : Math.max(18, Math.round((day.count / analyticsSummary.maxCount) * 100));
                         return (
                           <div key={idx} className="flex flex-col items-center justify-end h-full group">
-                            <span className={`text-[10px] font-black mb-1.5 transition-opacity ${day.count > 0 ? 'text-emerald-400 opacity-100' : 'text-slate-600 opacity-0 group-hover:opacity-100'}`}>
+                            <span className={`text-[10px] font-black mb-1.5 transition-opacity ${day.count > 0 ? 'text-[#00E5FF] opacity-100' : 'text-slate-600 opacity-0 group-hover:opacity-100'}`}>
                               {day.count}
                             </span>
                             <div 
                               style={{ height: `${heightPct}%` }} 
                               className={`w-full max-w-[28px] rounded-t-lg transition-all ${
                                 day.count > 0 
-                                  ? 'bg-gradient-to-t from-[#1c7ed6] to-[#d6336c] shadow-lg' 
-                                  : 'bg-slate-800 hover:bg-slate-700'
+                                  ? 'bg-gradient-to-t from-[#007A99] to-[#00E5FF] shadow-lg' 
+                                  : 'bg-[#132F4C] hover:bg-[#132F4C]/80'
                               }`}
                             />
                           </div>
@@ -1010,22 +1002,22 @@ export const FamilyDashboard = ({ viewMode }) => {
                       </div>
                       <button 
                         onClick={() => setAthleteTab('directory')}
-                        className="text-xs font-bold uppercase tracking-wider text-violet-600 hover:text-violet-800 flex items-center gap-1.5"
+                        className="text-xs font-bold uppercase tracking-wider text-[#007A99] hover:text-[#0A192F] flex items-center gap-1.5"
                       >
                         Proactively Pitch More Schools <ExternalLink size={14} />
                       </button>
                     </div>
 
                     {scoutViews.length === 0 ? (
-                      <div className="text-center py-12 px-4 bg-slate-50 rounded-xl border border-slate-200">
-                        <Sparkles size={36} className="mx-auto text-violet-400 mb-3" />
-                        <h4 className="text-base font-extrabold uppercase text-slate-900" style={displayFont}>No Verified Coach Views Logged Yet</h4>
+                      <div className="text-center py-12 px-4 bg-slate-50 rounded-xl border border-[#B8C4D0]">
+                        <Sparkles size={36} className="mx-auto text-[#007A99] mb-3" />
+                        <h4 className="text-base font-extrabold uppercase text-[#0A192F] font-display">No Verified Coach Views Logged Yet</h4>
                         <p className="text-xs text-slate-500 max-w-md mx-auto mt-1.5 leading-relaxed">
-                          The fastest way to get college scouts on your profile is to send your verified DNA Score and highlight tape using the <strong>Matches & Directory</strong> tab!
+                          The fastest way to get college scouts on your profile is to send your RushLine Score and highlight tape using the <strong>Matches & Directory</strong> tab!
                         </p>
                         <button 
                           onClick={() => setAthleteTab('directory')}
-                          className="mt-5 min-h-[44px] w-full sm:w-auto bg-violet-600 hover:bg-violet-700 text-white font-bold px-6 py-3 rounded-xl uppercase tracking-wider text-xs transition-colors shadow-md"
+                          className="mt-5 min-h-[44px] w-full sm:w-auto bg-[#0A192F] hover:bg-[#132F4C] text-white font-bold px-6 py-3 rounded-xl uppercase tracking-wider text-xs transition-colors shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
                         >
                           View My College Matches
                         </button>
@@ -1041,15 +1033,15 @@ export const FamilyDashboard = ({ viewMode }) => {
                           return (
                             <div key={index} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 px-2 sm:px-3 rounded-2xl transition-colors">
                               <div className="flex items-center gap-3.5 sm:gap-4 min-w-0 flex-1">
-                                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-blue-50 border border-slate-200 text-[#1c7ed6] flex items-center justify-center shrink-0">
+                                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#0A192F] border border-[#132F4C] text-[#00E5FF] flex items-center justify-center shrink-0">
                                   <GraduationCap size={22} />
                                 </div>
                                 <div className="min-w-0 flex-1">
                                   <div className="flex flex-wrap items-center gap-2">
-                                    <h4 className="text-base font-extrabold text-slate-900 uppercase break-words" style={displayFont}>
+                                    <h4 className="text-base font-extrabold text-[#0A192F] uppercase break-words font-display">
                                       {view.school || 'Verified University'}
                                     </h4>
-                                    <span className="text-[9px] font-black uppercase tracking-widest bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">
+                                    <span className="text-[9px] font-black uppercase tracking-widest bg-[#0A192F] text-[#00E5FF] border border-[#132F4C] px-2 py-0.5 rounded-full">
                                       Verified .EDU Scout
                                     </span>
                                   </div>
@@ -1071,9 +1063,9 @@ export const FamilyDashboard = ({ viewMode }) => {
 
                                 <button
                                   onClick={() => generateOutboundEmail(matchedCollege || { name: view.school, coach: view.coach, email: '' })}
-                                  className="min-h-[44px] w-full sm:w-auto justify-center bg-violet-600 hover:bg-violet-700 text-white font-bold px-4 py-2.5 rounded-xl uppercase tracking-wider text-[10px] flex items-center gap-1.5 transition-all shadow-sm shrink-0"
+                                  className="min-h-[44px] w-full sm:w-auto justify-center bg-[#0A192F] hover:bg-[#132F4C] text-white font-bold px-4 py-2.5 rounded-xl uppercase tracking-wider text-[10px] flex items-center gap-1.5 transition-all shadow-sm shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
                                 >
-                                  <Mail size={13} /> Pitch Coach Back
+                                  <Mail size={13} className="text-[#00E5FF]" /> Pitch Coach Back
                                 </button>
                               </div>
                             </div>
@@ -1088,22 +1080,22 @@ export const FamilyDashboard = ({ viewMode }) => {
               {/* TAB 3: SMART COLLEGE MATCH + FULL DIRECTORY */}
               {athleteTab === 'directory' && (
                 <div className="w-full max-w-full min-w-0 space-y-6 sm:space-y-8 animate-in fade-in">
-                  <div className="w-full max-w-full bg-slate-900 text-white rounded-2xl p-4 sm:p-6 md:p-8 shadow-xl border border-slate-800 relative overflow-hidden">
-                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#1c7ed6] via-violet-500 to-[#d6336c]"></div>
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6 pb-5 sm:pb-6 mb-5 sm:mb-6 border-b border-slate-800">
+                  <div className="w-full max-w-full bg-[#0A192F] text-white rounded-2xl p-4 sm:p-6 md:p-8 shadow-xl border border-[#132F4C] relative overflow-hidden">
+                    <div className="absolute top-0 left-0 w-full h-1 bg-[#00E5FF]"></div>
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6 pb-5 sm:pb-6 mb-5 sm:mb-6 border-b border-[#132F4C]">
                       <div className="min-w-0 flex-1">
-                        <div className="inline-flex flex-wrap items-center gap-1.5 max-w-full break-words px-3 py-1 rounded-full bg-violet-500/20 border border-violet-500/30 text-violet-300 text-[10px] font-black uppercase tracking-wider sm:tracking-widest mb-3">
+                        <div className="inline-flex flex-wrap items-center gap-1.5 max-w-full break-words px-3 py-1 rounded-full bg-[#132F4C] border border-[#00E5FF]/40 text-[#00E5FF] text-[10px] font-black uppercase tracking-wider sm:tracking-widest mb-3">
                           <Sparkles size={12} className="shrink-0" /> Algorithmic Recruiting Fit • {collegeMatches.tierLabel}
                         </div>
-                        <h3 className="text-xl sm:text-2xl font-extrabold uppercase tracking-tight leading-tight break-words" style={displayFont}>
+                        <h3 className="text-xl sm:text-2xl font-extrabold uppercase tracking-tight leading-tight break-words font-display">
                           Recommended College Matches For {activeAthlete.name}
                         </h3>
-                        <p className="text-xs text-slate-400 font-medium mt-1 break-words">
-                          Calculated from your verified <strong className="text-white">DNA Score ({activeAthlete.dnaScore || 'N/A'})</strong>, <strong className="text-white">GPA ({activeAthlete.gpa || '3.2'})</strong>, and <strong className="text-white">Home State ({activeAthlete.state || 'NJ'})</strong>.
+                        <p className="text-xs text-[#B8C4D0] font-medium mt-1 break-words">
+                          Calculated from your verified <strong className="text-white">RushLine Score ({activeAthlete.dnaScore || 'N/A'})</strong>, <strong className="text-white">GPA ({activeAthlete.gpa || '3.2'})</strong>, and <strong className="text-white">Home State ({activeAthlete.state || 'NJ'})</strong>.
                         </p>
                       </div>
 
-                      <div className="flex w-full sm:w-auto max-w-full overflow-x-auto bg-slate-800 p-1.5 rounded-2xl border border-slate-700 shrink-0 self-stretch sm:self-start lg:self-auto gap-1">
+                      <div className="flex w-full sm:w-auto max-w-full overflow-x-auto bg-[#132F4C] p-1.5 rounded-2xl border border-[#B8C4D0]/20 shrink-0 self-stretch sm:self-start lg:self-auto gap-1">
                         {[
                           { id: 'Any', label: 'National Fit' },
                           { id: 'HomeRegion', label: `${getRegion(activeAthlete.state)} Region` },
@@ -1113,7 +1105,7 @@ export const FamilyDashboard = ({ viewMode }) => {
                             key={opt.id}
                             onClick={() => setMatchRegionPref(opt.id)}
                             className={`min-h-[40px] px-3.5 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0 transition-all ${
-                              matchRegionPref === opt.id ? 'bg-violet-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
+                              matchRegionPref === opt.id ? 'bg-[#0A192F] text-white border border-[#00E5FF]/60 shadow-sm' : 'text-[#B8C4D0] hover:text-white'
                             }`}
                           >
                             {opt.label}
@@ -1169,17 +1161,17 @@ export const FamilyDashboard = ({ viewMode }) => {
                         <button
                           type="button"
                           onClick={() => setShowQuestionnaireOnly(!showQuestionnaireOnly)}
-                          className={`min-h-[44px] w-full sm:w-auto px-4 py-2.5 rounded-full text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 border transition-colors shrink-0 ${
+                          className={`min-h-[44px] w-full sm:w-auto px-4 py-2.5 rounded-full text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 border transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF] ${
                             showQuestionnaireOnly
-                              ? 'bg-[#1c7ed6] text-white border-[#1c7ed6] shadow-sm'
-                              : 'bg-blue-50 text-[#1c7ed6] border-blue-200 hover:bg-blue-100'
+                              ? 'bg-[#0A192F] text-white border-[#00E5FF] shadow-sm'
+                              : 'bg-white text-[#0A192F] border-[#B8C4D0] hover:border-[#007A99] hover:text-[#007A99]'
                           }`}
                         >
-                          <ClipboardList size={13} />
+                          <ClipboardList size={13} className={showQuestionnaireOnly ? 'text-[#00E5FF]' : 'text-[#007A99]'} />
                           Questionnaires ({questionnaireCount})
                         </button>
                         <select 
-                          className="min-h-[44px] w-full sm:w-auto bg-slate-50 border border-slate-200 rounded-full px-4 py-2.5 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-violet-500/20 transition-all focus:outline-none cursor-pointer"
+                          className="min-h-[44px] w-full sm:w-auto bg-white border border-[#B8C4D0] rounded-full px-4 py-2.5 text-sm font-bold text-[#0A192F] focus:ring-2 focus:ring-[#00E5FF] focus:border-[#00E5FF] transition-all focus:outline-none cursor-pointer"
                           value={collegeDivision} 
                           onChange={(e) => setCollegeDivision(e.target.value)}
                         >
@@ -1195,7 +1187,7 @@ export const FamilyDashboard = ({ viewMode }) => {
 
                         <div className="relative w-full sm:w-64">
                           <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400" size={16} />
-                          <input type="text" placeholder="Search by name or state..." className="w-full bg-slate-50 border border-slate-200 rounded-full pl-11 pr-4 py-2.5 text-sm font-medium focus:ring-2 focus:ring-violet-500/20 transition-all focus:outline-none" value={collegeSearch} onChange={(e) => setCollegeSearch(e.target.value)} />
+                          <input type="text" placeholder="Search by name or state..." className="w-full bg-white border border-[#B8C4D0] rounded-full pl-11 pr-4 py-2.5 text-sm font-medium text-[#0A192F] focus:ring-2 focus:ring-[#00E5FF] focus:border-[#00E5FF] transition-all focus:outline-none" value={collegeSearch} onChange={(e) => setCollegeSearch(e.target.value)} />
                         </div>
                       </div>
                     </div>
@@ -1221,35 +1213,35 @@ export const FamilyDashboard = ({ viewMode }) => {
               {/* TAB 4: RECRUITING ROADMAP CHECKLIST */}
               {athleteTab === 'checklist' && (
                 <div className="w-full max-w-4xl mx-auto min-w-0 space-y-6 animate-in fade-in">
-                  <div className="w-full max-w-full overflow-hidden bg-slate-900 text-white rounded-2xl p-4 sm:p-6 md:p-8 shadow-xl border border-slate-800">
+                  <div className="w-full max-w-full overflow-hidden bg-[#0A192F] text-white rounded-2xl p-4 sm:p-6 md:p-8 shadow-xl border border-[#132F4C]">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
                       <div className="min-w-0 flex-1">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400 flex items-center gap-1.5">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-[#00E5FF] flex items-center gap-1.5">
                           <ListChecks size={14} className="shrink-0" /> Step-By-Step College Recruiting Gameplan
                         </span>
-                        <h3 className="text-xl sm:text-2xl font-extrabold uppercase tracking-tight mt-1 break-words" style={displayFont}>
+                        <h3 className="text-xl sm:text-2xl font-extrabold uppercase tracking-tight mt-1 break-words font-display">
                           Recruiting Timeline & Checklist
                         </h3>
                       </div>
                       <div className="text-left sm:text-right shrink-0">
-                        <span className="text-3xl font-black text-emerald-400" style={displayFont}>
+                        <span className="text-3xl font-black text-[#00E5FF] font-metric">
                           {checklistProgress.done}/{checklistProgress.total}
                         </span>
-                        <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                        <span className="block text-[10px] font-bold text-[#B8C4D0] uppercase tracking-widest">
                           Milestones Completed ({checklistProgress.pct}%)
                         </span>
                       </div>
                     </div>
 
-                    <div className="w-full h-3 bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700">
+                    <div className="w-full h-3 bg-[#132F4C] rounded-full overflow-hidden p-0.5 border border-[#B8C4D0]/20">
                       <div 
                         style={{ width: `${checklistProgress.pct}%` }} 
-                        className="h-full rounded-full bg-gradient-to-r from-[#1c7ed6] via-violet-500 to-emerald-400 transition-all duration-500"
+                        className="h-full rounded-full bg-gradient-to-r from-[#007A99] to-[#00E5FF] transition-all duration-500"
                       />
                     </div>
                   </div>
 
-                  <div className="w-full max-w-full bg-white rounded-2xl shadow-xs border border-slate-200 divide-y divide-slate-100 overflow-hidden">
+                  <div className="w-full max-w-full bg-white rounded-2xl shadow-xs border border-[#B8C4D0] divide-y divide-slate-100 overflow-hidden">
                     {checklistItems.map((item) => {
                       const isChecked = item.autoDone || Boolean(completedTasks[item.id]);
                       return (
@@ -1257,7 +1249,7 @@ export const FamilyDashboard = ({ viewMode }) => {
                           key={item.id} 
                           onClick={() => !item.autoDone && toggleChecklistTask(item.id)}
                           className={`p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors ${
-                            item.autoDone ? 'bg-emerald-50/30' : 'hover:bg-slate-50 cursor-pointer'
+                            item.autoDone ? 'bg-slate-50/70' : 'hover:bg-slate-50 cursor-pointer'
                           }`}
                         >
                           <div className="flex items-start gap-3.5 sm:gap-4 min-w-0 flex-1">
@@ -1268,7 +1260,7 @@ export const FamilyDashboard = ({ viewMode }) => {
                                 if (!item.autoDone) toggleChecklistTask(item.id);
                               }}
                               className={`mt-0.5 shrink-0 transition-transform ${
-                                isChecked ? 'text-emerald-500' : 'text-slate-300 hover:text-violet-500'
+                                isChecked ? 'text-[#007A99]' : 'text-slate-300 hover:text-[#007A99]'
                               }`}
                             >
                               {isChecked ? <CheckSquare size={24} /> : <Square size={24} />}
@@ -1276,16 +1268,16 @@ export const FamilyDashboard = ({ viewMode }) => {
 
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-2 mb-1">
-                                <span className="text-[9px] font-black uppercase tracking-widest text-violet-600 bg-violet-50 px-2.5 py-0.5 rounded-full">
+                                <span className="text-[9px] font-black uppercase tracking-widest text-[#007A99] bg-slate-100 border border-[#B8C4D0] px-2.5 py-0.5 rounded-full">
                                   {item.phase}
                                 </span>
                                 {item.autoDone && (
-                                  <span className="text-[9px] font-black uppercase tracking-widest text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">
-                                    Auto-Verified by DNA
+                                  <span className="text-[9px] font-black uppercase tracking-widest text-[#00E5FF] bg-[#0A192F] px-2.5 py-0.5 rounded-full">
+                                    Auto-Verified by RushLine
                                   </span>
                                 )}
                               </div>
-                              <h4 className={`text-sm sm:text-base font-extrabold uppercase tracking-tight break-words ${isChecked ? 'line-through text-slate-400' : 'text-slate-900'}`} style={displayFont}>
+                              <h4 className={`text-sm sm:text-base font-extrabold uppercase tracking-tight break-words font-display ${isChecked ? 'line-through text-slate-400' : 'text-[#0A192F]'}`}>
                                 {item.title}
                               </h4>
                               <p className="text-xs text-slate-500 font-medium mt-0.5 leading-relaxed break-words [overflow-wrap:anywhere]">
@@ -1301,7 +1293,7 @@ export const FamilyDashboard = ({ viewMode }) => {
                                 e.stopPropagation();
                                 item.onAction();
                               }}
-                              className="min-h-[44px] w-full sm:w-auto self-stretch sm:self-center shrink-0 bg-slate-900 hover:bg-violet-600 text-white text-[11px] sm:text-[10px] font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl transition-colors text-center"
+                              className="min-h-[44px] w-full sm:w-auto self-stretch sm:self-center shrink-0 bg-[#0A192F] hover:bg-[#132F4C] text-white text-[11px] sm:text-[10px] font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl transition-colors text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
                             >
                               {item.actionLabel}
                             </button>

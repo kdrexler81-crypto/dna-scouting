@@ -12,13 +12,13 @@ const STEPS = [
     num: '01',
     icon: Trophy,
     title: 'Get Verified',
-    desc: 'Compete at a DNA Clinic for laser-timed 40-yard dash, shuttle, L-drill, and skill testing.',
+    desc: 'Compete at a RushLine Verified Clinic (or DNA Athletics event) for laser-timed 40-yard dash, shuttle, L-drill, and skill testing.',
   },
   {
     num: '02',
     icon: Key,
     title: 'Claim & Customize',
-    desc: 'Use your 6-digit family code to unlock her profile. Add Hudl film, GPA, and season stats anytime.',
+    desc: 'Use your family access code to activate her profile. Add Hudl film, GPA, and season stats anytime.',
   },
   {
     num: '03',
@@ -40,20 +40,20 @@ const SHOWCASE_ITEMS = [
       'One-click "Pitch Coach Back" button to follow up immediately',
     ],
     image: '/features/analytics.png',
-    alt: 'DNA Flag Ratings Profile Analytics and Verified Coach Views',
+    alt: 'RushLine Ratings Profile Analytics and Verified Coach Views',
     icon: TrendingUp,
   },
   {
     badge: '320+ College Programs',
     title: 'Smart College Match & 1-Click Outreach',
-    desc: 'Instantly find NCAA, NAIA, and JuCo programs that fit her DNA Score, GPA, and region—and contact head coaches in seconds.',
+    desc: 'Instantly find NCAA, NAIA, and JuCo programs that fit her RushLine Score, GPA, and region—and contact head coaches in seconds.',
     bullets: [
       'Algorithmic match percentages based on her verified metrics',
       'Pre-written recruiting emails loaded with her stats and film link',
       'Launches directly in Gmail, Outlook, Yahoo, or copies to clipboard',
     ],
     image: '/features/college-match.png',
-    alt: 'DNA Flag Ratings College Match and One-Click Email Generator',
+    alt: 'RushLine Ratings College Match and One-Click Email Generator',
     icon: Compass,
   },
   {
@@ -66,7 +66,7 @@ const SHOWCASE_ITEMS = [
       'Full visibility and peace of mind for every recruiting conversation',
     ],
     image: '/features/parent-inbox.png',
-    alt: 'DNA Flag Ratings Parent Moderation Inbox',
+    alt: 'RushLine Ratings Parent Moderation Inbox',
     icon: HeartHandshake,
   },
 ];
@@ -76,19 +76,19 @@ const EXTRA_FEATURES = [
     icon: Lock,
     badge: 'Privacy Gate',
     title: 'Blurred to the Public',
-    desc: 'Random visitors only see her name, position, grad year, and DNA Score. Full times, GPA, and film stay locked to verified .edu coaches and your family.',
+    desc: 'Random visitors only see her name, position, grad year, and RushLine Score. Full times, GPA, and film stay locked to verified .edu coaches and your family.',
   },
   {
     icon: Edit3,
     badge: 'Self-Service',
     title: 'Trusted Data, Fresh Film',
-    desc: 'Update her photo, GPA, Hudl highlights, and season stats anytime—while DNA locks her laser-timed clinic numbers so coaches know they are 100% real.',
+    desc: 'Update her photo, GPA, Hudl highlights, and season stats anytime—while RushLine staff locks her laser-timed clinic numbers so coaches know they are 100% real.',
   },
   {
     icon: Building,
     badge: '.EDU Scout Portal',
     title: 'Built for College Recruiters',
-    desc: 'Verified coaching staffs filter by DNA Score, speed, and GPA, compare up to 4 prospects side-by-side, and organize targets on recruiting boards.',
+    desc: 'Verified coaching staffs filter by RushLine Score, speed, and GPA, compare up to 4 prospects side-by-side, and organize targets on recruiting boards.',
   },
 ];
 
@@ -101,13 +101,13 @@ export const AboutPage = () => {
       {/* 1. HERO */}
       <section className="bg-slate-50 border-b border-slate-200 pt-12 pb-16">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 text-center">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#1c7ed6] mb-3">
-            <Shield size={13} /> Platform Features
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#007A99] mb-3">
+            <Shield size={13} /> RushLine Ratings • Powered by DNA Athletics
           </span>
 
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold uppercase tracking-tight text-slate-900 leading-[1.05] max-w-4xl mx-auto font-display">
             Verified Metrics.
-            <span className="block text-[#d6336c]">Direct College Access.</span>
+            <span className="block text-[#007A99]">Direct College Access.</span>
           </h1>
 
           <p className="text-sm sm:text-lg text-slate-600 max-w-2xl mx-auto mt-4 leading-relaxed">
@@ -119,7 +119,7 @@ export const AboutPage = () => {
               type="button"
               onClick={() => navigate('/')}
               className="px-6 py-3.5 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white flex items-center gap-2 hover:opacity-95 transition-opacity shadow-sm"
-              style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+              style={{ background: 'linear-gradient(135deg, #0A192F 0%, #132F4C 100%)' }}
             >
               Explore Leaderboard <ChevronRight size={15} />
             </button>
@@ -128,7 +128,7 @@ export const AboutPage = () => {
               onClick={() => navigate('/colleges')}
               className="px-6 py-3.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-extrabold uppercase tracking-wider flex items-center gap-2 transition-colors"
             >
-              <GraduationCap size={15} className="text-[#1c7ed6]" /> Browse 320+ Colleges
+              <GraduationCap size={15} className="text-[#007A99]" /> Browse 320+ Colleges
             </button>
           </div>
         </div>
@@ -137,7 +137,7 @@ export const AboutPage = () => {
       {/* 2. HOW IT WORKS (3-STEP ROW) */}
       <section className="max-w-[1600px] mx-auto px-4 sm:px-6 pt-16 pb-10">
         <div className="mb-8">
-          <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#1c7ed6]">
+          <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#007A99]">
             How It Works
           </span>
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1">
@@ -154,7 +154,7 @@ export const AboutPage = () => {
                 className="bg-slate-50 border border-slate-200 rounded-2xl p-6"
               >
                 <div className="flex items-center justify-between mb-4">
-                  <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 text-[#1c7ed6] flex items-center justify-center shadow-2xs">
+                  <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 text-[#007A99] flex items-center justify-center shadow-2xs">
                     <Icon size={18} />
                   </div>
                   <span className="text-2xl font-extrabold text-slate-300 font-metric">
@@ -176,7 +176,7 @@ export const AboutPage = () => {
       {/* 3. INSIDE THE PLATFORM (3 REAL SCREENSHOTS) */}
       <section className="max-w-[1600px] mx-auto px-4 sm:px-6 py-12 space-y-16">
         <div>
-          <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#d6336c]">
+          <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#007A99]">
             Inside The Platform
           </span>
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1">
@@ -194,7 +194,7 @@ export const AboutPage = () => {
             >
               {/* Text Column */}
               <div className={`lg:col-span-5 space-y-4 ${isReversed ? 'lg:order-2' : ''}`}>
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-slate-100 text-[#1c7ed6]">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-slate-100 text-[#007A99]">
                   <Icon size={12} /> {item.badge}
                 </span>
 
@@ -223,7 +223,7 @@ export const AboutPage = () => {
               <div className={`lg:col-span-7 ${isReversed ? 'lg:order-1' : ''}`}>
                 <div
                   onClick={() => setLightboxImage({ src: item.image, alt: item.alt, title: item.title })}
-                  className="group cursor-pointer bg-slate-50 border border-slate-200 hover:border-[#1c7ed6]/60 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all"
+                  className="group cursor-pointer bg-slate-50 border border-slate-200 hover:border-[#007A99]/60 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all"
                 >
                   {/* Clean Browser Top Bar */}
                   <div className="bg-white border-b border-slate-200 px-4 py-2.5 flex items-center justify-between">
@@ -232,7 +232,7 @@ export const AboutPage = () => {
                       <span className="w-2.5 h-2.5 rounded-full bg-slate-200" />
                       <span className="w-2.5 h-2.5 rounded-full bg-slate-200" />
                     </div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-[#1c7ed6] flex items-center gap-1 transition-colors">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-[#007A99] flex items-center gap-1 transition-colors">
                       <ZoomIn size={12} /> Click to Enlarge
                     </span>
                   </div>
@@ -261,10 +261,10 @@ export const AboutPage = () => {
             return (
               <div
                 key={feat.title}
-                className="bg-slate-50 border border-slate-200 hover:border-[#1c7ed6]/50 hover:bg-white hover:shadow-md rounded-2xl p-6 transition-all"
+                className="bg-slate-50 border border-slate-200 hover:border-[#007A99]/60 hover:bg-white hover:shadow-md rounded-2xl p-6 transition-all"
               >
                 <div className="flex items-center justify-between mb-4">
-                  <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 text-[#1c7ed6] flex items-center justify-center shadow-2xs">
+                  <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 text-[#007A99] flex items-center justify-center shadow-2xs">
                     <Icon size={18} />
                   </div>
                   <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-white border border-slate-200 text-slate-600">
@@ -285,10 +285,10 @@ export const AboutPage = () => {
 {/* 4.5. ATHLETE BRAND & SOCIAL BAND */}
       <section className="max-w-[1600px] mx-auto px-4 sm:px-6 py-10">
         <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white rounded-3xl p-6 sm:p-10 border border-slate-800 shadow-lg relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-[#1c7ed6] via-violet-500 to-[#d6336c]" />
+          <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-[#0A192F] via-[#132F4C] to-[#007A99]" />
 
           <div className="max-w-2xl mb-8">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#38bdf8] mb-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#00E5FF] mb-2">
               <Sparkles size={13} /> Built For Athletes
             </span>
             <h2 className="text-2xl sm:text-4xl font-extrabold uppercase tracking-tight font-display leading-tight">
@@ -304,7 +304,7 @@ export const AboutPage = () => {
             <div className="bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl p-6 transition-colors flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <div className="w-11 h-11 rounded-xl bg-[#1c7ed6]/20 border border-[#1c7ed6]/40 text-[#38bdf8] flex items-center justify-center">
+                  <div className="w-11 h-11 rounded-xl bg-[#132F4C] border border-[#007A99]/40 text-[#00E5FF] flex items-center justify-center">
                     <Sparkles size={20} />
                   </div>
                   <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
@@ -324,7 +324,7 @@ export const AboutPage = () => {
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
-                    Custom school colors, club logos &amp; verified DNA Score stamp
+                    Custom school colors, club logos &amp; RushLine Verified Score stamp
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
@@ -338,10 +338,10 @@ export const AboutPage = () => {
             <div className="bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl p-6 transition-colors flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <div className="w-11 h-11 rounded-xl bg-[#d6336c]/20 border border-[#d6336c]/40 text-pink-400 flex items-center justify-center">
+                  <div className="w-11 h-11 rounded-xl bg-[#132F4C] border border-[#007A99]/40 text-pink-400 flex items-center justify-center">
                     <Video size={20} />
                   </div>
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-pink-500/20 text-pink-300 border border-pink-500/30">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-1000/20 text-[#00E5FF] border border-pink-500/30">
                     Playable Video
                   </span>
                 </div>
@@ -387,7 +387,7 @@ export const AboutPage = () => {
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               className="px-7 py-3.5 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white hover:opacity-95 transition-opacity"
-              style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+              style={{ background: 'linear-gradient(135deg, #0A192F 0%, #132F4C 100%)' }}
             >
               Open Menu to Sign In
             </button>

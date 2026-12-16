@@ -77,7 +77,7 @@ export const HubScreenshotFrame = ({
             ctaTo ? (
               <Link
                 to={ctaTo}
-                className="shrink-0 self-start sm:self-center inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#1c7ed6] hover:text-[#0f172a] transition-colors whitespace-nowrap"
+                className="shrink-0 self-start sm:self-center inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#007A99] hover:text-[#0f172a] transition-colors whitespace-nowrap"
               >
                 {ctaLabel} <ArrowRight size={13} aria-hidden="true" />
               </Link>
@@ -85,7 +85,7 @@ export const HubScreenshotFrame = ({
               <button
                 type="button"
                 onClick={onCtaClick}
-                className="shrink-0 self-start sm:self-center inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#1c7ed6] hover:text-[#0f172a] transition-colors whitespace-nowrap cursor-pointer"
+                className="shrink-0 self-start sm:self-center inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#007A99] hover:text-[#0f172a] transition-colors whitespace-nowrap cursor-pointer"
               >
                 {ctaLabel} <ArrowRight size={13} aria-hidden="true" />
               </button>

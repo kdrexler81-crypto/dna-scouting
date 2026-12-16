@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { test, expect } from '@playwright/test';
 
 const isBenignExternalResourceError = (msg) => {
@@ -18,7 +20,7 @@ const isBenignExternalResourceError = (msg) => {
   return false;
 };
 
-test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
+test.describe('RushLine Ratings — Production Build QC Gate', () => {
   test('zero runtime or bundling errors and no raw JSX rendered as text', async ({ page }) => {
     const pageErrors = [];
     const consoleErrors = [];
@@ -34,7 +36,7 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
     });
 
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByText(/DNA Flag/i).first()).toBeVisible();
+    await expect(page.getByText(/RushLine Ratings/i).first()).toBeVisible();
     await expect(page.getByText(/National Leaderboard/i).first()).toBeVisible();
 
     // Wait for Firestore client hydration / React effects to settle
@@ -98,13 +100,34 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
 
     await page.goto('/', { waitUntil: 'domcontentloaded' });
 
-    const firstRankRow = page.getByTestId('leaderboard-preview-row').first();
+    const previewRows = page.getByTestId('leaderboard-preview-row');
+    const firstRankRow = previewRows.first();
     await expect(firstRankRow).toBeVisible({ timeout: 15000 });
+    // Landing page leaderboard verified rows render compact verified-badge.webp shield (never Athlete Submitted)
+    const rowCount = await previewRows.count();
+    expect(rowCount).toBe(5);
+    for (let i = 0; i < rowCount; i++) {
+      const row = previewRows.nth(i);
+      const rowShield = row.locator('img[src="/images/brand/verified-badge.webp"][alt="RushLine Verified"]');
+      await expect(rowShield, `Missing verified-badge.webp on leaderboard row ${i + 1}`).toBeVisible();
+      await expect
+        .poll(async () => rowShield.evaluate((node) => node.complete && node.naturalWidth > 0), {
+          timeout: 10000,
+          message: `Leaderboard row ${i + 1} verified-badge.webp failed to load`,
+        })
+        .toBe(true);
+      const box = await rowShield.boundingBox();
+      expect(box && box.width > 0 && box.height > 0 && box.height <= 40).toBe(true);
+      if (i === 0) {
+        console.log(`[Leaderboard Row Shield] rendered=${Math.round(box.width)}x${Math.round(box.height)}px`);
+      }
+      await expect(row).not.toContainText(/Athlete Submitted/i);
+    }
     await firstRankRow.click();
 
     await expect(page).toHaveURL(/\/player\//);
 
-    // Basic metrics, name, VerificationBadge, and profile picture must render without login
+    // Basic metrics, name, verified-badge.webp shield next to headshot, and profile picture must render without login
     const athleteHeading = page.locator('h1').first();
     await expect(athleteHeading).toBeVisible({ timeout: 10000 });
     const athleteName = (await athleteHeading.textContent())?.trim() || '';
@@ -112,10 +135,33 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
 
     const avatarImg = page.locator(`img[alt="${athleteName}"]`).first();
     await expect(avatarImg).toBeVisible();
-    await expect(
-      page.locator('[data-testid^="verification-badge-"]').first()
-    ).toBeVisible();
-    await expect(page.getByText(/DNA Score|MS Grade/i).first()).toBeVisible();
+    await expect(page.getByTestId('verification-badge-verified').first()).toBeVisible();
+    await expect(page.getByTestId('verification-badge-unverified')).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText(/Athlete Submitted/i);
+
+    const shieldBadge = page
+      .locator('img[src="/images/brand/verified-badge.webp"][alt="RushLine Verified"]')
+      .first();
+    await expect(shieldBadge).toBeVisible();
+    const avatarBox = await avatarImg.boundingBox();
+    const shieldBox = await shieldBadge.boundingBox();
+    expect(avatarBox && shieldBox && shieldBox.width > 0 && shieldBox.height >= 44).toBe(true);
+    // Shield sits cleanly next to the athlete's profile picture (horizontally adjacent, vertically aligned)
+    expect(shieldBox.x).toBeGreaterThanOrEqual(avatarBox.x + avatarBox.width - 4);
+    expect(Math.abs(shieldBox.y - avatarBox.y)).toBeLessThanOrEqual(60);
+    await expect
+      .poll(async () => shieldBadge.evaluate((node) => node.complete && node.naturalWidth > 0), {
+        timeout: 10000,
+        message: 'Verified profile badge verified-badge.webp failed to load with naturalWidth > 0',
+      })
+      .toBe(true);
+    console.log(
+      `[Verified Profile Shield] avatar=${Math.round(avatarBox.width)}x${Math.round(
+        avatarBox.height
+      )}px | shield=${Math.round(shieldBox.width)}x${Math.round(shieldBox.height)}px`
+    );
+
+    await expect(page.getByText(/RushLine Score|MS Grade/i).first()).toBeVisible();
 
     // Verified data and advanced metrics must remain gated / blurred
     await expect(page.getByText(/Verified Metrics & Contact Locked/i)).toBeVisible();
@@ -676,6 +722,379 @@ test.describe('DNA Flag Ratings — Production Build QC Gate', () => {
     await expect(page.getByRole('button', { name: /Sign In|Create Account|Claim/i }).first()).toBeVisible({
       timeout: 5000,
     });
+
+    expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+    expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+  });
+
+  test('RushLine Ratings rebrand, canonical URLs, RushLine Score/Verified labels, and zero stray legacy branding', async ({ page }) => {
+    const pageErrors = [];
+    const consoleErrors = [];
+
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' && !isBenignExternalResourceError(msg)) {
+        const loc = msg.location()?.url ? ` (${msg.location().url})` : '';
+        consoleErrors.push(`${msg.text()}${loc}`);
+      }
+    });
+
+    const brandRoutes = [
+      '/',
+      '/for-athletes',
+      '/for-parents',
+      '/for-recruiters',
+      '/guides/verification-standards',
+    ];
+
+    for (const viewport of [
+      { width: 1280, height: 800 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(viewport);
+      for (const route of brandRoutes) {
+        await page.goto(route, { waitUntil: 'domcontentloaded' });
+        await expect(page.getByText(/RushLine Ratings/i).first()).toBeVisible();
+        await expect(page.getByText(/Powered by DNA Athletics/i).first()).toBeVisible();
+
+        const check = await page.evaluate(() => ({
+          bodyText: document.body.innerText || '',
+          canonical: document.querySelector('link[rel="canonical"]')?.getAttribute('href') || '',
+          ogUrl: document.querySelector('meta[property="og:url"]')?.getAttribute('content') || '',
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+        }));
+
+        expect(check.bodyText, `Stray "DNA Flag Ratings" found on ${route}`).not.toMatch(/DNA Flag Ratings/i);
+        expect(check.bodyText, `Stray "DNA Score" found on ${route}`).not.toMatch(/\bDNA Score\b/i);
+        expect(check.bodyText, `Stray "DNA Verified" found on ${route}`).not.toMatch(/\bDNA Verified\b/i);
+        expect(check.canonical, `Canonical URL not on rushlineratings.com for ${route}`).toMatch(
+          /^https:\/\/www\.rushlineratings\.com\//
+        );
+        expect(check.ogUrl, `og:url not on rushlineratings.com for ${route}`).toMatch(
+          /^https:\/\/www\.rushlineratings\.com\//
+        );
+        expect(
+          check.scrollWidth,
+          `Horizontal overflow on ${route} at ${viewport.width}x${viewport.height}`
+        ).toBeLessThanOrEqual(check.innerWidth);
+      }
+    }
+
+    // Verify RushLine Score and RushLine Verified render properly on live surfaces
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText(/RushLine Score/i).first()).toBeVisible({ timeout: 15000 });
+
+    await page.goto('/guides/verification-standards', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText(/RushLine Verified/i).first()).toBeVisible();
+    await expect(page.getByText(/Athlete Submitted/i).first()).toBeVisible();
+
+    expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+    expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+  });
+
+  test('static RushLine hero banner, subscript lockup, exact tagline, synced metadata, and zero overflow (1440x900 & 390x844)', async ({ page }) => {
+    const pageErrors = [];
+    const consoleErrors = [];
+    const heroBgStatuses = [];
+
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' && !isBenignExternalResourceError(msg)) {
+        const loc = msg.location()?.url ? ` (${msg.location().url})` : '';
+        consoleErrors.push(`${msg.text()}${loc}`);
+      }
+    });
+    page.on('response', (res) => {
+      if (res.url().includes('/images/brand/hero-bg.webp')) {
+        heroBgStatuses.push(res.status());
+      }
+    });
+
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+      const hero = page.getByTestId('homepage-hero');
+      await expect(hero).toBeVisible();
+      await expect(page.locator('h1')).toHaveCount(1);
+      await expect(hero.locator('h1')).toHaveText(/RushLine Ratings/i);
+      await expect(hero.getByTestId('hero-subscript')).toHaveText(/Powered by DNA Athletics/i);
+      await expect(hero.getByTestId('hero-tagline')).toHaveText(
+        'The Standard for Verified Flag Football Rankings & Recruiting.'
+      );
+
+      // Verify navbar brand wrapper has zero border/frame and logo-dark.webp keeps approved dimensions
+      const navbarBrandLink = page.getByTestId('navbar-brand-link').first();
+      await expect(navbarBrandLink).toBeVisible();
+      const brandWrapperStyle = await navbarBrandLink.evaluate((el) => {
+        const s = getComputedStyle(el);
+        return {
+          borderTopWidth: s.borderTopWidth,
+          borderRightWidth: s.borderRightWidth,
+          borderBottomWidth: s.borderBottomWidth,
+          borderLeftWidth: s.borderLeftWidth,
+          boxShadow: s.boxShadow,
+        };
+      });
+      expect(brandWrapperStyle.borderTopWidth).toBe('0px');
+      expect(brandWrapperStyle.borderRightWidth).toBe('0px');
+      expect(brandWrapperStyle.borderBottomWidth).toBe('0px');
+      expect(brandWrapperStyle.borderLeftWidth).toBe('0px');
+      expect(brandWrapperStyle.boxShadow).toBe('none');
+
+      const navbarLogo = page
+        .locator('header img[src="/images/brand/logo-dark.webp"][alt="RushLine Ratings"]')
+        .first();
+      await expect(navbarLogo).toBeVisible();
+      const navbarLogoBox = await navbarLogo.boundingBox();
+      expect(navbarLogoBox && navbarLogoBox.width > 0 && navbarLogoBox.height > 0).toBe(true);
+      await expect
+        .poll(async () => navbarLogo.evaluate((node) => node.complete && node.naturalWidth > 0), {
+          timeout: 10000,
+          message: 'Navbar logo-dark.webp failed to load with naturalWidth > 0',
+        })
+        .toBe(true);
+
+      // Verify hero <h1> logo-dark.webp renders with commanding width, tight aspect ratio, and naturalWidth > 0
+      const heroLogo = hero.locator('h1 img[src^="/images/brand/logo-dark.webp"][alt="RushLine Ratings"]');
+      await expect(heroLogo).toBeVisible();
+      const heroLogoBox = await heroLogo.boundingBox();
+      expect(heroLogoBox && heroLogoBox.width > 0 && heroLogoBox.height > 0).toBe(true);
+      await expect
+        .poll(async () => heroLogo.evaluate((node) => node.complete && node.naturalWidth > 0), {
+          timeout: 10000,
+          message: 'Hero logo-dark.webp failed to load with naturalWidth > 0',
+        })
+        .toBe(true);
+      const heroLogoMeta = await heroLogo.evaluate((node) => ({
+        naturalWidth: node.naturalWidth,
+        naturalHeight: node.naturalHeight,
+      }));
+      expect(heroLogoMeta.naturalWidth / heroLogoMeta.naturalHeight).toBeGreaterThanOrEqual(2.2);
+
+      const subscriptBox = await hero.getByTestId('hero-subscript').boundingBox();
+      expect(subscriptBox && subscriptBox.width > 0 && subscriptBox.height > 0).toBe(true);
+
+      const taglineBox = await hero.getByTestId('hero-tagline').boundingBox();
+      expect(taglineBox && taglineBox.width > 0).toBe(true);
+
+      const heroToSubscriptGap = subscriptBox.y - (heroLogoBox.y + heroLogoBox.height);
+
+      console.log(
+        `[Hero BoundingBox ${viewport.width}x${viewport.height}] headerLogo=${Math.round(
+          navbarLogoBox.width
+        )}x${Math.round(navbarLogoBox.height)}px | heroLogo=${Math.round(
+          heroLogoBox.width
+        )}x${Math.round(heroLogoBox.height)}px (natural ${heroLogoMeta.naturalWidth}x${
+          heroLogoMeta.naturalHeight
+        }) | heroToSubscriptGap=${Number(
+          heroToSubscriptGap.toFixed(1)
+        )}px | taglineWidth=${Math.round(taglineBox.width)}px`
+      );
+
+      // Tight vertical gap between hero logo bottom edge and POWERED BY DNA ATHLETICS top edge
+      expect(
+        heroToSubscriptGap,
+        `Hero logo to subscript gap too large at ${viewport.width}x${viewport.height}: ${heroToSubscriptGap}px`
+      ).toBeGreaterThanOrEqual(0);
+      expect(
+        heroToSubscriptGap,
+        `Hero logo to subscript gap exceeded 16px at ${viewport.width}x${viewport.height}: ${heroToSubscriptGap}px`
+      ).toBeLessThanOrEqual(16);
+
+      if (viewport.width >= 1024) {
+        // Preserve approved header logo size & hero dominance on desktop
+        expect(navbarLogoBox.width).toBeGreaterThanOrEqual(210);
+        expect(navbarLogoBox.height).toBeGreaterThanOrEqual(54);
+        expect(heroLogoBox.width).toBeGreaterThanOrEqual(480);
+        expect(heroLogoBox.width).toBeGreaterThan(navbarLogoBox.width * 2);
+        expect(heroLogoBox.width).toBeGreaterThanOrEqual(taglineBox.width);
+      } else {
+        // Preserve approved header logo size & hero dominance on 390x844 mobile
+        expect(navbarLogoBox.width).toBeGreaterThanOrEqual(165);
+        expect(navbarLogoBox.height).toBeGreaterThanOrEqual(42);
+        expect(heroLogoBox.width).toBeGreaterThanOrEqual(280);
+        expect(heroLogoBox.width).toBeGreaterThan(navbarLogoBox.width);
+        expect(heroLogoBox.width).toBeGreaterThanOrEqual(taglineBox.width);
+      }
+
+      // Confirm static branded background loads cleanly and legacy athlete slideshow is absent
+      const heroBg = hero.getByTestId('homepage-hero-bg');
+      await expect(heroBg).toBeVisible();
+      await expect
+        .poll(async () => heroBg.evaluate((node) => node.complete && node.naturalWidth > 0), {
+          timeout: 10000,
+          message: 'Hero background image failed to load with naturalWidth > 0',
+        })
+        .toBe(true);
+      await expect(hero.locator('img[src^="/hero/"]')).toHaveCount(0);
+      await expect(hero.locator('img')).toHaveCount(2);
+
+      const metaAndLayout = await page.evaluate(() => ({
+        title: document.title,
+        description: document.querySelector('meta[name="description"]')?.getAttribute('content') || '',
+        ogTitle: document.querySelector('meta[property="og:title"]')?.getAttribute('content') || '',
+        ogDescription: document.querySelector('meta[property="og:description"]')?.getAttribute('content') || '',
+        twitterTitle: document.querySelector('meta[name="twitter:title"]')?.getAttribute('content') || '',
+        twitterDescription:
+          document.querySelector('meta[name="twitter:description"]')?.getAttribute('content') || '',
+        canonical: document.querySelector('link[rel="canonical"]')?.getAttribute('href') || '',
+        ogUrl: document.querySelector('meta[property="og:url"]')?.getAttribute('content') || '',
+        ogImage: document.querySelector('meta[property="og:image"]')?.getAttribute('content') || '',
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+
+      expect(metaAndLayout.title).toBe('RushLine Ratings | Verified Flag Football Rankings & Recruiting');
+      expect(metaAndLayout.description).toBe(
+        'The Standard for Verified Flag Football Rankings & Recruiting. Powered by DNA Athletics.'
+      );
+      expect(metaAndLayout.ogTitle).toBe('RushLine Ratings — Powered by DNA Athletics');
+      expect(metaAndLayout.ogDescription).toBe(
+        'The Standard for Verified Flag Football Rankings & Recruiting.'
+      );
+      expect(metaAndLayout.twitterTitle).toBe('RushLine Ratings — Powered by DNA Athletics');
+      expect(metaAndLayout.twitterDescription).toBe(
+        'The Standard for Verified Flag Football Rankings & Recruiting.'
+      );
+      expect(metaAndLayout.canonical).toBe('https://www.rushlineratings.com/');
+      expect(metaAndLayout.ogUrl).toBe('https://www.rushlineratings.com/');
+      expect(metaAndLayout.ogImage).toBe('https://www.rushlineratings.com/images/brand/og-image.webp');
+      expect(
+        metaAndLayout.scrollWidth,
+        `Horizontal overflow on / at ${viewport.width}x${viewport.height}`
+      ).toBeLessThanOrEqual(metaAndLayout.innerWidth);
+    }
+
+    expect(heroBgStatuses.length, 'Expected hero-bg.webp to be requested').toBeGreaterThan(0);
+    expect(heroBgStatuses[0], 'Expected initial hero-bg.webp HTTP 200 OK').toBe(200);
+    expect(heroBgStatuses.every((code) => code === 200 || code === 304)).toBe(true);
+    expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+    expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+  });
+
+  test('RushLine Midnight Navy (#0A192F) & Electric Cyan (#00E5FF) palette sweep across src, compiled CSS, chrome, CollegeDirectory, hubs & guides', async ({ page }) => {
+    const pageErrors = [];
+    const consoleErrors = [];
+
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' && !isBenignExternalResourceError(msg)) {
+        const loc = msg.location()?.url ? ` (${msg.location().url})` : '';
+        consoleErrors.push(`${msg.text()}${loc}`);
+      }
+    });
+
+    // 1. Verify zero legacy #131b3a, #1c7ed6, or #d6336c in src/ and compiled dist/ CSS
+    const walkFiles = (dir, exts, out = []) => {
+      if (!fs.existsSync(dir)) return out;
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walkFiles(full, exts, out);
+        else if (exts.some((ext) => entry.name.endsWith(ext))) out.push(full);
+      }
+      return out;
+    };
+
+    const srcFiles = walkFiles(path.resolve(process.cwd(), 'src'), ['.js', '.jsx', '.css']);
+    const distCssFiles = walkFiles(path.resolve(process.cwd(), 'dist', 'assets'), ['.css']);
+    expect(distCssFiles.length, 'Expected compiled CSS assets in dist/assets').toBeGreaterThan(0);
+
+    for (const file of [...srcFiles, ...distCssFiles]) {
+      const content = fs.readFileSync(file, 'utf8');
+      expect(content, `Legacy #131b3a found in ${file}`).not.toMatch(/#131b3a/i);
+      expect(content, `Legacy #1c7ed6 found in ${file}`).not.toMatch(/#1c7ed6/i);
+      expect(content, `Legacy #d6336c found in ${file}`).not.toMatch(/#d6336c/i);
+    }
+
+    // 2. Verify Midnight Navy & Electric Cyan computed tokens on Header, Footer, CollegeDirectory tiles, Hub & Guide
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+      const homeTokens = await page.evaluate(() => {
+        const header = document.querySelector('header');
+        const footer = document.querySelector('footer');
+        const rootStyles = getComputedStyle(document.documentElement);
+        return {
+          headerBg: header ? getComputedStyle(header).backgroundColor : '',
+          footerBg: footer ? getComputedStyle(footer).backgroundColor : '',
+          rlNavy: rootStyles.getPropertyValue('--rl-navy').trim().toUpperCase(),
+          rlCyan: rootStyles.getPropertyValue('--rl-cyan').trim().toUpperCase(),
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+        };
+      });
+
+      expect(homeTokens.headerBg).toBe('rgb(10, 25, 47)');
+      expect(homeTokens.footerBg).toBe('rgb(10, 25, 47)');
+      expect(homeTokens.rlNavy).toBe('#0A192F');
+      expect(homeTokens.rlCyan).toBe('#00E5FF');
+      expect(homeTokens.scrollWidth).toBeLessThanOrEqual(homeTokens.innerWidth);
+
+      // CollegeDirectory trading cards
+      await page.goto('/colleges', { waitUntil: 'domcontentloaded' });
+      const firstCard = page.getByTestId('college-trading-card').first();
+      await expect(firstCard).toBeVisible({ timeout: 15000 });
+      const cardColors = await firstCard.evaluate((card) => {
+        const accent = card.querySelector('[data-testid="college-card-accent"]');
+        const header = card.querySelector('[data-testid="college-card-header"]');
+        return {
+          cardBg: getComputedStyle(card).backgroundColor,
+          headerBg: header ? getComputedStyle(header).backgroundColor : '',
+          accentBg: accent ? getComputedStyle(accent).backgroundColor : '',
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+        };
+      });
+
+      expect(cardColors.cardBg).toBe('rgb(255, 255, 255)');
+      expect(cardColors.headerBg).toBe('rgb(10, 25, 47)');
+      expect(cardColors.accentBg).toBe('rgb(0, 229, 255)');
+      expect(cardColors.scrollWidth).toBeLessThanOrEqual(cardColors.innerWidth);
+
+      // Public Hub & Recruiting Guide
+      for (const route of ['/for-athletes', '/guides/verification-standards']) {
+        await page.goto(route, { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('h1').first()).toBeVisible();
+        const routeCheck = await page.evaluate(() => ({
+          headerBg: getComputedStyle(document.querySelector('header')).backgroundColor,
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+        }));
+        expect(routeCheck.headerBg).toBe('rgb(10, 25, 47)');
+        expect(
+          routeCheck.scrollWidth,
+          `Horizontal overflow on ${route} at ${viewport.width}x${viewport.height}`
+        ).toBeLessThanOrEqual(routeCheck.innerWidth);
+      }
+    }
+
+    // 3. Verify Featured Athletes +50% badge sizing and RecruiterPortal 4-panel shield swap (zero "Verified Athlete" pills)
+    const featuredSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src', 'components', 'FeaturedAthleteBanner.jsx'),
+      'utf8'
+    );
+    expect(featuredSrc).toContain('h-[60px] sm:h-[72px]');
+    expect(featuredSrc).toContain('top-2 left-2 z-10');
+    expect(featuredSrc).toContain('/images/brand/verified-badge.webp');
+
+    const recruiterSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src', 'pages', 'RecruiterPortal.jsx'),
+      'utf8'
+    );
+    expect(recruiterSrc).not.toMatch(/Verified Athlete/i);
+    const shieldMatches = recruiterSrc.match(/variant="shield-compact"/g) || [];
+    expect(shieldMatches.length, 'Expected shield-compact across Database, Board, Interested & Compare').toBe(5);
+    expect(recruiterSrc).toContain('useState(false); // Must default OFF');
 
     expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
     expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);

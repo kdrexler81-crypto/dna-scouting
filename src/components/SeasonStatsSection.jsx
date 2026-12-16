@@ -144,7 +144,7 @@ export const SeasonStatsSection = ({
             <select
               value={editYear}
               onChange={(e) => loadYearIntoEditor(e.target.value)}
-              className="bg-slate-50 border border-slate-200 text-slate-900 text-xs font-bold font-metric rounded-lg px-2.5 py-1 focus:outline-none focus:border-[#1c7ed6]"
+              className="bg-slate-50 border border-slate-200 text-slate-900 text-xs font-bold font-metric rounded-lg px-2.5 py-1 focus:outline-none focus:border-[#00E5FF]"
             >
               {['2027', '2026', '2025', '2024', '2023'].map((y) => (
                 <option key={y} value={y}>{y}</option>
@@ -155,7 +155,7 @@ export const SeasonStatsSection = ({
 
         {/* Direct Import Bar (Light Theme) */}
         <div className="bg-slate-50/70 border border-slate-200 rounded-xl p-4 space-y-2.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-[#1c7ed6] block">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#007A99] block">
             Direct Import from MaxPreps, Hudl, or NJ.com
           </span>
           <div className="flex flex-col sm:flex-row gap-2">
@@ -164,13 +164,13 @@ export const SeasonStatsSection = ({
               placeholder="Paste MaxPreps, Hudl, or highschoolsports.nj.com player URL..."
               value={importUrl}
               onChange={(e) => setImportUrl(e.target.value)}
-              className="flex-1 bg-white border border-slate-200 text-slate-900 placeholder-slate-400 rounded-lg px-3.5 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+              className="flex-1 bg-white border border-slate-200 text-slate-900 placeholder-slate-400 rounded-lg px-3.5 py-2 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
             />
             <button
               type="button"
               onClick={handleDirectImport}
               disabled={importing || !importUrl.trim()}
-              className="bg-slate-900 hover:bg-[#1c7ed6] disabled:bg-slate-200 disabled:text-slate-400 text-white text-[11px] font-bold uppercase tracking-wider px-4 py-2 rounded-lg flex items-center justify-center gap-1.5 transition-colors shrink-0"
+              className="bg-slate-900 hover:bg-[#132F4C] disabled:bg-slate-200 disabled:text-slate-400 text-white text-[11px] font-bold uppercase tracking-wider px-4 py-2 rounded-lg flex items-center justify-center gap-1.5 transition-colors shrink-0"
             >
               {importing ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
               {importing ? 'Importing...' : `Import ${editYear}`}
@@ -191,7 +191,7 @@ export const SeasonStatsSection = ({
                   step="any"
                   value={draft[key] ?? 0}
                   onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
-                  className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold font-metric text-slate-900 focus:outline-none focus:border-[#1c7ed6]"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold font-metric text-slate-900 focus:outline-none focus:border-[#00E5FF]"
                 />
               </div>
             ))}
@@ -201,7 +201,7 @@ export const SeasonStatsSection = ({
               type="button"
               onClick={handleSaveManual}
               disabled={saving}
-              className="bg-slate-900 hover:bg-[#1c7ed6] text-white text-[11px] font-bold uppercase tracking-wider px-4 py-2 rounded-lg flex items-center gap-1.5 transition-colors"
+              className="bg-slate-900 hover:bg-[#132F4C] text-white text-[11px] font-bold uppercase tracking-wider px-4 py-2 rounded-lg flex items-center gap-1.5 transition-colors"
             >
               {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
               Save {editYear} Season
@@ -217,7 +217,7 @@ export const SeasonStatsSection = ({
     <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 md:p-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
         <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-          <BarChart3 className="text-[#1c7ed6]" size={17} /> In-Season &amp; Career Stats
+          <BarChart3 className="text-[#007A99]" size={17} /> In-Season &amp; Career Stats
         </h3>
 
         <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
@@ -239,7 +239,7 @@ export const SeasonStatsSection = ({
               onClick={() => setSelectedView(yr)}
               className={`px-3 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wider transition-all ${
                 selectedView === yr
-                  ? 'bg-[#1c7ed6] text-white shadow-sm'
+                  ? 'bg-[#0A192F] text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -260,7 +260,7 @@ export const SeasonStatsSection = ({
               href={safeHttpUrl(activeStats.sourceUrl)}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#1c7ed6] hover:underline flex items-center gap-1"
+              className="text-[#007A99] hover:underline flex items-center gap-1"
             >
               Source: {activeStats.source || 'Link'} <ExternalLink size={11} />
             </a>

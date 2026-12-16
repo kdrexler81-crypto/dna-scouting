@@ -2,6 +2,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Mail, MapPin, Camera, ArrowRight, CheckCircle2, X, FileText } from 'lucide-react';
+import { RushLineWordmark } from './BrandMark';
+import { BRAND_ATTRIBUTION, SOCIAL_HANDLE, SUPPORT_EMAIL } from '../config/site';
 
 // Optional: Paste your hosted MailerLite or Jotform links below anytime
 const MAILERLITE_FORM_URL = '';
@@ -10,15 +12,15 @@ const CONTACT_FORM_URL = 'https://form.jotform.com/262914891648168';
 const LEGAL_DOCS = {
   privacy: {
     title: 'Privacy Policy',
-    body: 'DNA Athletics LLC ("DNA Flag Ratings") respects the privacy of our athletes, parents, and coaches. Athlete profiles only display information submitted by verified DNA clinic staff or authorized family account holders. We never sell personal contact information to third parties. Families may update or delete their athlete profile at any time from their Family Dashboard or by emailing info@dnaflagfootball.com.'
+    body: 'RushLine Ratings (operated by DNA Athletics LLC) respects the privacy of our athletes, parents, and coaches. Athlete profiles only display information submitted by verified evaluation staff or authorized family account holders. We never sell personal contact information to third parties. Families may update or delete their athlete profile at any time from their Family Dashboard or by emailing support@rushlineratings.com.'
   },
   refund: {
     title: 'Refund Policy',
-    body: 'DNA Flag Ratings athlete profiles and directory browsing are free to access. For paid DNA Flag Football clinics, training cohorts, or showcases, refund or credit requests must be submitted prior to the event date by emailing info@dnaflagfootball.com. Weather cancellations are rescheduled or credited toward a future DNA event.'
+    body: 'RushLine Ratings athlete profiles and directory browsing are free to access. For paid DNA Flag Football clinics, training cohorts, or showcases, refund or credit requests must be submitted prior to the event date by emailing support@rushlineratings.com. Weather cancellations are rescheduled or credited toward a future event.'
   },
   terms: {
     title: 'Terms and Conditions',
-    body: 'By using dnaflagratings.com, you agree to provide accurate athletic and academic information. Clinic-verified metrics (DNA Score, laser times, and agility drills) are locked and maintained exclusively by DNA staff. College directory listings are updated regularly for informational purposes; families should always confirm scholarship and roster details directly with each institution.'
+    body: 'By using rushlineratings.com, you agree to provide accurate athletic and academic information. Clinic-verified metrics (RushLine Score, laser times, and agility drills) are locked and maintained exclusively by verification staff. College directory listings are updated regularly for informational purposes; families should always confirm scholarship and roster details directly with each institution.'
   }
 };
 
@@ -35,7 +37,7 @@ export const Footer = () => {
     if (MAILERLITE_FORM_URL) {
       window.open(MAILERLITE_FORM_URL, '_blank', 'noopener,noreferrer');
     } else {
-      window.location.href = `mailto:info@dnaflagfootball.com?subject=Subscribe%20to%20DNA%20Weekly%20Briefing&body=Please%20add%20${encodeURIComponent(email.trim())}%20to%20the%20weekly%20girls%27%20flag%20football%20mailing%20list.`;
+      window.location.href = `mailto:${SUPPORT_EMAIL}?subject=Subscribe%20to%20RushLine%20Weekly%20Briefing&body=Please%20add%20${encodeURIComponent(email.trim())}%20to%20the%20weekly%20girls%27%20flag%20football%20mailing%20list.`;
     }
     setSubscribed(true);
     setEmail('');
@@ -43,18 +45,27 @@ export const Footer = () => {
 
   return (
     <>
-      <footer className="w-full max-w-full overflow-x-clip bg-slate-950 text-slate-300 border-t border-slate-800 mt-16">
+      <footer className="w-full max-w-full overflow-x-clip bg-[#0A192F] text-[#B8C4D0] border-t border-[#132F4C] mt-16 print:hidden">
         <div className="max-w-[1600px] mx-auto px-4 py-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
           {/* Column 1: Brand */}
           <div className="space-y-3">
-            <h3 className="text-2xl font-extrabold uppercase tracking-wider text-white font-display">
-              DNA Flag <span className="text-[#d6336c]">Ratings</span>
-            </h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Verified clinic metrics, national prospect rankings, and a live college directory built for women's flag football.
+            <RushLineWordmark theme="dark" size="lg" showAttribution={true} />
+            <p className="text-xs text-[#B8C4D0] leading-relaxed pt-1">
+              Verified clinic metrics, national prospect rankings, and a live college directory built for women&apos;s flag football.
             </p>
-            <p className="flex items-center gap-2 text-xs font-semibold text-slate-400 pt-1">
-              <MapPin size={14} className="text-[#d6336c]" /> Northern New Jersey
+            <p className="flex items-center gap-2 text-xs font-semibold text-[#B8C4D0] pt-1">
+              <MapPin size={14} className="text-[#00E5FF]" /> National Rankings • HQ in Northern NJ
+            </p>
+            <p className="text-[11px] text-[#B8C4D0] pt-1">
+              Local NJ clinics &amp; leagues:{' '}
+              <a
+                href="https://www.dnaflagfootball.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#00E5FF] hover:underline font-semibold"
+              >
+                dnaflagfootball.com
+              </a>
             </p>
           </div>
 
@@ -63,7 +74,7 @@ export const Footer = () => {
             <h4 className="text-[11px] font-black uppercase tracking-widest text-white">
               Links & Policies
             </h4>
-            <ul className="space-y-2 text-xs font-semibold text-slate-400">
+            <ul className="space-y-2 text-xs font-semibold text-[#B8C4D0]">
               <li>
                 <button onClick={() => navigate('/')} className="hover:text-white transition-colors">
                   Prospect Leaderboard
@@ -99,7 +110,7 @@ export const Footer = () => {
                   Recruiting Guides
                 </button>
               </li>
-              <li className="pt-2 border-t border-slate-800/80">
+              <li className="pt-2 border-t border-[#132F4C]">
                 <button onClick={() => setActiveLegal('privacy')} className="hover:text-white transition-colors">
                   Privacy Policy
                 </button>
@@ -122,12 +133,12 @@ export const Footer = () => {
             <h4 className="text-[11px] font-black uppercase tracking-widest text-white">
               Weekly Flag Briefing
             </h4>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-xs text-[#B8C4D0] leading-relaxed">
               Weekly women's flag football news, clinic dates, and new college programs. Unsubscribe anytime.
             </p>
 
             {subscribed ? (
-              <div className="flex items-center gap-2 text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#00E5FF] bg-[#132F4C] border border-[#00E5FF]/40 rounded-xl p-3">
                 <CheckCircle2 size={15} /> You're subscribed!
               </div>
             ) : (
@@ -138,12 +149,11 @@ export const Footer = () => {
                   placeholder="Enter your email..."
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-white placeholder:text-slate-500 focus:outline-none focus:border-[#1c7ed6]"
+                  className="w-full bg-[#132F4C] border border-[#B8C4D0]/30 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-white placeholder:text-[#B8C4D0]/70 focus:outline-none focus:border-[#00E5FF]"
                 />
                 <button
                   type="submit"
-                  className="w-full py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white flex items-center justify-center gap-1.5 hover:opacity-95 transition-opacity"
-                  style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+                  className="w-full py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-[#132F4C] hover:bg-[#007A99] border border-[#00E5FF]/50 flex items-center justify-center gap-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
                 >
                   Subscribe <ArrowRight size={13} />
                 </button>
@@ -161,33 +171,33 @@ export const Footer = () => {
                 href={CONTACT_FORM_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#132F4C] hover:bg-[#007A99] border border-[#00E5FF]/40 text-white transition-colors"
               >
-                <FileText size={14} className="text-[#1c7ed6]" /> Fill out our Contact Form
+                <FileText size={14} className="text-[#00E5FF]" /> Fill out our Contact Form
               </a>
               <a
-                href="mailto:info@dnaflagfootball.com"
-                className="flex items-center gap-2 text-slate-300 hover:text-white transition-colors pt-1"
+                href={`mailto:${SUPPORT_EMAIL}`}
+                className="flex items-center gap-2 text-[#B8C4D0] hover:text-white transition-colors pt-1"
               >
-                <Mail size={14} className="text-[#1c7ed6]" /> info@dnaflagfootball.com
+                <Mail size={14} className="text-[#00E5FF]" /> {SUPPORT_EMAIL}
               </a>
               <a
-                href="https://www.instagram.com/dna_girlsflagfootball/"
+                href="https://www.instagram.com/rushline_ratings/"
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-2 text-slate-300 hover:text-white transition-colors"
+                className="flex items-center gap-2 text-[#B8C4D0] hover:text-white transition-colors"
               >
-                <Camera size={14} className="text-pink-400" /> @dna_girlsflagfootball
+                <Camera size={14} className="text-[#00E5FF]" /> {SOCIAL_HANDLE}
               </a>
             </div>
           </div>
         </div>
 
         {/* Bottom Copyright Bar */}
-        <div className="border-t border-slate-800/80 py-5 px-4">
-          <div className="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-semibold text-slate-500">
-            <p>© {new Date().getFullYear()} DNA Athletics LLC / DNA Flag Ratings. All rights reserved.</p>
-            <p>Built for Girls' Flag Football</p>
+        <div className="border-t border-[#132F4C] py-5 px-4">
+          <div className="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-semibold text-[#B8C4D0]">
+            <p>© {new Date().getFullYear()} RushLine Ratings — {BRAND_ATTRIBUTION}. All rights reserved.</p>
+            <p>Built for Girls&apos; Flag Football</p>
           </div>
         </div>
       </footer>
@@ -215,7 +225,7 @@ export const Footer = () => {
               <button
                 type="button"
                 onClick={() => setActiveLegal(null)}
-                className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-[#1c7ed6] text-white text-xs font-bold uppercase tracking-wider transition-colors"
+                className="px-5 py-2.5 rounded-xl bg-[#0A192F] hover:bg-[#132F4C] text-white text-xs font-bold uppercase tracking-wider transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
               >
                 Close
               </button>

@@ -41,7 +41,7 @@ export const FilmGuide = () => {
   return (
     <GuideLayout
       currentSlug="film-guide"
-      metaTitle="Girls Flag Football Recruiting Film Guide — DNA Flag Ratings"
+      metaTitle="Girls Flag Football Recruiting Film Guide — RushLine Ratings"
       metaDescription="How to film, edit, and order a girls flag football recruiting highlight reel: ideal length, camera angles, position clip order, and what college coaches actually look for."
       eyebrow="Recruiting Guide • Game Film"
       title="Girls Flag Football Recruiting Film Guide"
@@ -53,7 +53,7 @@ export const FilmGuide = () => {
         kicker: 'For Athletes',
         breadcrumbLabel: 'For Athletes',
         title: 'Pair Your Game Film With Verified Combine Numbers',
-        body: 'Link your Hudl tape and up to three playable Instagram Reels right beside your verified laser times on your DNA Flag Ratings profile.',
+        body: 'Link your Hudl tape and up to three playable Instagram Reels right beside your verified laser times on your RushLine Ratings profile.',
         buttonLabel: 'Go to For Athletes',
         to: '/for-athletes',
         secondaryLabel: 'Verification Standards',
@@ -111,8 +111,8 @@ export const FilmGuide = () => {
 
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-1.5">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#1c7ed6]">
-              How DNA Flag Ratings Helps • Profile Film Section
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
+              How RushLine Ratings Helps • Profile Film Section
             </span>
             <h3 className="text-lg font-extrabold text-slate-900">
               Host Hudl, YouTube &amp; Instagram Reels Beside Your Verified Splits
@@ -169,8 +169,8 @@ export const FilmGuide = () => {
 
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-1.5">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
-              How DNA Flag Ratings Helps • Sending Film to Coaches
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
+              How RushLine Ratings Helps • Sending Film to Coaches
             </span>
             <h3 className="text-lg font-extrabold text-slate-900">
               Send Highlight Film, Verified Times &amp; Profile Link in One Email
@@ -205,8 +205,8 @@ export const FilmGuide = () => {
 
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-1.5">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#d6336c]">
-              How DNA Flag Ratings Helps • Social Bio Toolkit
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
+              How RushLine Ratings Helps • Social Bio Toolkit
             </span>
             <h3 className="text-lg font-extrabold text-slate-900">
               Share Your Highlight Film Cleanly in Your Instagram &amp; X Bio

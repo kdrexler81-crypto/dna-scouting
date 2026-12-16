@@ -23,14 +23,14 @@ const GOVERNING_BODIES = [
   {
     org: 'NCAA',
     statusTag: 'Emerging Sport → Championship Vote',
-    badgeClass: 'text-[#1c7ed6] bg-blue-50 border-blue-200',
+    badgeClass: 'text-[#007A99] bg-slate-100 border-[#B8C4D0]',
     summary:
       'Approved women’s flag football as an Emerging Sport for Women across all three divisions in January 2026 and cleared sponsorship and participation benchmarks in Spring 2026. Over 130+ NCAA schools are expected to compete in 2026–27, with divisions voting on National Collegiate Championship legislation in January 2027 (projected first NCAA Championship in Spring 2028).',
   },
   {
     org: 'NAIA',
     statusTag: 'Full Championship Sport',
-    badgeClass: 'text-[#d6336c] bg-rose-50 border-rose-200',
+    badgeClass: 'text-[#007A99] bg-rose-50 border-rose-200',
     summary:
       'Established full championship sport with straightforward GPA or 2-of-3 academic certification through PlayNAIA and varsity athletic scholarships across sponsoring programs.',
   },
@@ -80,7 +80,7 @@ export const EligibilityGuide = () => {
   return (
     <GuideLayout
       currentSlug="eligibility"
-      metaTitle="NCAA, NAIA & NJCAA Eligibility Guide for Girls Flag Football — DNA Flag Ratings"
+      metaTitle="NCAA, NAIA & NJCAA Eligibility Guide for Girls Flag Football — RushLine Ratings"
       metaDescription="Plain-English comparison of NCAA, NAIA, and NJCAA eligibility accounts, registration checklists, GPA baselines, and official governing-body links for girls flag football."
       eyebrow="Recruiting Guide • Eligibility"
       title="NCAA / NAIA / NJCAA Eligibility Guide"
@@ -128,8 +128,8 @@ export const EligibilityGuide = () => {
         </div>
         <p className="text-sm text-slate-600 leading-relaxed">
           Because the sport is expanding quickly, families will encounter established varsity teams, newly launched varsity programs, and university club teams preparing to transition to varsity. Always confirm a school’s exact varsity status directly with its coaching staff and athletics department—and cross-check schools in the{' '}
-          <Link to="/colleges" className="font-bold text-[#1c7ed6] hover:underline">
-            DNA College Directory
+          <Link to="/colleges" className="font-bold text-[#007A99] hover:underline">
+            RushLine College Directory
           </Link>.
         </p>
       </section>
@@ -154,8 +154,8 @@ export const EligibilityGuide = () => {
 
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-1.5">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#1c7ed6]">
-              How DNA Flag Ratings Helps • College Directory
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
+              How RushLine Ratings Helps • College Directory
             </span>
             <h3 className="text-lg font-extrabold text-slate-900">
               Filter 320+ Programs by NCAA D1–D3, NAIA, NJCAA &amp; Club Status
@@ -210,8 +210,8 @@ export const EligibilityGuide = () => {
 
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-1.5">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
-              How DNA Flag Ratings Helps • Academic &amp; Eligibility Profile
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
+              How RushLine Ratings Helps • Academic &amp; Eligibility Profile
             </span>
             <h3 className="text-lg font-extrabold text-slate-900">
               Put GPA, Grad Year &amp; Eligibility Status Right in Front of Coaches
@@ -242,7 +242,7 @@ export const EligibilityGuide = () => {
           These three rules trip up families every recruiting cycle—knowing them up front saves wasted fees and last-minute transcript scrambles.
         </p>
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
-          <div className="bg-white border border-slate-200 border-l-4 border-l-[#1c7ed6] rounded-r-xl p-4 space-y-1">
+          <div className="bg-white border border-slate-200 border-l-4 border-l-[#007A99] rounded-r-xl p-4 space-y-1">
             <h3 className="text-sm font-extrabold text-slate-900">
               Share Your 10-Digit NCAA ID (or NAIA ID)
             </h3>
@@ -251,7 +251,7 @@ export const EligibilityGuide = () => {
             </p>
           </div>
 
-          <div className="bg-white border border-slate-200 border-l-4 border-l-[#d6336c] rounded-r-xl p-4 space-y-1">
+          <div className="bg-white border border-slate-200 border-l-4 border-l-[#007A99] rounded-r-xl p-4 space-y-1">
             <h3 className="text-sm font-extrabold text-slate-900">
               30-Day Deletion &amp; Refund Rule
             </h3>
@@ -273,7 +273,7 @@ export const EligibilityGuide = () => {
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-1.5">
             <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#059669]">
-              How DNA Flag Ratings Helps • Compliance Inbox
+              How RushLine Ratings Helps • Compliance Inbox
             </span>
             <h3 className="text-lg font-extrabold text-slate-900">
               Keep Every College Coach Message Parent-Approved &amp; Logged
@@ -321,10 +321,10 @@ export const EligibilityGuide = () => {
                   href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group bg-slate-50 hover:bg-blue-50/50 border border-slate-200 hover:border-[#1c7ed6] rounded-xl p-3.5 flex items-center justify-between gap-3 transition-colors min-w-0"
+                  className="group bg-slate-50 hover:bg-slate-100 border border-slate-200 hover:border-[#007A99] rounded-xl p-3.5 flex items-center justify-between gap-3 transition-colors min-w-0"
                 >
                   <div className="min-w-0">
-                    <span className="block text-xs sm:text-sm font-extrabold text-slate-900 group-hover:text-[#1c7ed6] transition-colors leading-snug">
+                    <span className="block text-xs sm:text-sm font-extrabold text-slate-900 group-hover:text-[#007A99] transition-colors leading-snug">
                       {link.label}
                     </span>
                     <span className="block font-metric text-[11px] text-slate-500 mt-0.5 truncate">
@@ -333,7 +333,7 @@ export const EligibilityGuide = () => {
                   </div>
                   <ExternalLink
                     size={14}
-                    className="text-slate-400 group-hover:text-[#1c7ed6] shrink-0 transition-colors"
+                    className="text-slate-400 group-hover:text-[#007A99] shrink-0 transition-colors"
                     aria-hidden="true"
                   />
                 </a>

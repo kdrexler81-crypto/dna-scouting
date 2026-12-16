@@ -39,12 +39,12 @@ const ROLE_CONFIG = {
   scout: {
     label: 'College Scout Guide',
     title: 'Welcome to the Scout Portal',
-    accent: '#1c7ed6',
-    ringClass: 'ring-[#1c7ed6]',
+    accent: '#007A99',
+    ringClass: 'ring-[#00E5FF]',
     softBg: 'bg-slate-50',
     softBorder: 'border-slate-200',
-    softText: 'text-[#1c7ed6]',
-    badgeBg: 'bg-[#1c7ed6]/15 text-blue-300 border-blue-400/30',
+    softText: 'text-[#007A99]',
+    badgeBg: 'bg-[#132F4C] text-[#00E5FF] border-[#00E5FF]/40',
     HeaderIcon: Building,
     steps: [
       {
@@ -90,7 +90,7 @@ const ROLE_CONFIG = {
       {
         title: 'Compare: Side-by-Side Matrix',
         description:
-          'Pick up to 4 prospects from the filterable sidebar to compare DNA Score, GPA, 40-Yd dash, shuttle, L-drill, speed, jumps, skill percentages, and film head-to-head.',
+          'Pick up to 4 prospects from the filterable sidebar to compare RushLine Score, GPA, 40-Yd dash, shuttle, L-drill, speed, jumps, skill percentages, and film head-to-head.',
         tip: 'You can update any athlete\'s recruiting board status right inside the comparison matrix.',
         target: '[data-tour="scout-compare"]',
         tabToActivate: 'compare',
@@ -132,8 +132,8 @@ const ROLE_CONFIG = {
       {
         title: "Review Your Athlete's Profile & Bio Link",
         description:
-          "Use Copy Profile Link and View Public Profile right here in your header to inspect your athlete's verified DNA measurables, academic GPA, and highlight tape links.",
-        tip: 'Pin the verified DNA profile link to college questionnaires and social bios so coaches see official numbers immediately.',
+          "Use Copy Profile Link and View Public Profile right here in your header to inspect your athlete's RushLine Verified measurables, academic GPA, and highlight tape links.",
+        tip: 'Pin the verified RushLine profile link to college questionnaires and social bios so coaches see official numbers immediately.',
         target: '[data-tour="family-profile"]',
         placement: 'bottom',
         Icon: Video,
@@ -180,18 +180,18 @@ const ROLE_CONFIG = {
   athlete: {
     label: 'Athlete Locker Room Guide',
     title: 'Welcome to Your Locker Room',
-    accent: '#8b5cf6',
-    ringClass: 'ring-[#8b5cf6]',
+    accent: '#007A99',
+    ringClass: 'ring-[#007A99]',
     softBg: 'bg-slate-50',
     softBorder: 'border-slate-200',
-    softText: 'text-violet-700',
-    badgeBg: 'bg-violet-500/15 text-violet-300 border-violet-400/30',
+    softText: 'text-[#007A99]',
+    badgeBg: 'bg-[#0A192F]/15 text-[#00E5FF] border-[#00E5FF]/40',
     HeaderIcon: Trophy,
     steps: [
       {
         title: 'My Profile: Film, GPA & Bio Toolkit',
         description:
-          'Manage your verified DNA combine metrics, academic GPA, highlight film links, and Social Bio Toolkit so college coaches get a complete recruiting snapshot in seconds.',
+          'Manage your RushLine Verified combine metrics, academic GPA, highlight film links, and Social Bio Toolkit so college coaches get a complete recruiting snapshot in seconds.',
         tip: 'Put your top 8–10 plays at the very beginning of your Hudl or YouTube highlight reel.',
         target: '[data-tour="athlete-profile"]',
         tabToActivate: 'profile',
@@ -221,7 +221,7 @@ const ROLE_CONFIG = {
       {
         title: 'Matches & Directory: Target Colleges',
         description:
-          'Discover college programs matched to your DNA Score, GPA, and region, star your target schools, filter by recruiting questionnaires, and send 1-click intro emails to coaches.',
+          'Discover college programs matched to your RushLine Score, GPA, and region, star your target schools, filter by recruiting questionnaires, and send 1-click intro emails to coaches.',
         tip: 'Starring a college notifies their verified coach on the "Interested" warm-leads list in the Scout Portal.',
         target: '[data-tour="athlete-colleges"]',
         tabToActivate: 'directory',
@@ -232,7 +232,7 @@ const ROLE_CONFIG = {
         title: 'Recruiting Roadmap: Step-by-Step Checklist',
         description:
           'Follow your 4-phase recruiting checklist—from combine verification, GPA, and highlight film to NCAA/NAIA registration, coach outreach, and campus visits.',
-        tip: 'Several milestones auto-verify from your DNA profile, and you can check off manual tasks anytime.',
+        tip: 'Several milestones auto-verify from your RushLine profile, and you can check off manual tasks anytime.',
         target: '[data-tour="athlete-roadmap"]',
         tabToActivate: 'checklist',
         placement: 'bottom',

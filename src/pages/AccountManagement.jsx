@@ -317,8 +317,8 @@ export const AccountManagement = ({ onLogout }) => {
     if (isScout) {
       return {
         label: 'College Scout Account',
-        accent: '#1c7ed6',
-        badgeText: 'text-[#1c7ed6]',
+        accent: '#007A99',
+        badgeText: 'text-[#007A99]',
         Icon: Building,
       };
     }
@@ -333,14 +333,14 @@ export const AccountManagement = ({ onLogout }) => {
     if (isAthlete) {
       return {
         label: 'Athlete Account',
-        accent: '#8b5cf6',
-        badgeText: 'text-violet-400',
+        accent: '#007A99',
+        badgeText: 'text-[#00E5FF]',
         Icon: Trophy,
       };
     }
     return {
       label: 'Admin Account',
-      accent: '#d6336c',
+      accent: '#007A99',
       badgeText: 'text-pink-400',
       Icon: Lock,
     };
@@ -645,7 +645,7 @@ export const AccountManagement = ({ onLogout }) => {
       'Position',
       'Class',
       'Board Status',
-      'DNA Score',
+      'RushLine Score',
       'Commitment Status',
       'High School',
       'Club Team',
@@ -805,7 +805,7 @@ export const AccountManagement = ({ onLogout }) => {
     }
 
     const confirmed = window.confirm(
-      `PERMANENT ACTION: Are you sure you want to permanently delete ${linkedAthlete.name}'s public athlete profile from DNA Flag Ratings? Your login credentials will remain active. This cannot be undone.`
+      `PERMANENT ACTION: Are you sure you want to permanently delete ${linkedAthlete.name}'s public athlete profile from RushLine Ratings? Your login credentials will remain active. This cannot be undone.`
     );
     if (!confirmed) return;
 
@@ -927,7 +927,7 @@ export const AccountManagement = ({ onLogout }) => {
 
   const RoleIcon = roleTheme.Icon;
   const inputClasses =
-    'w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:border-[#1c7ed6] focus:bg-white transition-all';
+    'w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:border-[#00E5FF] focus:bg-white transition-all';
   const labelClasses =
     'text-[10px] font-extrabold text-slate-400 uppercase tracking-widest block mb-1.5';
 
@@ -980,7 +980,7 @@ export const AccountManagement = ({ onLogout }) => {
 
       {loadingProfile ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center shadow-xs">
-          <Loader2 size={32} className="animate-spin text-[#1c7ed6] mx-auto mb-3" />
+          <Loader2 size={32} className="animate-spin text-[#007A99] mx-auto mb-3" />
           <p className="text-xs font-extrabold uppercase tracking-widest text-slate-400">
             Loading Account Profile...
           </p>
@@ -990,7 +990,7 @@ export const AccountManagement = ({ onLogout }) => {
           {/* 1. CONTACT INFORMATION FORM */}
           <section className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
             <div className="p-6 sm:p-7 border-b border-slate-100 flex items-center gap-3.5">
-              <div className="w-11 h-11 rounded-2xl bg-blue-50 text-[#1c7ed6] flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-2xl bg-slate-100 text-[#007A99] flex items-center justify-center shrink-0">
                 <User size={20} />
               </div>
               <div>
@@ -1067,7 +1067,7 @@ export const AccountManagement = ({ onLogout }) => {
 
               <div className="pt-2 border-t border-slate-100 space-y-4">
                 <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-slate-500">
-                  <MapPin size={13} className="text-[#1c7ed6]" /> Address
+                  <MapPin size={13} className="text-[#007A99]" /> Address
                 </div>
                 <div>
                   <label className={labelClasses}>Street Address</label>
@@ -1130,7 +1130,7 @@ export const AccountManagement = ({ onLogout }) => {
                 <button
                   type="submit"
                   disabled={savingContact || (!isScout && !isFamily)}
-                  className="bg-[#1c7ed6] hover:bg-blue-600 disabled:bg-slate-300 text-white font-bold px-6 py-3 rounded-xl uppercase tracking-wider text-xs flex items-center gap-2 shadow-sm transition-colors"
+                  className="bg-[#0A192F] hover:bg-[#132F4C] disabled:bg-slate-300 text-white font-bold px-6 py-3 rounded-xl uppercase tracking-wider text-xs flex items-center gap-2 shadow-sm transition-colors"
                 >
                   {savingContact ? (
                     <Loader2 size={15} className="animate-spin" />
@@ -1150,10 +1150,10 @@ export const AccountManagement = ({ onLogout }) => {
                 <div
                   className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
                     isScout
-                      ? 'bg-blue-50 text-[#1c7ed6]'
+                      ? 'bg-slate-100 text-[#007A99]'
                       : isParent
                       ? 'bg-emerald-50 text-emerald-600'
-                      : 'bg-violet-50 text-violet-600'
+                      : 'bg-slate-100 text-[#007A99]'
                   }`}
                 >
                   <RoleIcon size={20} />
@@ -1343,7 +1343,7 @@ export const AccountManagement = ({ onLogout }) => {
                         disabled={togglingVisibility || !linkedAthlete?.id}
                         onClick={handleToggleProfileVisibility}
                         className={`w-14 h-8 rounded-full transition-colors p-1 shrink-0 flex items-center ${
-                          !profileHidden ? 'bg-violet-600' : 'bg-slate-300'
+                          !profileHidden ? 'bg-[#0A192F]' : 'bg-slate-300'
                         } ${
                           togglingVisibility || !linkedAthlete?.id
                             ? 'opacity-50 cursor-not-allowed'
@@ -1373,7 +1373,7 @@ export const AccountManagement = ({ onLogout }) => {
                       <div className="relative">
                         <Building
                           size={16}
-                          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#1c7ed6]"
+                          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#007A99]"
                         />
                         <input
                           type="text"
@@ -1382,7 +1382,7 @@ export const AccountManagement = ({ onLogout }) => {
                           value={verifiedSchool || 'Verified College Program'}
                           className="w-full bg-slate-100 border border-slate-200 rounded-xl pl-10 pr-28 py-2.5 text-sm font-bold text-slate-700 cursor-not-allowed"
                         />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[9px] font-black uppercase tracking-widest bg-blue-100 text-[#1c7ed6] px-2.5 py-1 rounded-full">
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[9px] font-black uppercase tracking-widest bg-slate-100 text-[#007A99] px-2.5 py-1 rounded-full">
                           Verified .EDU
                         </span>
                       </div>
@@ -1420,7 +1420,7 @@ export const AccountManagement = ({ onLogout }) => {
                       <button
                         type="submit"
                         disabled={savingRolePanel}
-                        className="bg-[#1c7ed6] hover:bg-blue-600 disabled:bg-slate-300 text-white font-bold px-6 py-3 rounded-xl uppercase tracking-wider text-xs flex items-center gap-2 shadow-sm transition-colors"
+                        className="bg-[#0A192F] hover:bg-[#132F4C] disabled:bg-slate-300 text-white font-bold px-6 py-3 rounded-xl uppercase tracking-wider text-xs flex items-center gap-2 shadow-sm transition-colors"
                       >
                         {savingRolePanel ? (
                           <Loader2 size={15} className="animate-spin" />
@@ -1439,7 +1439,7 @@ export const AccountManagement = ({ onLogout }) => {
           {/* 3. EMAIL NOTIFICATION PREFERENCES */}
           <section className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
             <div className="p-6 sm:p-7 border-b border-slate-100 flex items-center gap-3.5">
-              <div className="w-11 h-11 rounded-2xl bg-pink-50 text-[#d6336c] flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-2xl bg-slate-100 text-[#007A99] flex items-center justify-center shrink-0">
                 <Bell size={20} />
               </div>
               <div>
@@ -1472,7 +1472,7 @@ export const AccountManagement = ({ onLogout }) => {
                   },
                   {
                     key: 'announcements',
-                    title: 'DNA Platform Announcements & Camps',
+                    title: 'RushLine Platform Announcements & Events',
                     desc: 'Stay updated on official verification clinics, prospect days, and new platform features.',
                   },
                 ].map((item) => (
@@ -1489,7 +1489,7 @@ export const AccountManagement = ({ onLogout }) => {
                           [item.key]: e.target.checked,
                         }))
                       }
-                      className="mt-1 w-4 h-4 rounded border-slate-300 text-[#1c7ed6] focus:ring-[#1c7ed6] cursor-pointer"
+                      className="mt-1 w-4 h-4 rounded border-slate-300 text-[#007A99] focus:ring-[#00E5FF] cursor-pointer"
                     />
                     <div>
                       <span
@@ -1510,7 +1510,7 @@ export const AccountManagement = ({ onLogout }) => {
                 <button
                   type="submit"
                   disabled={savingNotifications || (!isScout && !isFamily)}
-                  className="bg-slate-900 hover:bg-[#1c7ed6] disabled:bg-slate-300 text-white font-bold px-6 py-3 rounded-xl uppercase tracking-wider text-xs flex items-center gap-2 shadow-sm transition-colors"
+                  className="bg-slate-900 hover:bg-[#132F4C] disabled:bg-slate-300 text-white font-bold px-6 py-3 rounded-xl uppercase tracking-wider text-xs flex items-center gap-2 shadow-sm transition-colors"
                 >
                   {savingNotifications ? (
                     <Loader2 size={15} className="animate-spin" />
@@ -1594,7 +1594,7 @@ export const AccountManagement = ({ onLogout }) => {
                     type="button"
                     onClick={handleSendPasswordReset}
                     disabled={sendingReset || !primaryEmail}
-                    className="text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6] hover:text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-4 py-3 rounded-xl flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                    className="text-xs font-extrabold uppercase tracking-wider text-[#007A99] hover:text-[#0A192F] bg-slate-100 hover:bg-slate-200 border border-[#B8C4D0] px-4 py-3 rounded-xl flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
                   >
                     {sendingReset ? (
                       <Loader2 size={14} className="animate-spin" />
@@ -1607,7 +1607,7 @@ export const AccountManagement = ({ onLogout }) => {
                   <button
                     type="submit"
                     disabled={updatingPassword}
-                    className="bg-slate-900 hover:bg-[#1c7ed6] disabled:bg-slate-300 text-white font-bold px-6 py-3 rounded-xl uppercase tracking-wider text-xs flex items-center justify-center gap-2 shadow-sm transition-colors"
+                    className="bg-slate-900 hover:bg-[#132F4C] disabled:bg-slate-300 text-white font-bold px-6 py-3 rounded-xl uppercase tracking-wider text-xs flex items-center justify-center gap-2 shadow-sm transition-colors"
                   >
                     {updatingPassword ? (
                       <Loader2 size={15} className="animate-spin" />
@@ -1782,7 +1782,7 @@ export const AccountManagement = ({ onLogout }) => {
                     {/* 1-Click CSV Backup */}
                     <div className="border border-slate-200 rounded-2xl p-5 bg-slate-50 flex flex-col justify-between gap-4">
                       <div>
-                        <span className="text-[9px] font-black uppercase tracking-widest text-[#1c7ed6] bg-blue-100 px-2.5 py-0.5 rounded-full">
+                        <span className="text-[9px] font-black uppercase tracking-widest text-[#007A99] bg-slate-100 px-2.5 py-0.5 rounded-full">
                           Recommended First
                         </span>
                         <h3
@@ -1802,7 +1802,7 @@ export const AccountManagement = ({ onLogout }) => {
                       <button
                         type="button"
                         onClick={handleExportScoutBackup}
-                        className="w-full bg-slate-900 hover:bg-[#1c7ed6] text-white font-bold py-3 px-4 rounded-xl uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-colors shadow-sm"
+                        className="w-full bg-slate-900 hover:bg-[#132F4C] text-white font-bold py-3 px-4 rounded-xl uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-colors shadow-sm"
                       >
                         <Download size={15} /> Export CSV Backup
                       </button>

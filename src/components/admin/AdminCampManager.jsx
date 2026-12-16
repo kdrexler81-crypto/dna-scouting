@@ -163,7 +163,7 @@ export const AdminCampManager = () => {
       {/* HEADER + AI SCANNER */}
       <div className="bg-slate-950 text-white rounded-2xl p-6 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#38bdf8]">
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#00E5FF]">
             <Sparkles size={12} /> Automated Camp Radar
           </span>
           <h2 className="text-xl font-extrabold uppercase tracking-tight mt-0.5">
@@ -179,7 +179,7 @@ export const AdminCampManager = () => {
           onClick={handleScanNow}
           disabled={scanning}
           className="px-5 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white inline-flex items-center justify-center gap-2 hover:opacity-95 disabled:opacity-50 shrink-0"
-          style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+          style={{ background: 'linear-gradient(135deg, #0A192F 0%, #132F4C 100%)' }}
         >
           {scanning ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
           {scanning ? 'Scanning Web...' : 'Scan Now'}
@@ -187,7 +187,7 @@ export const AdminCampManager = () => {
       </div>
 
       {scanMsg && (
-        <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs font-semibold text-slate-800">
+        <div className="p-3.5 rounded-xl bg-slate-100 border border-[#B8C4D0] text-xs font-semibold text-slate-800">
           {scanMsg}
         </div>
       )}
@@ -199,16 +199,16 @@ export const AdminCampManager = () => {
       >
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2">
-            <Zap size={15} className="text-[#1c7ed6]" /> Quick-Add &amp; Pin DNA Clinic
+            <Zap size={15} className="text-[#007A99]" /> Quick-Add &amp; Pin Verification Clinic
           </h3>
           <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
             <input
               type="checkbox"
               checked={form.isDnaFeatured}
               onChange={(e) => setForm({ ...form, isDnaFeatured: e.target.checked })}
-              className="rounded border-slate-300 text-[#1c7ed6]"
+              className="rounded border-slate-300 text-[#007A99]"
             />
-            Pin to Top (DNA Featured)
+            Pin to Top (RushLine Featured)
           </label>
         </div>
 
@@ -219,19 +219,19 @@ export const AdminCampManager = () => {
             placeholder="Clinic / Event Title *"
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
-            className="sm:col-span-2 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+            className="sm:col-span-2 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
           />
           <input
             type="date"
             required
             value={form.date}
             onChange={(e) => setForm({ ...form, date: e.target.value })}
-            className="border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+            className="border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
           />
           <select
             value={form.division}
             onChange={(e) => setForm({ ...form, division: e.target.value })}
-            className="border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold focus:outline-none focus:border-[#1c7ed6]"
+            className="border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold focus:outline-none focus:border-[#00E5FF]"
           >
             {DIVISIONS.map((d) => (
               <option key={d} value={d}>{d}</option>
@@ -243,14 +243,14 @@ export const AdminCampManager = () => {
             placeholder="Host (e.g., DNA Flag Football)"
             value={form.host}
             onChange={(e) => setForm({ ...form, host: e.target.value })}
-            className="border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+            className="border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
           />
           <input
             type="text"
             placeholder="City (e.g., Succasunna)"
             value={form.city}
             onChange={(e) => setForm({ ...form, city: e.target.value })}
-            className="border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+            className="border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
           />
           <input
             type="text"
@@ -258,14 +258,14 @@ export const AdminCampManager = () => {
             placeholder="State (NJ)"
             value={form.state}
             onChange={(e) => setForm({ ...form, state: e.target.value.toUpperCase() })}
-            className="border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold uppercase focus:outline-none focus:border-[#1c7ed6]"
+            className="border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold uppercase focus:outline-none focus:border-[#00E5FF]"
           />
           <input
             type="text"
             placeholder="Cost (e.g., $65)"
             value={form.cost}
             onChange={(e) => setForm({ ...form, cost: e.target.value })}
-            className="border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+            className="border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
           />
 
           <input
@@ -273,19 +273,19 @@ export const AdminCampManager = () => {
             placeholder="Grades (e.g., Grades 3-12)"
             value={form.grades}
             onChange={(e) => setForm({ ...form, grades: e.target.value })}
-            className="border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+            className="border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
           />
           <input
             type="url"
             placeholder="Registration URL (https://...)"
             value={form.registrationUrl}
             onChange={(e) => setForm({ ...form, registrationUrl: e.target.value })}
-            className="sm:col-span-2 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+            className="sm:col-span-2 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
           />
           <button
             type="submit"
             disabled={saving}
-            className="bg-slate-900 hover:bg-[#1c7ed6] text-white rounded-xl px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+            className="bg-slate-900 hover:bg-[#132F4C] text-white rounded-xl px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
           >
             <Plus size={14} /> {saving ? 'Publishing...' : 'Publish Live'}
           </button>
@@ -338,7 +338,7 @@ export const AdminCampManager = () => {
                         href={safeHttpUrl(camp.registrationUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[#1c7ed6] inline-flex items-center gap-0.5 hover:underline ml-1"
+                        className="text-[#007A99] inline-flex items-center gap-0.5 hover:underline ml-1"
                       >
                         Link <ExternalLink size={10} />
                       </a>
@@ -388,7 +388,7 @@ export const AdminCampManager = () => {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     {camp.isDnaFeatured && (
-                      <span className="px-2 py-0.5 rounded bg-blue-100 text-[#1c7ed6] text-[10px] font-extrabold uppercase">
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-[#007A99] text-[10px] font-extrabold uppercase">
                         Pinned DNA
                       </span>
                     )}
@@ -405,7 +405,7 @@ export const AdminCampManager = () => {
                     onClick={() => handleTogglePin(camp)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 border ${
                       camp.isDnaFeatured
-                        ? 'bg-blue-50 text-[#1c7ed6] border-blue-200'
+                        ? 'bg-slate-100 text-[#007A99] border-[#B8C4D0]'
                         : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                     }`}
                   >

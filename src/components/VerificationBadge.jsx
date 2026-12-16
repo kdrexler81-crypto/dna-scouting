@@ -18,6 +18,7 @@ export const VerificationBadge = ({
   isVerified,
   eventLabel = '',
   size = 'sm',
+  variant = 'pill',
   className = '',
 }) => {
   const verified =
@@ -27,14 +28,54 @@ export const VerificationBadge = ({
   const tooltip = verified ? VERIFIED_TOOLTIP : UNVERIFIED_TOOLTIP;
   const cleanEvent = verified && typeof eventLabel === 'string' ? eventLabel.trim() : '';
 
+  // Compact shield image for landing page leaderboard rows (verified athletes only)
+  if (verified && variant === 'shield-compact') {
+    const titleText = cleanEvent ? `RushLine Verified — ${cleanEvent}` : 'RushLine Verified';
+    return (
+      <img
+        data-testid="verification-badge-verified"
+        src="/images/brand/verified-badge.webp"
+        alt="RushLine Verified"
+        title={titleText}
+        width={644}
+        height={768}
+        loading="lazy"
+        className={`h-7 sm:h-8 w-auto object-contain select-none shrink-0 inline-block ${className}`}
+      />
+    );
+  }
+
+  // Profile header shield image for verified athletes only (transparent, no pill box)
+  if (verified && variant === 'shield') {
+    const titleText = cleanEvent ? `RushLine Verified — ${cleanEvent}` : 'RushLine Verified';
+    return (
+      <span
+        data-testid="verification-badge-verified"
+        title={titleText}
+        className={`inline-flex items-center gap-1.5 shrink-0 ${className}`}
+      >
+        <img
+          src="/images/brand/verified-badge.webp"
+          alt="RushLine Verified"
+          title={titleText}
+          width={644}
+          height={768}
+          loading="eager"
+          className="h-12 sm:h-14 md:h-16 w-auto object-contain select-none shrink-0"
+        />
+        {cleanEvent ? <span className="sr-only">{cleanEvent}</span> : null}
+      </span>
+    );
+  }
+
   const sizeClasses =
     size === 'md'
       ? 'text-[11px] px-2.5 py-1 gap-1.5'
       : 'text-[10px] px-2 py-0.5 gap-1';
 
   const pillClasses = verified
-    ? 'bg-[#0f172a] text-cyan-200 border border-[#0e7490] shadow-2xs'
-    : 'bg-white text-slate-600 border border-slate-300';
+    ? 'bg-[#0A192F] text-[#00E5FF] border border-[#00E5FF]/50 shadow-2xs'
+    : 'bg-white text-slate-600 border border-[#B8C4D0]';
 
   return (
     <span
@@ -49,7 +90,7 @@ export const VerificationBadge = ({
           width={size === 'md' ? 13 : 11}
           height={size === 'md' ? 13 : 11}
           aria-hidden="true"
-          className="text-cyan-400 shrink-0"
+          className="text-[#00E5FF] shrink-0"
           fill="none"
         >
           <circle cx="8" cy="8" r="7" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="1.5" />
@@ -65,7 +106,7 @@ export const VerificationBadge = ({
       <span className="truncate">
         {label}
         {cleanEvent ? (
-          <span className="font-semibold normal-case tracking-normal text-cyan-100/90">
+          <span className="font-semibold normal-case tracking-normal text-[#B8C4D0]">
             {' \u2022 '}
             {cleanEvent}
           </span>

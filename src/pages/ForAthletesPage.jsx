@@ -32,7 +32,7 @@ const VERIFIED_METRICS = [
   {
     metric: 'Max Speed (10m Fly)',
     standard: 'Display-only metric',
-    why: 'Shown on your profile for top-end speed context without distorting your composite DNA Score.',
+    why: 'Shown on your profile for top-end speed context without distorting your composite RushLine Score.',
   },
 ];
 
@@ -40,7 +40,7 @@ const THREE_STEPS = [
   {
     num: '01',
     title: 'Record Verified Numbers',
-    body: 'Attend a DNA Verification Event or approved combine. Electronic timing gates capture your 40-yard dash, 5-10-5 shuttle, and 3-cone L-drill alongside staff-graded skill reps.',
+    body: 'Attend a RushLine Verification Event or approved DNA Athletics combine. Electronic timing gates capture your 40-yard dash, 5-10-5 shuttle, and 3-cone L-drill alongside staff-graded skill reps.',
   },
   {
     num: '02',
@@ -86,11 +86,11 @@ const ATHLETE_FAQS = [
   },
   {
     q: 'Can I edit my own GPA, highlight links, and bio after claiming my profile?',
-    a: 'Yes. Once your family claims your profile, you can update your photo, GPA, Hudl links, playable Instagram Reels, and season stats whenever they change. Only verified combine scores remain locked by DNA staff so recruiters trust the data.',
+    a: 'Yes. Once your family claims your profile, you can update your photo, GPA, Hudl links, playable Instagram Reels, and season stats whenever they change. Only verified combine scores remain locked by verification staff so recruiters trust the data.',
   },
   {
     q: 'Who can see my full combine times and contact information?',
-    a: 'Public visitors only see your name, position, graduation year, basic overview, and DNA Score. Verified drill breakdowns, academic details, and coach contact paths stay locked behind account login—and college coach messages require parent approval.',
+    a: 'Public visitors only see your name, position, graduation year, basic overview, and RushLine Score. Verified drill breakdowns, academic details, and coach contact paths stay locked behind account login—and college coach messages require parent approval.',
   },
 ];
 
@@ -99,14 +99,14 @@ const AthleteProfileFallback = () => (
     <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-200">
       <div>
         <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
-          Verified DNA Prospect
+          RushLine Verified Prospect
         </span>
         <p className="text-base font-extrabold text-slate-900 mt-1">Maya Brooks (Demo)</p>
         <p className="text-xs text-slate-500">WR / DB • Class of 2028 • GPA 3.88</p>
       </div>
       <div className="text-right bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-        <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">DNA Score</span>
-        <span className="font-metric text-xl font-extrabold text-[#d6336c]">8.6</span>
+        <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">RushLine Score</span>
+        <span className="font-metric text-xl font-extrabold text-[#007A99]">8.6</span>
       </div>
     </div>
     <div className="grid grid-cols-3 gap-2">
@@ -117,7 +117,7 @@ const AthleteProfileFallback = () => (
       ].map((m) => (
         <div key={m.label} className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center">
           <span className="block text-[10px] font-bold uppercase text-slate-500">{m.label}</span>
-          <span className="font-metric text-sm font-extrabold text-[#1c7ed6]">{m.val}</span>
+          <span className="font-metric text-sm font-extrabold text-[#007A99]">{m.val}</span>
         </div>
       ))}
     </div>
@@ -126,9 +126,9 @@ const AthleteProfileFallback = () => (
 
 export const ForAthletesPage = ({ onOpenLogin }) => {
   usePageMeta({
-    title: 'For Athletes | Verified Girls Flag Football Profiles — DNA Flag Ratings',
+    title: 'For Athletes | Verified Girls Flag Football Profiles — RushLine Ratings',
     description:
-      'Learn how verified combine measurables, DNA Scores, and athlete recruiting profiles help girls flag football players connect with 320+ college programs.',
+      'Learn how verified combine measurables, RushLine Scores, and athlete recruiting profiles help girls flag football players connect with 320+ college programs.',
   });
 
   return (
@@ -137,20 +137,20 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
       <section className="bg-slate-50 border-b border-slate-200 py-12 sm:py-16">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
           <div className="max-w-3xl">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
-              For Athletes
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
+              For Athletes • Powered by DNA Athletics
             </span>
             <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 mt-2 leading-[1.08]">
               Verified Numbers College Flag Coaches Actually Trust
             </h1>
             <p className="text-base sm:text-lg text-slate-600 mt-4 leading-relaxed">
-              Every athlete says she is fast. Laser-timed combine marks and clean game film prove it. Put your verified times, DNA Score, academics, and highlights in one link built for college flag recruiting.
+              Every athlete says she is fast. Laser-timed combine marks and clean game film prove it. Put your verified times, RushLine Score, academics, and highlights in one link built for college flag recruiting.
             </p>
             <div className="flex flex-wrap items-center gap-3 mt-7">
               <button
                 type="button"
                 onClick={() => onOpenLogin && onOpenLogin('athlete_signup')}
-                className="min-h-[44px] px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-[#1c7ed6] hover:bg-[#1971c2] shadow-xs transition-colors inline-flex items-center gap-2"
+                className="min-h-[44px] px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-[#0A192F] hover:bg-[#132F4C] shadow-xs transition-colors inline-flex items-center gap-2"
               >
                 Claim Your Athlete Profile <ArrowRight size={15} />
               </button>
@@ -162,7 +162,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
               </Link>
               <Link
                 to="/"
-                className="min-h-[44px] px-4 py-3 text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6] hover:underline inline-flex items-center gap-1"
+                className="min-h-[44px] px-4 py-3 text-xs font-extrabold uppercase tracking-wider text-[#007A99] hover:underline inline-flex items-center gap-1"
               >
                 View National Leaderboard <ArrowRight size={14} />
               </Link>
@@ -177,7 +177,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
         <section aria-labelledby="athlete-steps-heading" className="space-y-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
             <div className="lg:col-span-5 space-y-4 min-w-0">
-              <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#d6336c]">
+              <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
                 Your Verified Recruiting Card
               </span>
               <h2
@@ -187,19 +187,19 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
                 One Verified Link for Times, Film, and Academics
               </h2>
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                Coaches evaluate dozens of prospects in a single sitting. Instead of burying your numbers across social bios and emails, your DNA profile displays staff-locked laser splits right beside your GPA, clinic history, and highlight links.
+                Coaches evaluate dozens of prospects in a single sitting. Instead of burying your numbers across social bios and emails, your RushLine profile displays staff-locked laser splits right beside your GPA, clinic history, and highlight links.
               </p>
               <ul className="space-y-2 text-sm text-slate-700 pt-1">
                 <li className="flex items-start gap-2.5">
-                  <span className="font-metric text-xs font-bold text-[#1c7ed6] pt-0.5">01</span>
+                  <span className="font-metric text-xs font-bold text-[#007A99] pt-0.5">01</span>
                   <span>Electronic laser badges verify each timed combine station.</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <span className="font-metric text-xs font-bold text-[#1c7ed6] pt-0.5">02</span>
+                  <span className="font-metric text-xs font-bold text-[#007A99] pt-0.5">02</span>
                   <span>Best verified marks carry forward automatically across events.</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <span className="font-metric text-xs font-bold text-[#1c7ed6] pt-0.5">03</span>
+                  <span className="font-metric text-xs font-bold text-[#007A99] pt-0.5">03</span>
                   <span>Update your GPA, Hudl tape, and Instagram Reels anytime.</span>
                 </li>
               </ul>
@@ -211,7 +211,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
                 label="Verified Athlete Profile"
                 badge={VERIFIED_BADGE_LABEL}
                 src="/images/hubs/athlete-profile-verified.webp"
-                alt="Demo verified DNA Flag Ratings athlete profile showing laser-timed 40-yard dash, 5-10-5 shuttle, L-drill, catching percentage, flag pull percentage, and clinic history"
+                alt="Demo verified RushLine Ratings athlete profile showing laser-timed 40-yard dash, 5-10-5 shuttle, L-drill, catching percentage, flag pull percentage, and clinic history"
                 caption="Demo profile (fictional athlete): electronic laser-timed splits stay staff-locked while athletes keep academics, awards, and film updated."
                 ctaLabel="Claim Athlete Profile"
                 onCtaClick={() => onOpenLogin && onOpenLogin('athlete_signup')}
@@ -228,7 +228,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
                 className="bg-slate-50 border border-slate-200 rounded-2xl p-6 flex flex-col justify-between"
               >
                 <div>
-                  <span className="inline-block font-metric text-xs font-bold text-[#1c7ed6] bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-md mb-4">
+                  <span className="inline-block font-metric text-xs font-bold text-[#007A99] bg-slate-100 border border-[#B8C4D0] px-2.5 py-1 rounded-md mb-4">
                     STEP {step.num}
                   </span>
                   <h3 className="text-lg font-extrabold text-slate-900 leading-snug">
@@ -252,7 +252,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
 
             <div className="lg:col-span-6 space-y-5 min-w-0">
               <div>
-                <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
                   Combine Standards
                 </span>
                 <h2
@@ -262,7 +262,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
                   What Gets Tested on Clinic Day
                 </h2>
                 <p className="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed">
-                  Every station has a clear purpose on a college recruiting board. Timed measurables drive <span className="font-metric font-bold text-slate-900">70–75%</span> of your DNA Score, and clinic drills contribute <span className="font-metric font-bold text-slate-900">25–30%</span>.
+                  Every station has a clear purpose on a college recruiting board. Timed measurables drive <span className="font-metric font-bold text-slate-900">70–75%</span> of your RushLine Score, and clinic drills contribute <span className="font-metric font-bold text-slate-900">25–30%</span>.
                 </p>
               </div>
 
@@ -288,8 +288,8 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
         {/* SECTION 2B: PLATFORM WORKSPACE SHOWCASE FOR ATHLETES */}
         <section aria-labelledby="athlete-platform-tools-heading" className="space-y-12">
           <div className="max-w-3xl">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
-              How DNA Flag Ratings Helps
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
+              How RushLine Ratings Helps
             </span>
             <h2
               id="athlete-platform-tools-heading"
@@ -317,14 +317,14 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             <div className="space-y-3 min-w-0">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
-                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
-                  How DNA Flag Ratings Helps • Coach Outreach
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
+                  How RushLine Ratings Helps • Coach Outreach
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900">
                   Email Coaches With Verified Times &amp; Film Pre-Filled
                 </h3>
                 <p className="text-sm text-slate-600 leading-relaxed">
-                  Click any school in the directory to launch the Email Coaches modal. It pulls your laser-timed 40-yard dash, 5-10-5 shuttle, GPA, DNA Score, Hudl link, and verified profile URL directly into Gmail, Outlook, Yahoo, or Apple Mail.
+                  Click any school in the directory to launch the Email Coaches modal. It pulls your laser-timed 40-yard dash, 5-10-5 shuttle, GPA, RushLine Score, Hudl link, and verified profile URL directly into Gmail, Outlook, Yahoo, or Apple Mail.
                 </p>
               </div>
               <HubScreenshotFrame
@@ -332,7 +332,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
                 label="Email Coaches Modal"
                 badge="1-Click Outreach"
                 src="/images/hubs/feature-email-coaches.webp"
-                alt="Demo DNA Flag Ratings Email Coaches modal showing an auto-filled recruiting email with Maya Brooks verified laser times, GPA, Hudl film link, and verified profile URL"
+                alt="Demo RushLine Ratings Email Coaches modal showing an auto-filled recruiting email with Maya Brooks verified laser times, GPA, Hudl film link, and verified profile URL"
                 caption="Demo outreach preview (fictional athlete and college): send from your own email address with zero paid blast services."
                 ctaLabel="Open College Directory"
                 ctaTo="/colleges"
@@ -341,8 +341,8 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
 
             <div className="space-y-3 min-w-0">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
-                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#1c7ed6]">
-                  How DNA Flag Ratings Helps • School Research
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
+                  How RushLine Ratings Helps • School Research
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900">
                   Filter 320+ College Flag Programs by Division &amp; State
@@ -356,7 +356,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
                 label="College Directory Filters"
                 badge="320+ Programs"
                 src="/images/hubs/feature-college-directory.webp"
-                alt="Demo DNA Flag Ratings College Directory showing division filter pills for NCAA D1, D2, D3, NAIA, NJCAA, 3C2A, and Club alongside Varsity and Club program cards"
+                alt="Demo RushLine Ratings College Directory showing division filter pills for NCAA D1, D2, D3, NAIA, NJCAA, 3C2A, and Club alongside Varsity and Club program cards"
                 caption="Demo directory cards (fictional schools): filter Varsity vs. Club programs, check roster needs, and open questionnaires."
                 ctaLabel="Browse College Directory"
                 ctaTo="/colleges"
@@ -368,8 +368,8 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             <div className="space-y-3 min-w-0">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
-                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#d6336c]">
-                  How DNA Flag Ratings Helps • Recruiting Analytics
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
+                  How RushLine Ratings Helps • Recruiting Analytics
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900">
                   See Which Verified .edu Coaches Viewed Your Profile
@@ -383,7 +383,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
                 label="Profile Analytics Tab"
                 badge=".EDU Radar"
                 src="/images/hubs/feature-analytics-tab.webp"
-                alt="Demo DNA Flag Ratings Analytics tab showing 14-day verified .edu college coach activity chart, total profile views, and list of visiting college staffs"
+                alt="Demo RushLine Ratings Analytics tab showing 14-day verified .edu college coach activity chart, total profile views, and list of visiting college staffs"
                 caption="Demo analytics view (fictional schools): monitor real .edu recruiter traffic and pitch interested staffs back."
                 ctaLabel="Create Athlete Profile"
                 onCtaClick={() => onOpenLogin && onOpenLogin('athlete_signup')}
@@ -393,7 +393,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
             <div className="space-y-3 min-w-0">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
                 <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#059669]">
-                  How DNA Flag Ratings Helps • 4-Year Roadmap
+                  How RushLine Ratings Helps • 4-Year Roadmap
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900">
                   Follow a Grade-by-Grade Recruiting Checklist
@@ -407,7 +407,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
                 label="4-Year Recruiting Roadmap Tab"
                 badge="Grades 9–12"
                 src="/images/hubs/feature-roadmap-tab.webp"
-                alt="Demo DNA Flag Ratings 4-Year Recruiting Roadmap tab showing completion progress bar and grade-by-grade recruiting milestones from 9th through 12th grade"
+                alt="Demo RushLine Ratings 4-Year Recruiting Roadmap tab showing completion progress bar and grade-by-grade recruiting milestones from 9th through 12th grade"
                 caption="Demo roadmap checklist: stay on schedule for testing, film, eligibility registration, and prospect days."
                 ctaLabel="Read 4-Year Timeline"
                 ctaTo="/guides/recruiting-timeline"
@@ -419,8 +419,8 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             <div className="space-y-3 min-w-0">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
-                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
-                  How DNA Flag Ratings Helps • Social Bio Toolkit
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
+                  How RushLine Ratings Helps • Social Bio Toolkit
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900">
                   Turn Instagram &amp; X Into a Clean Coach Landing Strip
@@ -434,7 +434,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
                 label="Social Bio Toolkit & Shareable Graphics"
                 badge="IG & X Ready"
                 src="/images/hubs/feature-social-bio-toolkit.webp"
-                alt="Demo DNA Flag Ratings Social Bio Toolkit showing a copy-paste Instagram recruiting bio with verified profile link beside a shareable verified stat graphic card"
+                alt="Demo RushLine Ratings Social Bio Toolkit showing a copy-paste Instagram recruiting bio with verified profile link beside a shareable verified stat graphic card"
                 caption="Demo toolkit preview (fictional athlete): put your class year, position, GPA, verified metrics, and film link in one tap."
                 ctaLabel="Claim Profile for Toolkit"
                 onCtaClick={() => onOpenLogin && onOpenLogin('athlete_signup')}
@@ -443,14 +443,14 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
 
             <div className="space-y-3 min-w-0">
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2">
-                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#1c7ed6]">
-                  How DNA Flag Ratings Helps • Events Calendar
+                <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
+                  How RushLine Ratings Helps • Events Calendar
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900">
                   Find Verification Clinics &amp; College Prospect Days
                 </h3>
                 <p className="text-sm text-slate-600 leading-relaxed">
-                  Filter upcoming DNA laser verification clinics and college-hosted ID camps by state and division. Expired dates drop off automatically so every listing is current.
+                  Filter upcoming RushLine laser verification clinics and college-hosted ID camps by state and division. Expired dates drop off automatically so every listing is current.
                 </p>
               </div>
               <HubScreenshotFrame
@@ -458,7 +458,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
                 label="Events & Prospect Days Calendar"
                 badge="Updated Weekly"
                 src="/images/hubs/feature-events-calendar.webp"
-                alt="Demo DNA Flag Ratings Events calendar showing upcoming DNA Verification Clinics and NCAA/NAIA campus prospect days with state and division filters"
+                alt="Demo RushLine Ratings Events calendar showing upcoming RushLine Verification Clinics and NCAA/NAIA campus prospect days with state and division filters"
                 caption="Demo events calendar (fictional upcoming dates): compare clinic costs, grade ranges, and direct registration links."
                 ctaLabel="View Verification Clinics"
                 ctaTo="/events"
@@ -470,7 +470,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
         {/* SECTION 3: GUIDES FOR ATHLETES */}
         <section aria-labelledby="athlete-guides-heading">
           <div className="max-w-2xl mb-6">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               Recruiting Playbook
             </span>
             <h2
@@ -486,20 +486,20 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
               <Link
                 key={guide.to}
                 to={guide.to}
-                className="group bg-white border border-slate-200 hover:border-[#1c7ed6] rounded-2xl p-6 flex flex-col justify-between transition-colors"
+                className="group bg-white border border-slate-200 hover:border-[#007A99] rounded-2xl p-6 flex flex-col justify-between transition-colors"
               >
                 <div>
-                  <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-[#1c7ed6] bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-md mb-3">
+                  <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider text-[#007A99] bg-slate-100 border border-[#B8C4D0] px-2.5 py-0.5 rounded-md mb-3">
                     {guide.tag}
                   </span>
-                  <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-[#1c7ed6] transition-colors">
+                  <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-[#007A99] transition-colors">
                     {guide.title}
                   </h3>
                   <p className="text-sm text-slate-600 mt-2 leading-relaxed">
                     {guide.summary}
                   </p>
                 </div>
-                <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6]">
+                <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#007A99]">
                   Read Guide <ArrowRight size={14} />
                 </span>
               </Link>
@@ -510,7 +510,7 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
         {/* SECTION 4: ATHLETE FAQ */}
         <section aria-labelledby="athlete-faq-heading">
           <div className="max-w-2xl mb-6">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#d6336c]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               Common Questions
             </span>
             <h2
@@ -541,21 +541,21 @@ export const ForAthletesPage = ({ onOpenLogin }) => {
         {/* BOTTOM CTA */}
         <section className="bg-slate-50 border border-slate-200 rounded-2xl sm:rounded-3xl p-6 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="max-w-2xl">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#1c7ed6]">
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#007A99]">
               Ready to Build Your Profile?
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-1.5">
               Claim Your Profile or Sign Up for an Upcoming Event
             </h2>
             <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-              Already attended a DNA clinic? Grab your family access code and sign in now. Need verified times first? Check the national Events calendar.
+              Already attended a RushLine or DNA Athletics verification clinic? Grab your family access code and sign in now. Need verified times first? Check the national Events calendar.
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
             <button
               type="button"
               onClick={() => onOpenLogin && onOpenLogin('athlete_signup')}
-              className="min-h-[44px] px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-[#1c7ed6] hover:bg-[#1971c2] transition-colors inline-flex items-center gap-2"
+              className="min-h-[44px] px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-[#0A192F] hover:bg-[#132F4C] transition-colors inline-flex items-center gap-2"
             >
               Claim Profile <ArrowRight size={15} />
             </button>

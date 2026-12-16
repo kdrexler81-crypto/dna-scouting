@@ -13,10 +13,16 @@ import {
 import { AwardsSection } from '../components/AwardsSection';
 import { SeasonStatsSection } from '../components/SeasonStatsSection';
 import { VerificationBadge } from '../components/VerificationBadge';
+import { RushLineWordmark } from '../components/BrandMark';
+import { getPlayerProfileUrl } from '../config/site';
 import { useApp } from '../context/AppContext';
 import { calculateDNAScore, getGradeFromGradYear, getTierLabel, isMiddleSchool } from '../utils/dnaScore';
 import { getBestEverMetrics } from '../utils/bestMetrics';
-import { isAthleteVerified, getVerifiedEventAttribution } from '../config/verification';
+import {
+  isAthleteVerified,
+  isPreviewEntryVerified,
+  getVerifiedEventAttribution,
+} from '../config/verification';
 import { safeHttpUrl, getVideoEmbedUrl } from '../utils/safeUrl';
 
 const EXCLUDED_LDRILL_DATES = new Set(['2026-10-17', '10/17/2026', '10/17/26']);
@@ -183,7 +189,7 @@ const PROFILE_TABS = [
   { id: 'recruiting', label: 'Recruiting & Contact', icon: BookOpen },
 ];
 
-const normalizePreviewPlayer = (entry) => {
+const normalizePreviewPlayer = (entry, preview = null) => {
   if (!entry || typeof entry !== 'object') return null;
   const playerId = entry.playerId || entry.id;
   if (!playerId) return null;
@@ -195,7 +201,7 @@ const normalizePreviewPlayer = (entry) => {
     state: entry.state || '',
     avatar: entry.photoUrl || entry.avatar || '',
     dnaScore: entry.overallRating ?? entry.dnaScore ?? 0,
-    isVerified: entry.isVerified === true,
+    isVerified: isPreviewEntryVerified(entry, preview),
     verifiedEvent: entry.verifiedEvent || null,
     _isSanitizedPreview: true,
     _previewRank: Number(entry.rank) || null,
@@ -269,7 +275,10 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
         const topFiveEntry = Array.isArray(leaderboardPreview?.topFive)
           ? leaderboardPreview.topFive.find((e) => String(e.playerId) === String(id))
           : null;
-        const resolved = normalizePreviewPlayer(routeMatches ? routePreview : topFiveEntry);
+        const resolved = normalizePreviewPlayer(
+          routeMatches ? routePreview : topFiveEntry,
+          leaderboardPreview
+        );
 
         if (resolved) {
           if (!cancelled) {
@@ -399,11 +408,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
   const handleCopyProfileLink = async () => {
     const targetId = player?.id || id;
     if (!targetId) return;
-    const origin =
-      typeof window !== 'undefined' && window.location?.origin
-        ? window.location.origin
-        : 'https://www.dnaflagratings.com';
-    const url = `${origin}/player/${targetId}`;
+    const url = getPlayerProfileUrl(targetId);
     try {
       await navigator.clipboard.writeText(url);
     } catch {
@@ -424,7 +429,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
   if (loading) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="animate-spin w-10 h-10 border-2 border-[#1c7ed6] border-t-transparent rounded-full" />
+        <div className="animate-spin w-10 h-10 border-2 border-[#007A99] border-t-transparent rounded-full" />
       </div>
     );
   }
@@ -434,7 +439,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center p-4">
         <div className="bg-slate-50 p-8 rounded-2xl border border-slate-200 text-center max-w-md w-full space-y-4">
-          <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 text-[#1c7ed6] flex items-center justify-center mx-auto">
+          <div className="w-12 h-12 rounded-xl bg-slate-100 border border-[#B8C4D0] text-[#007A99] flex items-center justify-center mx-auto">
             {isAuthGate ? <Lock size={22} /> : <Activity size={24} className="text-slate-400" />}
           </div>
           <h2 className="text-xl font-bold text-slate-900">
@@ -450,7 +455,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
               <button
                 type="button"
                 onClick={() => onOpenLogin('athlete_signup', { returnTo: location.pathname })}
-                className="flex-1 bg-[#1c7ed6] hover:bg-[#1971c2] text-white font-bold py-3 px-4 rounded-xl uppercase tracking-wider text-xs transition-colors"
+                className="flex-1 bg-[#0A192F] hover:bg-[#132F4C] text-white font-bold py-3 px-4 rounded-xl uppercase tracking-wider text-xs transition-colors"
               >
                 Create Free Account
               </button>
@@ -466,7 +471,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
           <button
             type="button"
             onClick={() => (onBack ? onBack() : navigate('/'))}
-            className="bg-slate-900 hover:bg-[#1c7ed6] text-white font-bold py-3 px-6 rounded-xl uppercase tracking-wider text-xs w-full transition-colors"
+            className="bg-slate-900 hover:bg-[#132F4C] text-white font-bold py-3 px-6 rounded-xl uppercase tracking-wider text-xs w-full transition-colors"
           >
             Back to Leaderboard
           </button>
@@ -502,7 +507,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
           </p>
           <button
             onClick={() => (onBack ? onBack() : navigate('/'))}
-            className="bg-slate-900 hover:bg-[#1c7ed6] text-white font-bold py-3 px-6 rounded-xl uppercase tracking-wider text-xs w-full transition-colors"
+            className="bg-slate-900 hover:bg-[#132F4C] text-white font-bold py-3 px-6 rounded-xl uppercase tracking-wider text-xs w-full transition-colors"
           >
             Go Back
           </button>
@@ -818,7 +823,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                 <ArrowLeft size={14} /> Back to Directory
               </button>
             ) : (
-              <span className="text-xs font-extrabold uppercase tracking-wider text-[#1c7ed6]">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[#007A99]">
                 My Live Scouting Profile
               </span>
             )}
@@ -828,7 +833,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                 <button
                   type="button"
                   onClick={() => navigate(`/scout?tab=inbox&messageAthlete=${player.id}`)}
-                  className="text-xs font-bold px-3.5 py-1.5 rounded-lg bg-[#1c7ed6] hover:bg-blue-600 text-white flex items-center gap-1.5 shadow-xs transition-colors"
+                  className="text-xs font-bold px-3.5 py-1.5 rounded-lg bg-[#0A192F] hover:bg-[#132F4C] text-white flex items-center gap-1.5 shadow-xs transition-colors"
                 >
                   <MessageSquare size={13} /> Message Athlete
                 </button>
@@ -843,7 +848,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                     : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                 }`}
               >
-                {copiedLink ? <><Check size={13} /> Link Copied!</> : <><Share2 size={13} className="text-[#1c7ed6]" /> Share</>}
+                {copiedLink ? <><Check size={13} /> Link Copied!</> : <><Share2 size={13} className="text-[#007A99]" /> Share</>}
               </button>
 
               {canCustomize && (
@@ -853,7 +858,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                     onClick={() => setShowImportBar((prev) => !prev)}
                     className={`text-xs font-bold px-3 py-1.5 rounded-lg border flex items-center gap-1.5 transition-colors ${
                       showImportBar
-                        ? 'bg-blue-50 text-[#1c7ed6] border-blue-200'
+                        ? 'bg-slate-100 text-[#007A99] border-[#B8C4D0]'
                         : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                     }`}
                   >
@@ -861,7 +866,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                   </button>
                   <button
                     onClick={openEditModal}
-                    className="text-xs font-bold px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-[#1c7ed6] text-white flex items-center gap-1.5 transition-colors"
+                    className="text-xs font-bold px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-[#132F4C] text-white flex items-center gap-1.5 transition-colors"
                   >
                     <Edit3 size={13} /> Customize Profile
                   </button>
@@ -888,7 +893,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
             <div className="mb-6 bg-slate-50 border border-slate-200 rounded-xl p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#1c7ed6] flex items-center gap-1.5">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#007A99] flex items-center gap-1.5">
                     <Sparkles size={13} /> Quick Auto-Fill
                   </span>
                   <div className="inline-flex bg-white p-0.5 rounded-lg border border-slate-200">
@@ -924,13 +929,13 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                     placeholder="Paste public Hudl, MaxPreps, or social URL..."
                     value={importUrl}
                     onChange={(e) => setImportUrl(e.target.value)}
-                    className="flex-1 bg-white border border-slate-200 rounded-lg px-3.5 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                    className="flex-1 bg-white border border-slate-200 rounded-lg px-3.5 py-2 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
                   />
                   <button
                     type="button"
                     onClick={() => handleImportFromLink(true)}
                     disabled={importingProfile || !importUrl.trim()}
-                    className="bg-slate-900 hover:bg-[#1c7ed6] disabled:bg-slate-300 text-white text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-lg flex items-center justify-center gap-1.5 shrink-0"
+                    className="bg-slate-900 hover:bg-[#132F4C] disabled:bg-slate-300 text-white text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-lg flex items-center justify-center gap-1.5 shrink-0"
                   >
                     {importingProfile ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />} Auto-Fill
                   </button>
@@ -942,14 +947,14 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                     placeholder="Paste copied Hudl or MaxPreps bio text here..."
                     value={pastedText}
                     onChange={(e) => setPastedText(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-lg px-3.5 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3.5 py-2 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
                   />
                   <div className="flex justify-end">
                     <button
                       type="button"
                       onClick={() => handleParsePastedText(true)}
                       disabled={!pastedText.trim()}
-                      className="bg-slate-900 hover:bg-[#1c7ed6] disabled:bg-slate-300 text-white text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-lg flex items-center gap-1.5"
+                      className="bg-slate-900 hover:bg-[#132F4C] disabled:bg-slate-300 text-white text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-lg flex items-center gap-1.5"
                     >
                       <Sparkles size={13} /> Parse &amp; Auto-Fill
                     </button>
@@ -964,44 +969,62 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
             </div>
           )}
 
+          {/* PRINT-ONLY RUSHLINE RATINGS HEADER */}
+          <div className="hidden print:flex items-center justify-between pb-4 mb-4 border-b border-slate-300">
+            <RushLineWordmark theme="light" size="md" showAttribution={true} />
+            <span className="font-metric text-[11px] font-bold text-slate-600">
+              {getPlayerProfileUrl(player?.id || id)}
+            </span>
+          </div>
+
           {/* MAIN PRO-SCOUT IDENTITY ROW */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 min-w-0">
-            {/* Left: Photo + Bio + Vitals */}
+            {/* Left: Photo + Verified Shield + Bio + Vitals */}
             <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left min-w-0 flex-1">
-              <div className="relative shrink-0">
-                <img
-                  src={player.avatar || player.photo || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(player.name || 'Athlete')}`}
-                  alt={player.name}
-                  className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl border-2 border-slate-200 shadow-xs object-cover bg-slate-50"
-                />
+              <div className="flex items-center gap-3.5 shrink-0">
+                <div className="relative shrink-0">
+                  <img
+                    src={player.avatar || player.photo || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(player.name || 'Athlete')}`}
+                    alt={player.name}
+                    className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl border-2 border-slate-200 shadow-xs object-cover bg-slate-50"
+                  />
+                </div>
                 {isAthleteVerified(player) && (
-                  <div
-                    className="absolute -bottom-1.5 -right-1.5 bg-[#0f172a] text-cyan-300 p-1.5 rounded-lg border-2 border-white shadow-xs"
-                    title="Combine-Verified Metrics"
-                  >
-                    <Shield size={13} />
-                  </div>
-                )}
-              </div>
-
-              <div className="min-w-0 flex-1 w-full">
-                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1.5">
                   <VerificationBadge
                     player={player}
                     eventLabel={getVerifiedEventAttribution(player)}
                     size="md"
+                    variant="shield"
                   />
-                  {isMS && (
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1c7ed6] bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">
-                      Middle School • Grade {athleteGrade}
-                    </span>
-                  )}
-                  {committedOffer?.school && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-white bg-emerald-600 border border-emerald-700 px-2.5 py-0.5 rounded-md shadow-2xs">
-                      <GraduationCap size={11} /> Committed to {committedOffer.school}
-                    </span>
-                  )}
-                </div>
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1 w-full">
+                {(!isAthleteVerified(player) || isMS || committedOffer?.school || getVerifiedEventAttribution(player)) && (
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1.5">
+                    {!isAthleteVerified(player) && (
+                      <VerificationBadge
+                        player={player}
+                        size="md"
+                      />
+                    )}
+                    {isAthleteVerified(player) && getVerifiedEventAttribution(player) && (
+                      <span className="text-[11px] font-bold text-[#007A99] tracking-tight">
+                        {getVerifiedEventAttribution(player)}
+                      </span>
+                    )}
+                    {isMS && (
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#007A99] bg-slate-100 border border-[#B8C4D0] px-2 py-0.5 rounded-md">
+                        Middle School • Grade {athleteGrade}
+                      </span>
+                    )}
+                    {committedOffer?.school && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-white bg-emerald-600 border border-emerald-700 px-2.5 py-0.5 rounded-md shadow-2xs">
+                        <GraduationCap size={11} /> Committed to {committedOffer.school}
+                      </span>
+                    )}
+                  </div>
+                )}
 
                 <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 break-words">
                   {player.name}
@@ -1010,7 +1033,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                 {/* Compact Vitals Strip (PG Style) */}
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1.5 mt-2.5 text-xs font-semibold text-slate-600">
                   <span className="flex items-center gap-1 text-slate-900 font-bold">
-                    <Trophy size={13} className="text-[#1c7ed6]" />
+                    <Trophy size={13} className="text-[#007A99]" />
                     {player.primaryPos || 'ATH'}{player.secondaryPos ? ` / ${player.secondaryPos}` : ''}
                   </span>
                   <span className="text-slate-300">|</span>
@@ -1047,43 +1070,43 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
               </div>
             </div>
 
-            {/* Right: DNA Grade + National & State Rank Boxes */}
+            {/* Right: RushLine Score + National & State Rank Boxes */}
             <div className="grid grid-cols-3 gap-2 sm:gap-2.5 w-full lg:w-auto lg:shrink-0 min-w-0">
-              {/* DNA Score Box */}
-              <div className="bg-slate-50 border border-slate-200 rounded-xl px-2 sm:px-4 py-3 text-center min-w-0 lg:min-w-[115px] overflow-hidden">
-                <span className="block text-[9px] font-extrabold text-slate-400 uppercase tracking-wider truncate">
-                  {isMS ? `MS Grade ${athleteGrade}` : 'DNA Score'}
+              {/* RushLine Score Box */}
+              <div className="bg-[#0A192F] border border-[#132F4C] rounded-xl px-2 sm:px-4 py-3 text-center min-w-0 lg:min-w-[115px] overflow-hidden shadow-xs">
+                <span className="block text-[9px] font-extrabold text-[#B8C4D0] uppercase tracking-wider truncate">
+                  {isMS ? `MS Grade ${athleteGrade}` : 'RushLine Score'}
                 </span>
-                <span className="block text-2xl sm:text-3xl font-extrabold text-[#d6336c] font-metric leading-tight mt-0.5">
+                <span className="block text-2xl sm:text-3xl font-extrabold text-[#00E5FF] font-metric leading-tight mt-0.5">
                   {bestMetrics.dnaScore || player.dnaScore || '0.0'}
                 </span>
-                <span className="block text-[9px] font-bold text-slate-500 truncate max-w-full sm:max-w-[120px] mx-auto mt-0.5" title={tierLabel}>
+                <span className="block text-[9px] font-bold text-[#B8C4D0] truncate max-w-full sm:max-w-[120px] mx-auto mt-0.5" title={tierLabel}>
                   {tierLabel}
                 </span>
               </div>
 
               {/* National / Division Rank Box */}
-              <div className="bg-slate-50 border border-slate-200 rounded-xl px-2 sm:px-4 py-3 text-center min-w-0 lg:min-w-[105px] overflow-hidden">
-                <span className="block text-[9px] font-extrabold text-slate-400 uppercase tracking-wider truncate">
+              <div className="bg-slate-50 border border-[#B8C4D0] rounded-xl px-2 sm:px-4 py-3 text-center min-w-0 lg:min-w-[105px] overflow-hidden">
+                <span className="block text-[9px] font-extrabold text-slate-500 uppercase tracking-wider truncate">
                   {isMS ? 'MS National' : 'National Rank'}
                 </span>
-                <span className="block text-2xl sm:text-3xl font-extrabold text-slate-900 font-metric leading-tight mt-0.5">
+                <span className="block text-2xl sm:text-3xl font-extrabold text-[#0A192F] font-metric leading-tight mt-0.5">
                   {nationalRank ? `#${nationalRank}` : '—'}
                 </span>
-                <span className="block text-[9px] font-semibold text-slate-400 mt-0.5 truncate">
+                <span className="block text-[9px] font-semibold text-slate-500 mt-0.5 truncate">
                   {divisionCount > 0 ? `of ${divisionCount}` : 'Unranked'}
                 </span>
               </div>
 
               {/* State Rank Box */}
-              <div className="bg-slate-50 border border-slate-200 rounded-xl px-2 sm:px-4 py-3 text-center min-w-0 lg:min-w-[105px] overflow-hidden">
-                <span className="block text-[9px] font-extrabold text-slate-400 uppercase tracking-wider truncate">
+              <div className="bg-slate-50 border border-[#B8C4D0] rounded-xl px-2 sm:px-4 py-3 text-center min-w-0 lg:min-w-[105px] overflow-hidden">
+                <span className="block text-[9px] font-extrabold text-slate-500 uppercase tracking-wider truncate">
                   {player.state ? `${player.state} Rank` : 'State Rank'}
                 </span>
-                <span className="block text-2xl sm:text-3xl font-extrabold text-[#1c7ed6] font-metric leading-tight mt-0.5">
+                <span className="block text-2xl sm:text-3xl font-extrabold text-[#007A99] font-metric leading-tight mt-0.5">
                   {stateRank ? `#${stateRank}` : '—'}
                 </span>
-                <span className="block text-[9px] font-semibold text-slate-400 mt-0.5 truncate">
+                <span className="block text-[9px] font-semibold text-slate-500 mt-0.5 truncate">
                   {stateCount > 0 ? `of ${stateCount}` : '—'}
                 </span>
               </div>
@@ -1092,7 +1115,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
         </div>
 
         {/* STICKY HORIZONTAL PROFILE TAB BAR */}
-        <div className="border-t border-slate-200 bg-slate-50/70 w-full max-w-full overflow-hidden">
+        <div className="border-t border-[#132F4C] bg-[#0A192F] w-full max-w-full overflow-hidden">
           <div className="w-full max-w-[1440px] mx-auto px-3 sm:px-6 flex items-center gap-1 overflow-x-auto no-scrollbar">
             {PROFILE_TABS.map((tab) => {
               const Icon = tab.icon;
@@ -1102,13 +1125,13 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-1.5 px-4 py-3.5 text-xs font-extrabold uppercase tracking-wider border-b-2 whitespace-nowrap shrink-0 transition-colors ${
+                  className={`flex items-center gap-1.5 px-4 py-3.5 text-xs font-extrabold uppercase tracking-wider border-b-[3px] whitespace-nowrap shrink-0 transition-colors font-display ${
                     active
-                      ? 'border-[#1c7ed6] text-[#1c7ed6] bg-white'
-                      : 'border-transparent text-slate-500 hover:text-slate-900'
+                      ? 'border-[#00E5FF] text-white bg-[#132F4C]'
+                      : 'border-transparent text-[#B8C4D0] hover:text-white hover:bg-[#132F4C]/50'
                   }`}
                 >
-                  <Icon size={14} /> {tab.label}
+                  <Icon size={14} className={active ? 'text-[#00E5FF]' : ''} /> {tab.label}
                 </button>
               );
             })}
@@ -1123,7 +1146,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
           <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
               <div>
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#1c7ed6]">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
                   <PlayCircle size={13} /> College Coach Preview
                 </span>
                 <h2 className="text-lg font-extrabold text-slate-900">
@@ -1156,13 +1179,13 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                     className="flex items-center justify-between p-5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <PlayCircle size={22} className="text-[#1c7ed6] shrink-0" />
+                      <PlayCircle size={22} className="text-[#007A99] shrink-0" />
                       <div className="min-w-0">
                         <h4 className="text-sm font-bold text-slate-900">Watch Highlight Film</h4>
                         <p className="text-xs text-slate-500 truncate">{safeHighlightHref}</p>
                       </div>
                     </div>
-                    <ExternalLink size={16} className="text-[#1c7ed6] shrink-0" />
+                    <ExternalLink size={16} className="text-[#007A99] shrink-0" />
                   </a>
                 ) : (
                   <div className="aspect-video w-full rounded-xl bg-slate-50 border border-slate-200 flex flex-col items-center justify-center p-6 text-center">
@@ -1184,7 +1207,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                     type="button"
                     onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                     className="w-full text-white font-extrabold py-3 rounded-xl uppercase tracking-wider text-xs hover:opacity-95 transition-opacity"
-                    style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+                    style={{ background: 'linear-gradient(135deg, #0A192F 0%, #132F4C 100%)' }}
                   >
                     Sign In to Unlock Full Report
                   </button>
@@ -1208,7 +1231,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
           {isLocked && (
             <div className="absolute inset-0 z-30 flex flex-col items-center justify-start pt-16 bg-white/60 backdrop-blur-[5px] rounded-2xl">
               <div className="bg-white p-7 rounded-2xl text-center max-w-md border border-slate-200 shadow-xl mx-4 sticky top-28">
-                <div className="w-12 h-12 bg-blue-50 border border-blue-100 text-[#1c7ed6] rounded-xl flex items-center justify-center mx-auto mb-4">
+                <div className="w-12 h-12 bg-slate-100 border border-[#B8C4D0] text-[#007A99] rounded-xl flex items-center justify-center mx-auto mb-4">
                   <Lock size={22} />
                 </div>
                 <h3 className="text-xl font-extrabold text-slate-900 mb-2">
@@ -1225,7 +1248,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                       : window.scrollTo({ top: 0, behavior: 'smooth' })
                   }
                   className="w-full text-white font-extrabold py-3 rounded-xl uppercase tracking-wider text-xs"
-                  style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+                  style={{ background: 'linear-gradient(135deg, #0A192F 0%, #132F4C 100%)' }}
                 >
                   {onOpenLogin ? 'Create Free Account' : 'Sign In in Top Right Menu'}
                 </button>
@@ -1253,12 +1276,12 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                 <div className="w-full max-w-full overflow-hidden bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-1.5 min-w-0">
-                      <Zap size={14} className="text-[#1c7ed6] shrink-0" /> Top Verified Clinic Metrics
+                      <Zap size={14} className="text-[#007A99] shrink-0" /> Top Verified Clinic Metrics
                     </span>
                     <button
                       type="button"
                       onClick={() => setActiveTab('metrics')}
-                      className="text-[11px] font-bold text-[#1c7ed6] hover:underline shrink-0"
+                      className="text-[11px] font-bold text-[#007A99] hover:underline shrink-0"
                     >
                       View All &amp; Clinic History →
                     </button>
@@ -1279,7 +1302,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                   <div className="lg:col-span-8 min-w-0 space-y-6">
                     <div className="w-full max-w-full overflow-hidden bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6">
                       <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3 mb-4">
-                        <FileText size={15} className="text-[#1c7ed6] shrink-0" /> Official DNA Scouting Report
+                        <FileText size={15} className="text-[#007A99] shrink-0" /> Official RushLine Scouting Report
                       </h3>
                       <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap break-words">
                         {isLocked
@@ -1291,13 +1314,13 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                     <div className="w-full max-w-full overflow-hidden bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6">
                       <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
                         <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2">
-                          <PlayCircle size={15} className="text-[#1c7ed6]" /> Featured Highlight Tape
+                          <PlayCircle size={15} className="text-[#007A99]" /> Featured Highlight Tape
                         </h3>
                         {reelEmbeds.length > 0 && (
                           <button
                             type="button"
                             onClick={() => setActiveTab('film')}
-                            className="text-[11px] font-bold text-[#d6336c] hover:underline"
+                            className="text-[11px] font-bold text-[#007A99] hover:underline"
                           >
                             +{reelEmbeds.length} IG Reel{reelEmbeds.length > 1 ? 's' : ''} →
                           </button>
@@ -1322,10 +1345,10 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                           className="flex items-center justify-between p-4 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <PlayCircle size={20} className="text-[#1c7ed6] shrink-0" />
+                            <PlayCircle size={20} className="text-[#007A99] shrink-0" />
                             <span className="text-xs font-bold text-slate-900 truncate">{safeHighlightHref}</span>
                           </div>
-                          <ExternalLink size={15} className="text-[#1c7ed6] shrink-0" />
+                          <ExternalLink size={15} className="text-[#007A99] shrink-0" />
                         </a>
                       ) : (
                         <p className="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-5 text-center">
@@ -1342,13 +1365,13 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
 
                     <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
                       <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
-                        <Calendar size={14} className="text-[#1c7ed6]" /> Latest Verification
+                        <Calendar size={14} className="text-[#007A99]" /> Latest Verification
                       </h3>
                       <div className="space-y-2.5 text-xs">
                         <div className="flex justify-between gap-2">
                           <span className="text-slate-500 font-medium">Clinic</span>
                           <span className="font-bold text-slate-900 text-right">
-                            {player.combineEvent?.location || player.combineLocation || m.location || 'Verified DNA Clinic'}
+                            {player.combineEvent?.location || player.combineLocation || m.location || 'RushLine Verified Clinic'}
                           </span>
                         </div>
                         <div className="flex justify-between gap-2">
@@ -1384,7 +1407,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
               <div className="space-y-6">
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
                   <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3 mb-5">
-                    <Zap size={15} className="text-[#1c7ed6]" /> Speed &amp; Agility Verifications
+                    <Zap size={15} className="text-[#007A99]" /> Speed &amp; Agility Verifications
                   </h3>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <MetricTile label="40-Yd Dash" value={bestMetrics.sprint || 'N/A'} badge={bestMetrics.sprint ? verifyBadge('sprint') : null} highlight />
@@ -1398,7 +1421,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
 
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
                   <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3 mb-5">
-                    <Target size={15} className="text-[#1c7ed6]" /> Skills, Measurables &amp; Explosiveness
+                    <Target size={15} className="text-[#007A99]" /> Skills, Measurables &amp; Explosiveness
                   </h3>
                   <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
                     <MetricTile label="Catching %" value={bestMetrics.catching || 'N/A'} />
@@ -1415,7 +1438,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                   <div className="p-5 border-b border-slate-100 flex items-center justify-between">
                     <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2">
-                      <Calendar size={15} className="text-[#1c7ed6]" /> Verified Clinic History
+                      <Calendar size={15} className="text-[#007A99]" /> Verified Clinic History
                     </h3>
                     <span className="text-[11px] font-bold text-slate-400">
                       {clinicHistory.length} {clinicHistory.length === 1 ? 'Event' : 'Events'}
@@ -1430,7 +1453,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                           <tr>
                             <th className="px-5 py-3">Date</th>
                             <th className="px-5 py-3">Clinic Location</th>
-                            <th className="px-4 py-3 text-center">DNA Score</th>
+                            <th className="px-4 py-3 text-center">RushLine Score</th>
                             <th className="px-4 py-3 text-center">40-Yd</th>
                             <th className="px-4 py-3 text-center">5-10-5</th>
                             <th className="px-4 py-3 text-center">L-Drill</th>
@@ -1452,8 +1475,8 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                             return (
                             <tr key={i} className="hover:bg-slate-50/70">
                               <td className="px-5 py-3.5 font-metric font-semibold text-slate-700 whitespace-nowrap">{ev.date || '—'}</td>
-                              <td className="px-5 py-3.5 font-bold text-slate-900">{ev.location || 'Verified DNA Clinic'}</td>
-                              <td className="px-4 py-3.5 text-center font-metric font-extrabold text-[#d6336c]">{evScore > 0 ? evScore : '—'}</td>
+                              <td className="px-5 py-3.5 font-bold text-slate-900">{ev.location || 'RushLine Verified Clinic'}</td>
+                              <td className="px-4 py-3.5 text-center font-metric font-extrabold text-[#007A99]">{evScore > 0 ? evScore : '—'}</td>
                               <td className="px-4 py-3.5 text-center font-metric font-semibold text-slate-800">{ev.metrics?.sprint || '—'}</td>
                               <td className="px-4 py-3.5 text-center font-metric font-semibold text-slate-800">{ev.metrics?.shuttle || '—'}</td>
                               <td className="px-4 py-3.5 text-center font-metric font-semibold text-slate-800">
@@ -1479,14 +1502,14 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
                     <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2">
-                      <PlayCircle size={15} className="text-[#1c7ed6]" /> Primary Highlight Tape (Hudl / YouTube)
+                      <PlayCircle size={15} className="text-[#007A99]" /> Primary Highlight Tape (Hudl / YouTube)
                     </h3>
                     {(safeHighlightHref || embedUrl) && (
                       <a
                         href={safeHighlightHref || embedUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs font-bold text-[#1c7ed6] hover:underline flex items-center gap-1"
+                        className="text-xs font-bold text-[#007A99] hover:underline flex items-center gap-1"
                       >
                         Open Original <ExternalLink size={12} />
                       </a>
@@ -1511,7 +1534,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                       className="flex items-center justify-between p-4 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200"
                     >
                       <span className="text-xs font-bold text-slate-900 truncate">{safeHighlightHref}</span>
-                      <ExternalLink size={15} className="text-[#1c7ed6] shrink-0" />
+                      <ExternalLink size={15} className="text-[#007A99] shrink-0" />
                     </a>
                   ) : (
                     <p className="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-6 text-center">
@@ -1523,7 +1546,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                 {reelEmbeds.length > 0 && (
                   <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
                     <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3 mb-4">
-                      <Video size={15} className="text-[#d6336c]" /> Instagram Highlight Reels ({reelEmbeds.length})
+                      <Video size={15} className="text-[#007A99]" /> Instagram Highlight Reels ({reelEmbeds.length})
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                       {reelEmbeds.map((reel) => (
@@ -1555,7 +1578,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div className="lg:col-span-6 min-w-0 w-full max-w-full overflow-hidden bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6 space-y-5">
                   <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
-                    <BookOpen size={15} className="text-[#1c7ed6] shrink-0" /> Academics &amp; Compliance Contact
+                    <BookOpen size={15} className="text-[#007A99] shrink-0" /> Academics &amp; Compliance Contact
                   </h3>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80 min-w-0">
@@ -1581,9 +1604,9 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                       </div>
                     </div>
                     <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-3 min-w-0 overflow-hidden">
-                      <Mail size={17} className="text-[#1c7ed6] shrink-0" />
+                      <Mail size={17} className="text-[#007A99] shrink-0" />
                       <div className="min-w-0 flex-1">
-                        <span className="block text-[10px] font-bold text-[#1c7ed6] uppercase tracking-wider">Athlete Locker Room</span>
+                        <span className="block text-[10px] font-bold text-[#007A99] uppercase tracking-wider">Athlete Locker Room</span>
                         <span className="text-xs font-semibold text-slate-800 truncate block mt-0.5">
                           {(authRole === 'admin' || isOwner) && (playerPii?.athleteEmail || playerPii?.email)
                             ? (playerPii.athleteEmail || playerPii.email)
@@ -1610,7 +1633,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                               <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-500">High School Coach</span>
                               <p className="font-extrabold text-slate-900 mt-0.5">{player.coachReferences.hsName}</p>
                               {player.coachReferences.hsEmail && (
-                                <a href={`mailto:${player.coachReferences.hsEmail}`} className="text-[#1c7ed6] font-bold hover:underline block truncate mt-0.5">
+                                <a href={`mailto:${player.coachReferences.hsEmail}`} className="text-[#007A99] font-bold hover:underline block truncate mt-0.5">
                                   {player.coachReferences.hsEmail}
                                 </a>
                               )}
@@ -1626,7 +1649,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                               <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-500">Club / Travel Coach</span>
                               <p className="font-extrabold text-slate-900 mt-0.5">{player.coachReferences.clubName}</p>
                               {player.coachReferences.clubEmail && (
-                                <a href={`mailto:${player.coachReferences.clubEmail}`} className="text-[#1c7ed6] font-bold hover:underline block truncate mt-0.5">
+                                <a href={`mailto:${player.coachReferences.clubEmail}`} className="text-[#007A99] font-bold hover:underline block truncate mt-0.5">
                                   {player.coachReferences.clubEmail}
                                 </a>
                               )}
@@ -1645,7 +1668,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                 <div className="lg:col-span-6 min-w-0 space-y-6">
                   <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
                     <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3 mb-4">
-                      <Users size={15} className="text-[#1c7ed6]" /> Recruiting &amp; Social Channels
+                      <Users size={15} className="text-[#007A99]" /> Recruiting &amp; Social Channels
                     </h3>
                     {hasSocialLinks ? (
                       <SocialLinksRow player={player} twitterHandle={twitterHandle} />
@@ -1692,7 +1715,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                 <div className="flex-1 w-full space-y-2">
                   <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Profile Picture</label>
                   <div className="flex flex-wrap items-center gap-2">
-                    <label className="cursor-pointer bg-slate-900 hover:bg-[#1c7ed6] text-white text-[11px] font-bold uppercase tracking-wider px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition-colors">
+                    <label className="cursor-pointer bg-slate-900 hover:bg-[#132F4C] text-white text-[11px] font-bold uppercase tracking-wider px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition-colors">
                       <Upload size={13} /> Upload Photo
                       <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
                     </label>
@@ -1703,7 +1726,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                     placeholder="https://..."
                     value={editForm.avatar}
                     onChange={(e) => setEditForm({ ...editForm, avatar: e.target.value })}
-                    className="w-full bg-white border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                    className="w-full bg-white border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
                   />
                 </div>
               </div>
@@ -1716,22 +1739,22 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Full Name</label>
-                    <input required type="text" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
+                    <input required type="text" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#00E5FF]" />
                   </div>
                   <div>
                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">3rd Party / External Club</label>
-                    <input type="text" placeholder="Optional" value={editForm.externalClub} onChange={(e) => setEditForm({ ...editForm, externalClub: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
+                    <input type="text" placeholder="Optional" value={editForm.externalClub} onChange={(e) => setEditForm({ ...editForm, externalClub: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#00E5FF]" />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Primary Pos</label>
-                      <select value={editForm.primaryPos} onChange={(e) => setEditForm({ ...editForm, primaryPos: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]">
+                      <select value={editForm.primaryPos} onChange={(e) => setEditForm({ ...editForm, primaryPos: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#00E5FF]">
                         {['QB', 'WR', 'RB', 'C', 'DB', 'LB', 'RUSH', 'RUSHER', 'ATH'].map((pos) => <option key={pos} value={pos}>{pos}</option>)}
                       </select>
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Secondary Pos</label>
-                      <select value={editForm.secondaryPos} onChange={(e) => setEditForm({ ...editForm, secondaryPos: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]">
+                      <select value={editForm.secondaryPos} onChange={(e) => setEditForm({ ...editForm, secondaryPos: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#00E5FF]">
                         <option value="">None</option>
                         {['QB', 'WR', 'RB', 'C', 'DB', 'LB', 'RUSH', 'RUSHER', 'ATH'].map((pos) => <option key={pos} value={pos}>{pos}</option>)}
                       </select>
@@ -1740,21 +1763,21 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Grad Year</label>
-                      <input type="number" placeholder="2027" value={editForm.gradYear} onChange={(e) => setEditForm({ ...editForm, gradYear: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium font-metric focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
+                      <input type="number" placeholder="2027" value={editForm.gradYear} onChange={(e) => setEditForm({ ...editForm, gradYear: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium font-metric focus:outline-none focus:bg-white focus:border-[#00E5FF]" />
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">State</label>
-                      <input type="text" maxLength="2" placeholder="NJ" value={editForm.state} onChange={(e) => setEditForm({ ...editForm, state: e.target.value.toUpperCase() })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium uppercase focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
+                      <input type="text" maxLength="2" placeholder="NJ" value={editForm.state} onChange={(e) => setEditForm({ ...editForm, state: e.target.value.toUpperCase() })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium uppercase focus:outline-none focus:bg-white focus:border-[#00E5FF]" />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Height</label>
-                      <input type="text" placeholder={`e.g. 5'6"`} value={editForm.height || ''} onChange={(e) => setEditForm({ ...editForm, height: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium font-metric focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
+                      <input type="text" placeholder={`e.g. 5'6"`} value={editForm.height || ''} onChange={(e) => setEditForm({ ...editForm, height: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium font-metric focus:outline-none focus:bg-white focus:border-[#00E5FF]" />
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Weight (lbs)</label>
-                      <input type="number" placeholder="e.g. 125" value={editForm.weight || ''} onChange={(e) => setEditForm({ ...editForm, weight: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium font-metric focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
+                      <input type="number" placeholder="e.g. 125" value={editForm.weight || ''} onChange={(e) => setEditForm({ ...editForm, weight: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium font-metric focus:outline-none focus:bg-white focus:border-[#00E5FF]" />
                     </div>
                   </div>
                 </div>
@@ -1768,47 +1791,47 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                   <div>
                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Cumulative GPA</label>
-                    <input type="text" placeholder="e.g. 3.85" value={editForm.gpa} onChange={(e) => setEditForm({ ...editForm, gpa: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium font-metric focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
+                    <input type="text" placeholder="e.g. 3.85" value={editForm.gpa} onChange={(e) => setEditForm({ ...editForm, gpa: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium font-metric focus:outline-none focus:bg-white focus:border-[#00E5FF]" />
                   </div>
                   <div>
                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">SAT / ACT</label>
-                    <input type="text" placeholder="e.g. 1280" value={editForm.satAct} onChange={(e) => setEditForm({ ...editForm, satAct: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium font-metric focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
+                    <input type="text" placeholder="e.g. 1280" value={editForm.satAct} onChange={(e) => setEditForm({ ...editForm, satAct: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium font-metric focus:outline-none focus:bg-white focus:border-[#00E5FF]" />
                   </div>
                   <div>
                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Twitter / X</label>
-                    <input type="text" placeholder="@handle" value={editForm.twitter} onChange={(e) => setEditForm({ ...editForm, twitter: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
+                    <input type="text" placeholder="@handle" value={editForm.twitter} onChange={(e) => setEditForm({ ...editForm, twitter: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#00E5FF]" />
                   </div>
                   <div>
                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Instagram</label>
-                    <input type="text" placeholder="@handle" value={editForm.instagram} onChange={(e) => setEditForm({ ...editForm, instagram: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
+                    <input type="text" placeholder="@handle" value={editForm.instagram} onChange={(e) => setEditForm({ ...editForm, instagram: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#00E5FF]" />
                   </div>
                   <div>
                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">YouTube</label>
-                    <input type="text" placeholder="https://youtube.com/@..." value={editForm.youtube} onChange={(e) => setEditForm({ ...editForm, youtube: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
+                    <input type="text" placeholder="https://youtube.com/@..." value={editForm.youtube} onChange={(e) => setEditForm({ ...editForm, youtube: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#00E5FF]" />
                   </div>
                   <div>
                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">TikTok</label>
-                    <input type="text" placeholder="@handle" value={editForm.tiktok} onChange={(e) => setEditForm({ ...editForm, tiktok: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
+                    <input type="text" placeholder="@handle" value={editForm.tiktok} onChange={(e) => setEditForm({ ...editForm, tiktok: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#00E5FF]" />
                   </div>
                 </div>
 
                 <div className="space-y-4">
                   <div>
                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Highlight Tape URL (Hudl / YouTube)</label>
-                    <input type="text" placeholder="https://www.hudl.com/video/... or https://youtu.be/..." value={editForm.hudlLink} onChange={(e) => setEditForm({ ...editForm, hudlLink: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
+                    <input type="text" placeholder="https://www.hudl.com/video/... or https://youtu.be/..." value={editForm.hudlLink} onChange={(e) => setEditForm({ ...editForm, hudlLink: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#00E5FF]" />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Full Hudl Profile URL</label>
-                      <input type="url" placeholder="https://www.hudl.com/profile/..." value={editForm.hudlProfileUrl || ''} onChange={(e) => setEditForm({ ...editForm, hudlProfileUrl: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
+                      <input type="url" placeholder="https://www.hudl.com/profile/..." value={editForm.hudlProfileUrl || ''} onChange={(e) => setEditForm({ ...editForm, hudlProfileUrl: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#00E5FF]" />
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">MaxPreps Profile URL</label>
-                      <input type="url" placeholder="https://www.maxpreps.com/..." value={editForm.maxPrepsUrl || ''} onChange={(e) => setEditForm({ ...editForm, maxPrepsUrl: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
+                      <input type="url" placeholder="https://www.maxpreps.com/..." value={editForm.maxPrepsUrl || ''} onChange={(e) => setEditForm({ ...editForm, maxPrepsUrl: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#00E5FF]" />
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">NCSA Recruiting URL</label>
-                      <input type="url" placeholder="https://www.ncsasports.org/..." value={editForm.ncsaUrl || ''} onChange={(e) => setEditForm({ ...editForm, ncsaUrl: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]" />
+                      <input type="url" placeholder="https://www.ncsasports.org/..." value={editForm.ncsaUrl || ''} onChange={(e) => setEditForm({ ...editForm, ncsaUrl: e.target.value })} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#00E5FF]" />
                     </div>
                   </div>
                   <div>
@@ -1818,7 +1841,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                       placeholder="Paste 1 to 3 public Instagram Reel links..."
                       value={editForm.instagramReelsUrl || ''}
                       onChange={(e) => setEditForm({ ...editForm, instagramReelsUrl: e.target.value })}
-                      className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]"
+                      className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:bg-white focus:border-[#00E5FF]"
                     />
                   </div>
                 </div>
@@ -1842,12 +1865,12 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                     placeholder="School Name (e.g. Keiser University)"
                     value={newOffer.school}
                     onChange={(e) => setNewOffer({ ...newOffer, school: e.target.value })}
-                    className="sm:col-span-5 bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:bg-white focus:border-[#1c7ed6]"
+                    className="sm:col-span-5 bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:bg-white focus:border-[#00E5FF]"
                   />
                   <select
                     value={newOffer.division}
                     onChange={(e) => setNewOffer({ ...newOffer, division: e.target.value })}
-                    className="sm:col-span-2 bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-2.5 py-2 text-xs font-semibold focus:outline-none focus:bg-white focus:border-[#1c7ed6]"
+                    className="sm:col-span-2 bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-2.5 py-2 text-xs font-semibold focus:outline-none focus:bg-white focus:border-[#00E5FF]"
                   >
                     {['NCAA DI', 'NCAA DII', 'NCAA DIII', 'NAIA', 'NJCAA', '3C2A', 'USCAA', 'Club'].map((d) => (
                       <option key={d} value={d}>{d}</option>
@@ -1856,7 +1879,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                   <select
                     value={newOffer.type}
                     onChange={(e) => setNewOffer({ ...newOffer, type: e.target.value })}
-                    className="sm:col-span-3 bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-2.5 py-2 text-xs font-semibold focus:outline-none focus:bg-white focus:border-[#1c7ed6]"
+                    className="sm:col-span-3 bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-2.5 py-2 text-xs font-semibold focus:outline-none focus:bg-white focus:border-[#00E5FF]"
                   >
                     <option value="Offer">Offer</option>
                     <option value="Scholarship Offer">Scholarship Offer</option>
@@ -1877,7 +1900,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                       setEditForm((prev) => ({ ...prev, offers: [...(prev.offers || []), entry] }));
                       setNewOffer({ school: '', division: 'NAIA', type: 'Offer', date: '' });
                     }}
-                    className="sm:col-span-2 bg-slate-900 hover:bg-[#1c7ed6] text-white text-xs font-bold uppercase tracking-wider rounded-lg py-2 transition-colors"
+                    className="sm:col-span-2 bg-slate-900 hover:bg-[#132F4C] text-white text-xs font-bold uppercase tracking-wider rounded-lg py-2 transition-colors"
                   >
                     + Add
                   </button>
@@ -1893,7 +1916,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                         <div className="min-w-0">
                           <span className="font-bold text-slate-900">{offer.school}</span>
                           <span className="text-slate-400 mx-1.5">•</span>
-                          <span className="font-semibold text-[#1c7ed6]">{offer.division}</span>
+                          <span className="font-semibold text-[#007A99]">{offer.division}</span>
                           <span className="text-slate-400 mx-1.5">•</span>
                           <span className="font-semibold text-emerald-700">{offer.type || 'Offer'}</span>
                         </div>
@@ -1945,7 +1968,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                           coachReferences: { ...prev.coachReferences, hsName: e.target.value },
                         }))
                       }
-                      className="w-full bg-white border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                      className="w-full bg-white border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
                     />
                     <input
                       type="email"
@@ -1957,7 +1980,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                           coachReferences: { ...prev.coachReferences, hsEmail: e.target.value },
                         }))
                       }
-                      className="w-full bg-white border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                      className="w-full bg-white border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
                     />
                     <input
                       type="tel"
@@ -1969,7 +1992,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                           coachReferences: { ...prev.coachReferences, hsPhone: e.target.value },
                         }))
                       }
-                      className="w-full bg-white border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                      className="w-full bg-white border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
                     />
                   </div>
 
@@ -1987,7 +2010,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                           coachReferences: { ...prev.coachReferences, clubName: e.target.value },
                         }))
                       }
-                      className="w-full bg-white border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                      className="w-full bg-white border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
                     />
                     <input
                       type="email"
@@ -1999,7 +2022,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                           coachReferences: { ...prev.coachReferences, clubEmail: e.target.value },
                         }))
                       }
-                      className="w-full bg-white border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                      className="w-full bg-white border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
                     />
                     <input
                       type="tel"
@@ -2011,7 +2034,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                           coachReferences: { ...prev.coachReferences, clubPhone: e.target.value },
                         }))
                       }
-                      className="w-full bg-white border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#1c7ed6]"
+                      className="w-full bg-white border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs font-medium focus:outline-none focus:border-[#00E5FF]"
                     />
                   </div>
                 </div>
@@ -2039,7 +2062,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
                     type="submit"
                     disabled={savingProfile || deletingProfile}
                     className="px-6 py-3 rounded-xl font-extrabold uppercase tracking-wider text-xs text-white hover:opacity-95 transition-opacity flex items-center gap-2"
-                    style={{ background: 'linear-gradient(135deg, #1c7ed6 0%, #d6336c 100%)' }}
+                    style={{ background: 'linear-gradient(135deg, #0A192F 0%, #132F4C 100%)' }}
                   >
                     {savingProfile ? <Loader2 size={15} className="animate-spin" /> : <><Save size={15} /> Save Updates</>}
                   </button>
@@ -2064,7 +2087,7 @@ function MetricTile({ label, value, badge = null, highlight = false }) {
           </span>
         )}
       </div>
-      <span className={`text-lg sm:text-xl font-extrabold font-metric ${highlight ? 'text-[#1c7ed6]' : 'text-slate-900'}`}>
+      <span className={`text-lg sm:text-xl font-extrabold font-metric ${highlight ? 'text-[#007A99]' : 'text-slate-900'}`}>
         {value}
       </span>
     </div>
@@ -2095,7 +2118,7 @@ function OffersSection({ offers }) {
               <div className="min-w-0">
                 <p className="text-xs font-extrabold text-slate-900 truncate">{offer.school}</p>
                 <div className="flex items-center gap-1.5 mt-0.5 text-[10px] font-bold text-slate-500">
-                  {offer.division && <span className="text-[#1c7ed6]">{offer.division}</span>}
+                  {offer.division && <span className="text-[#007A99]">{offer.division}</span>}
                   {offer.division && offer.date && <span>•</span>}
                   {offer.date && <span className="font-metric">{offer.date}</span>}
                 </div>
@@ -2134,7 +2157,7 @@ function SocialLinksRow({ player, twitterHandle }) {
       )}
       {maxPrepsHref && (
         <a href={maxPrepsHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
-          <Trophy size={13} className="text-[#1c7ed6]" /> MaxPreps <ExternalLink size={10} className="text-slate-400" />
+          <Trophy size={13} className="text-[#007A99]" /> MaxPreps <ExternalLink size={10} className="text-slate-400" />
         </a>
       )}
       {ncsaHref && (
@@ -2149,7 +2172,7 @@ function SocialLinksRow({ player, twitterHandle }) {
       )}
       {instagramHref && (
         <a href={instagramHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold">
-          <Camera size={13} className="text-[#d6336c]" /> Instagram <ExternalLink size={10} className="text-slate-400" />
+          <Camera size={13} className="text-[#007A99]" /> Instagram <ExternalLink size={10} className="text-slate-400" />
         </a>
       )}
       {youtubeHref && (
@@ -2192,12 +2215,12 @@ function InstagramReelCard({ reel }) {
           data-instgrm-version="14"
           style={{ background: '#FFF', border: 0, borderRadius: '10px', margin: '0 auto', maxWidth: '326px', minWidth: 0, width: '100%' }}
         >
-          <a href={reel.originalUrl} target="_blank" rel="noreferrer" className="flex flex-col items-center justify-center py-12 px-4 text-center text-xs font-bold text-slate-600 hover:text-[#d6336c]">
-            <Video size={28} className="text-[#d6336c] mb-2" /> View Highlight Reel on Instagram
+          <a href={reel.originalUrl} target="_blank" rel="noreferrer" className="flex flex-col items-center justify-center py-12 px-4 text-center text-xs font-bold text-slate-600 hover:text-[#0A192F]">
+            <Video size={28} className="text-[#007A99] mb-2" /> View Highlight Reel on Instagram
           </a>
         </blockquote>
       </div>
-      <a href={reel.originalUrl} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1.5 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:text-[#d6336c] bg-slate-50 border-t border-slate-200 transition-colors">
+      <a href={reel.originalUrl} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1.5 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 hover:text-[#0A192F] bg-slate-50 border-t border-slate-200 transition-colors">
         Watch on Instagram <ExternalLink size={10} />
       </a>
     </div>

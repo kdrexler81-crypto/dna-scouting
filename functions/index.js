@@ -593,7 +593,7 @@ exports.sendMessage = onCall({ cors: ALLOWED_ORIGINS, maxInstances: 10 }, async 
                 <div style="background-color: #f8fafc; padding: 16px; margin: 24px 0; border-radius: 8px; border-left: 4px solid #1c7ed6;">
                   <p style="color: #334155; margin: 0; font-style: italic;">"${safePreview}..."</p>
                 </div>
-                <a href="https://dnaflagratings.com" style="display: inline-block; padding: 14px 24px; background-color: #059669; color: white; text-decoration: none; font-weight: bold; border-radius: 8px; text-transform: uppercase;">Review in Dashboard</a>
+                <a href="https://www.rushlineratings.com" style="display: inline-block; padding: 14px 24px; background-color: #059669; color: white; text-decoration: none; font-weight: bold; border-radius: 8px; text-transform: uppercase;">Review in Dashboard</a>
               </div>
             `,
           },
@@ -754,7 +754,7 @@ exports.moderateMessage = onCall({ cors: ALLOWED_ORIGINS, maxInstances: 10 }, as
                 <div style="font-family: 'Inter', sans-serif; max-width: 500px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px;">
                   <h2 style="color: #0f172a; margin-top: 0; text-transform: uppercase;">New Prospect Message</h2>
                   <p style="color: #475569; line-height: 1.6;"><strong>${safeAthleteName}</strong> has sent you a secure message.</p>${previewHtml}
-                  <a href="https://dnaflagratings.com" style="display: inline-block; padding: 14px 24px; background-color: #1c7ed6; color: white; text-decoration: none; font-weight: bold; border-radius: 8px; text-transform: uppercase;">Open Scout Portal</a>
+                  <a href="https://www.rushlineratings.com" style="display: inline-block; padding: 14px 24px; background-color: #0e7490; color: white; text-decoration: none; font-weight: bold; border-radius: 8px; text-transform: uppercase;">Open Scout Portal</a>
                 </div>
               `,
           },

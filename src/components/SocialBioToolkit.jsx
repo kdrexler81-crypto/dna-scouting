@@ -8,6 +8,7 @@ import {
   Sparkles,
   Share2,
 } from 'lucide-react';
+import { getPlayerProfileUrl } from '../config/site';
 
 const displayFont = { fontFamily: "'Outfit', sans-serif" };
 
@@ -16,13 +17,8 @@ export const SocialBioToolkit = ({ player, profileUrl }) => {
 
   if (!player) return null;
 
-  // Canonical public profile URL using current origin and Firestore document ID
-  const origin =
-    typeof window !== 'undefined' && window.location?.origin
-      ? window.location.origin
-      : 'https://www.dnaflagratings.com';
-  const directProfileUrl =
-    profileUrl || (player.id ? `${origin}/player/${player.id}` : origin);
+  // Canonical public profile URL (always resolves to rushlineratings.com)
+  const directProfileUrl = profileUrl || getPlayerProfileUrl(player.id);
 
   const schoolName = player.highSchool || player.school || '';
   const hasCoreInfo = Boolean(
@@ -89,7 +85,7 @@ export const SocialBioToolkit = ({ player, profileUrl }) => {
     return [
       line1 ? `🏈 ${line1}` : null,
       line2 ? `📚 ${line2}` : null,
-      hasScore ? `⚡ Verified DNA Score: ${player.dnaScore}` : null,
+      hasScore ? `⚡ RushLine Score: ${player.dnaScore}` : null,
       '🎥 Film, Metrics & Coach Contact 👇',
       directProfileUrl.replace(/^https?:\/\//, ''),
     ]
@@ -113,7 +109,7 @@ export const SocialBioToolkit = ({ player, profileUrl }) => {
       <div className="bg-slate-900 text-white p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-slate-800">
         <div className="flex items-center gap-3 sm:gap-3.5 min-w-0 flex-1">
           <div className="p-2.5 sm:p-3 bg-white/10 rounded-2xl shrink-0">
-            <Sparkles size={20} className="text-[#1c7ed6] sm:w-[22px] sm:h-[22px]" />
+            <Sparkles size={20} className="text-[#007A99] sm:w-[22px] sm:h-[22px]" />
           </div>
           <div className="min-w-0 flex-1">
             <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400 block break-words">
@@ -187,12 +183,12 @@ export const SocialBioToolkit = ({ player, profileUrl }) => {
           <div className="w-full max-w-full overflow-hidden bg-slate-50/70 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3 h-full flex flex-col justify-between">
             <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
               <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 flex items-center gap-1.5 min-w-0">
-                <Share2 size={13} className="text-[#d6336c] shrink-0" /> Copy-Paste IG / X Bio
+                <Share2 size={13} className="text-[#007A99] shrink-0" /> Copy-Paste IG / X Bio
               </span>
               <button
                 type="button"
                 onClick={() => copyText(formattedBio, setCopiedBio)}
-                className="min-h-[40px] bg-[#1c7ed6] hover:bg-blue-600 text-white text-[10px] font-extrabold uppercase tracking-wider px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-colors shadow-sm shrink-0"
+                className="min-h-[40px] bg-[#0A192F] hover:bg-[#132F4C] text-white text-[10px] font-extrabold uppercase tracking-wider px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-colors shadow-sm shrink-0"
               >
                 {copiedBio ? (
                   <>

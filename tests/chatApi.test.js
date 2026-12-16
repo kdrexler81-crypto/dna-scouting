@@ -45,6 +45,9 @@ function makeReq({
 
 describe('POST /api/chat hardening', () => {
   it('enforces strict Origin/Referer allowlist in production and dev', () => {
+    expect(isAllowedOrigin('https://www.rushlineratings.com', undefined, 'production')).toBe(true);
+    expect(isAllowedOrigin('https://rushlineratings.com', undefined, 'production')).toBe(true);
+    expect(isAllowedOrigin(undefined, 'https://www.rushlineratings.com/events', 'production')).toBe(true);
     expect(isAllowedOrigin('https://www.dnaflagratings.com', undefined, 'production')).toBe(true);
     expect(isAllowedOrigin('https://dnaflagratings.com', undefined, 'production')).toBe(true);
     expect(isAllowedOrigin(undefined, 'https://www.dnaflagratings.com/camps', 'production')).toBe(true);

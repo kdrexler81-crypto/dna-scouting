@@ -21,11 +21,11 @@ export const VerificationStandardsGuide = () => {
   return (
     <GuideLayout
       currentSlug="verification-standards"
-      metaTitle="Verification Standards & DNA Score Methodology — DNA Flag Ratings"
-      metaDescription="Plain-language guide to DNA Flag Ratings verification standards: 70–75% laser-timed measurables, 25–30% clinic drills, display-only Max Speed, middle school scaling, and profile auditing."
+      metaTitle="Verification Standards & RushLine Score Methodology — RushLine Ratings"
+      metaDescription="Plain-language guide to RushLine Ratings verification standards: 70–75% laser-timed measurables, 25–30% clinic drills, display-only Max Speed, middle school scaling, and profile auditing."
       eyebrow="Recruiting Guide • Standards"
-      title="DNA Flag Ratings Verification Standards"
-      lead="College coaches only rely on a national rating when they know exactly how the numbers were recorded. Here is the plain-English standard behind every verified DNA profile."
+      title="RushLine Ratings Verification Standards"
+      lead="College coaches only rely on a national rating when they know exactly how the numbers were recorded. Here is the plain-English standard behind every RushLine Verified profile."
       audience="College Recruiters, Parents & Athletes"
       readTime="5 min read"
       sections={SECTIONS}
@@ -33,7 +33,7 @@ export const VerificationStandardsGuide = () => {
         kicker: 'For College Recruiters',
         breadcrumbLabel: 'For Recruiters',
         title: 'Evaluate Verified Prospects With Free .edu Access',
-        body: 'Verified college coaching staffs unlock full drill splits, academic metrics, recruiting boards, and parent-moderated messaging.',
+        body: 'Verified college coaching staffs view full drill splits, academic metrics, recruiting boards, and parent-moderated messaging.',
         buttonLabel: 'Explore For Recruiters',
         to: '/for-recruiters',
         secondaryLabel: 'For Athletes Hub',
@@ -48,7 +48,7 @@ export const VerificationStandardsGuide = () => {
           Girls flag football is played coast to coast, which makes comparing athletes from different leagues and states difficult on film alone. Self-reported 40-yard times vary wildly depending on surface, starting stance, and stopwatch reaction time.
         </p>
         <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
-          DNA Verification Standards replace guesswork with one consistent testing baseline. Every athlete on the national leaderboard is evaluated on the same core stations, under clear timing rules, with transparent verification badges.
+          RushLine Verification Standards replace guesswork with one consistent testing baseline. Every athlete on the national leaderboard is evaluated on the same core stations, under clear timing rules, with transparent verification badges.
         </p>
       </section>
 
@@ -57,7 +57,7 @@ export const VerificationStandardsGuide = () => {
           How Measurables &amp; Clinic Drills Are Weighted
         </h2>
         <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
-          The composite DNA Score operates on a clear <span className="font-metric font-bold text-slate-900">1.0 to 10.0</span> scale. Because timed athletic testing is more repeatable across clinics than a small handful of live skill reps, measurables carry the primary weight while position-specific drills complete the picture.
+          The composite RushLine Score operates on a clear <span className="font-metric font-bold text-slate-900">1.0 to 10.0</span> scale. Because timed athletic testing is more repeatable across clinics than a small handful of live skill reps, measurables carry the primary weight while position-specific drills complete the picture.
         </p>
         <ScoringWeightVisual
           testId="guide-visual-scoring-weights"
@@ -69,14 +69,14 @@ export const VerificationStandardsGuide = () => {
 
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-1.5">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#1c7ed6]">
-              How DNA Flag Ratings Helps • Verified Leaderboard Filtering
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
+              How RushLine Ratings Helps • Verified Leaderboard Filtering
             </span>
             <h3 className="text-lg font-extrabold text-slate-900">
               How College Coaches Sort Verified Prospects by Position &amp; Laser Times
             </h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Consistent weighting means college staffs can filter the national leaderboard by DNA Score, 40-yard dash, 5-10-5 shuttle, L-drill, broad jump, GPA, graduation class, and state with apples-to-apples confidence.
+              Consistent weighting means college staffs can filter the national leaderboard by RushLine Score, 40-yard dash, 5-10-5 shuttle, L-drill, broad jump, GPA, graduation class, and state with apples-to-apples confidence.
             </p>
           </div>
           <HubScreenshotFrame
@@ -84,7 +84,7 @@ export const VerificationStandardsGuide = () => {
             label="Recruiter Leaderboard Filter View"
             badge="Verified Sorting"
             src="/images/hubs/recruiter-leaderboard.webp"
-            alt="Demo recruiter leaderboard showing metric sliders and sortable table of verified girls flag football prospects with DNA Scores, 40-yard dash, shuttle, max speed, and GPA"
+            alt="Demo recruiter leaderboard showing metric sliders and sortable table of verified girls flag football prospects with RushLine Scores, 40-yard dash, shuttle, max speed, and GPA"
             caption="Demo leaderboard view (fictional prospects): verified staffs sort prospects across regions on one uniform standard."
             ctaLabel="Explore National Leaderboard"
             ctaTo="/leaderboard"
@@ -97,11 +97,11 @@ export const VerificationStandardsGuide = () => {
           Electronic Laser Timing vs. Hand Timing
         </h2>
         <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
-          Electronic laser gates are the DNA Flag Ratings standard. Human thumb reaction at the start and finish routinely makes hand-timed sprints look 0.15 to 0.25 seconds faster than true electronic times.
+          Electronic laser gates are the RushLine Ratings standard. Human thumb reaction at the start and finish routinely makes hand-timed sprints look 0.15 to 0.25 seconds faster than true electronic times.
         </p>
         <LaserVerificationDiagram />
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 text-sm text-slate-700 leading-relaxed">
-          Whenever a station mark is logged via handheld stopwatch rather than electronic gates, DNA applies a standardized hand-timing adjustment before calculating the composite score—and labels the timing source clearly so college coaches know exactly how each mark was captured.
+          Whenever a station mark is logged via handheld stopwatch rather than electronic gates, RushLine applies a standardized hand-timing adjustment before calculating the composite score—and labels the timing source clearly so college coaches know exactly how each mark was captured.
         </div>
       </section>
 
@@ -110,7 +110,7 @@ export const VerificationStandardsGuide = () => {
           Why Max Speed Is Display-Only
         </h2>
         <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
-          When captured at an event, flying top-end speed (Max Speed) appears on an athlete’s profile as a standalone display metric. It is intentionally excluded from the composite DNA Score calculation so every athlete—whether or not a flying-sprint station was run at her specific event—remains scored on the exact same national foundation.
+          When captured at an event, flying top-end speed (Max Speed) appears on an athlete’s profile as a standalone display metric. It is intentionally excluded from the composite RushLine Score calculation so every athlete—whether or not a flying-sprint station was run at her specific event—remains scored on the exact same national foundation.
         </p>
       </section>
 
@@ -120,7 +120,7 @@ export const VerificationStandardsGuide = () => {
         </h2>
         <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
           A 6th or 7th grader should never be graded on the same physical benchmark as an 18-year-old high school senior. Middle school prospects compete on a separate{' '}
-          <Link to="/" className="font-bold text-[#1c7ed6] hover:underline">
+          <Link to="/" className="font-bold text-[#007A99] hover:underline">
             Middle School Leaderboard
           </Link>{' '}
           using age-adjusted developmental benchmarks for 6th, 7th, and 8th grade. Once an athlete enters 9th grade, her profile transitions automatically to the High School National Leaderboard standard.
@@ -132,7 +132,7 @@ export const VerificationStandardsGuide = () => {
           Profile Locking, Public Gating &amp; Auditing
         </h2>
         <ul className="space-y-2.5 text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-2xl p-5">
-          <li><strong>Staff-locked clinic metrics:</strong> Verified laser times, drill percentages, and historical clinic entries are entered and locked by DNA staff. Neither athletes nor parents can manually overwrite verified numbers.</li>
+          <li><strong>Staff-locked clinic metrics:</strong> Verified laser times, drill percentages, and historical clinic entries are entered and locked by RushLine verification staff. Neither athletes nor parents can manually overwrite verified numbers.</li>
           <li><strong>Best verified marks retained:</strong> When an athlete tests at multiple verified clinics over time, her profile tracks clinic history and credits her best verified marks across eligible events.</li>
           <li><strong>Family-managed recruiting details:</strong> Families freely update GPA, high school/club team, Hudl highlights, Instagram Reels, and profile photos from their dashboard.</li>
           <li><strong>Public privacy gate:</strong> Unauthenticated public visitors only see basic profile details and the composite score. Full verified splits, academic info, and direct recruiting communication remain gated behind account login.</li>
@@ -140,8 +140,8 @@ export const VerificationStandardsGuide = () => {
 
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-2">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0e7490]">
-              How DNA Flag Ratings Helps • Verified Profile Metrics View
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
+              How RushLine Ratings Helps • Verified Profile Metrics View
             </span>
             <h3 className="text-lg font-extrabold text-slate-900">
               Instant Clarity Between {VERIFIED_BADGE_LABEL} &amp; {UNVERIFIED_BADGE_LABEL} Data
@@ -171,14 +171,14 @@ export const VerificationStandardsGuide = () => {
 
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-1.5">
-            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#d6336c]">
-              How DNA Flag Ratings Helps • Get Verified
+            <span className="block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#007A99]">
+              How RushLine Ratings Helps • Get Verified
             </span>
             <h3 className="text-lg font-extrabold text-slate-900">
-              Register for an Official DNA Verification Clinic on the Events Tab
+              Register for an Official RushLine Verification Clinic on the Events Tab
             </h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Ready to post electronic laser times and lock verified metrics onto your profile? Filter upcoming DNA Verification Clinics and college prospect days by state and division on the Events calendar.
+              Ready to post electronic laser times and lock verified metrics onto your profile? Filter upcoming RushLine Verification Clinics, DNA Athletics events, and college prospect days by state and division on the Events calendar.
             </p>
           </div>
           <HubScreenshotFrame
@@ -186,7 +186,7 @@ export const VerificationStandardsGuide = () => {
             label="Events Tab — Official Verification Clinics"
             badge="Laser Timing Events"
             src="/images/hubs/feature-events-calendar.webp"
-            alt="Demo Events calendar featuring official DNA Verification Clinics and NCAA/NAIA campus prospect days with dates, locations, grade ranges, and registration buttons"
+            alt="Demo Events calendar featuring official RushLine Verification Clinics and NCAA/NAIA campus prospect days with dates, locations, grade ranges, and registration buttons"
             caption="Demo events calendar (fictional dates): register directly for upcoming laser verification clinics."
             ctaLabel="View Verification Clinics"
             ctaTo="/events"
