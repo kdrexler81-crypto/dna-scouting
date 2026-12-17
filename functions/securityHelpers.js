@@ -864,6 +864,211 @@ function assertAllowedImageProxyUrl(rawUrl, { allowEmulatorBucket = false } = {}
   return parsed;
 }
 
+const CONTACT_ROLES = Object.freeze([
+  "Athlete",
+  "Parent",
+  "College Coach",
+  "Event / Clinic Organizer",
+  "General Inquiry",
+]);
+
+const EMAIL_FORMAT_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/**
+ * Extract the best-effort client IP from a Cloud Functions HTTP request.
+ * Google Front End / Cloud Run appends the true client IP to the right of X-Forwarded-For.
+ */
+function extractClientIp(req) {
+  const rawForwarded = req?.headers?.["x-forwarded-for"];
+  const forwarded = Array.isArray(rawForwarded)
+    ? rawForwarded.join(",")
+    : typeof rawForwarded === "string"
+    ? rawForwarded
+    : "";
+  if (forwarded) {
+    const parts = forwarded
+      .split(",")
+      .map((segment) => segment.trim())
+      .filter(Boolean);
+    if (parts.length > 0) {
+      return parts[parts.length - 1];
+    }
+  }
+  if (typeof req?.ip === "string" && req.ip.trim()) {
+    return req.ip.trim();
+  }
+  if (typeof req?.socket?.remoteAddress === "string" && req.socket.remoteAddress.trim()) {
+    return req.socket.remoteAddress.trim();
+  }
+  return "unknown";
+}
+
+/**
+ * Validate Origin (if present) against allowedOrigins and require JSON Content-Type
+ * for public HTTP form endpoints to block cross-site text/plain POST bypasses.
+ */
+function validatePublicFormHeaders(req, allowedOrigins = ALLOWED_ORIGINS) {
+  const rawOrigin = req?.headers?.origin;
+  const origin = Array.isArray(rawOrigin)
+    ? String(rawOrigin[0] || "").trim()
+    : typeof rawOrigin === "string"
+    ? rawOrigin.trim()
+    : "";
+
+  if (origin) {
+    const origins = Array.isArray(allowedOrigins) ? allowedOrigins : [];
+    const isAllowed = origins.some((entry) =>
+      entry instanceof RegExp ? entry.test(origin) : entry === origin
+    );
+    if (!isAllowed) {
+      return { ok: false, status: 403, error: "Forbidden origin." };
+    }
+  }
+
+  const rawContentType = req?.headers?.["content-type"];
+  const contentType = (
+    Array.isArray(rawContentType)
+      ? rawContentType.join(",")
+      : typeof rawContentType === "string"
+      ? rawContentType
+      : ""
+  )
+    .trim()
+    .toLowerCase();
+
+  if (!contentType.includes("application/json")) {
+    return { ok: false, status: 415, error: "Content-Type must be application/json." };
+  }
+
+  return { ok: true };
+}
+
+/**
+ * Return a privacy-preserving SHA-256 prefix for per-IP rate-limiting keys.
+ */
+function hashClientIp(req) {
+  return crypto
+    .createHash("sha256")
+    .update(extractClientIp(req))
+    .digest("hex")
+    .slice(0, 32);
+}
+
+/**
+ * Safely parse a JSON object body from an HTTP request.
+ */
+function parseJsonBody(req) {
+  const raw = req?.body;
+  if (raw && typeof raw === "object" && !Array.isArray(raw) && !Buffer.isBuffer(raw)) {
+    return raw;
+  }
+  if (typeof raw === "string" || Buffer.isBuffer(raw)) {
+    try {
+      const parsed = JSON.parse(Buffer.isBuffer(raw) ? raw.toString("utf8") : raw);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return parsed;
+      }
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/**
+ * Validate and normalize an email address (trimmed, lowercased, <=254 chars, no CR/LF).
+ */
+function validateEmailInput(rawEmail) {
+  if (typeof rawEmail !== "string") return null;
+  if (/[\r\n]/.test(rawEmail)) return null;
+  const normalized = rawEmail.trim().toLowerCase();
+  if (!normalized || normalized.length > 254 || !EMAIL_FORMAT_REGEX.test(normalized)) {
+    return null;
+  }
+  return normalized;
+}
+
+/**
+ * Validate Weekly Flag Briefing subscription payload ({ email, website }).
+ */
+function validateBriefingPayload(body) {
+  if (!body || typeof body !== "object") {
+    return { honeypot: false, error: "Invalid request payload." };
+  }
+  if (typeof body.website === "string" && body.website.trim().length > 0) {
+    return { honeypot: true };
+  }
+  const email = validateEmailInput(body.email);
+  if (!email) {
+    return { honeypot: false, error: "Please enter a valid email address." };
+  }
+  return { honeypot: false, email };
+}
+
+/**
+ * Validate Contact Modal payload ({ name, email, role, message, website }).
+ */
+function validateContactPayload(body) {
+  if (!body || typeof body !== "object") {
+    return { honeypot: false, error: "Invalid request payload." };
+  }
+  if (typeof body.website === "string" && body.website.trim().length > 0) {
+    return { honeypot: true };
+  }
+  if (typeof body.name !== "string") {
+    return { honeypot: false, error: "Please enter your name (1-100 characters)." };
+  }
+  const name = body.name.replace(/[\r\n]+/g, " ").trim();
+  if (name.length < 1 || name.length > 100) {
+    return { honeypot: false, error: "Please enter your name (1-100 characters)." };
+  }
+
+  const email = validateEmailInput(body.email);
+  if (!email) {
+    return { honeypot: false, error: "Please enter a valid email address." };
+  }
+
+  const role = typeof body.role === "string" ? body.role.trim() : "";
+  if (!CONTACT_ROLES.includes(role)) {
+    return { honeypot: false, error: "Please select a valid role or topic." };
+  }
+
+  if (typeof body.message !== "string") {
+    return { honeypot: false, error: "Please enter a message (10-2,000 characters)." };
+  }
+  const message = body.message.trim();
+  if (message.length < 10 || message.length > 2000) {
+    return { honeypot: false, error: "Please enter a message (10-2,000 characters)." };
+  }
+
+  return {
+    honeypot: false,
+    data: { name, email, role, message },
+  };
+}
+
+/**
+ * Build a plain-text Resend email payload for Contact Modal submissions.
+ */
+function buildContactEmailPayload({ name, email, role, message, now = new Date() }) {
+  const timestampUtc = (now instanceof Date ? now : new Date(now)).toISOString();
+  return {
+    from: "RushLine Ratings <noreply@rushlineratings.com>",
+    to: ["support@rushlineratings.com"],
+    reply_to: email,
+    subject: sanitizeEmailSubject(`[RushLine Contact - ${role}] ${name}`),
+    text: [
+      `Name: ${name}`,
+      `Email: ${email}`,
+      `Role / Topic: ${role}`,
+      `Timestamp (UTC): ${timestampUtc}`,
+      "",
+      "Message:",
+      message,
+    ].join("\n"),
+  };
+}
+
 module.exports = {
   PROD_ALLOWED_ORIGINS,
   EMULATOR_ALLOWED_ORIGINS,
@@ -891,4 +1096,13 @@ module.exports = {
   safeFetch,
   sanitizeExternalHttpUrl,
   assertAllowedImageProxyUrl,
+  CONTACT_ROLES,
+  extractClientIp,
+  validatePublicFormHeaders,
+  hashClientIp,
+  parseJsonBody,
+  validateEmailInput,
+  validateBriefingPayload,
+  validateContactPayload,
+  buildContactEmailPayload,
 };

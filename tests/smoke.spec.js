@@ -1099,4 +1099,130 @@ test.describe('RushLine Ratings — Production Build QC Gate', () => {
     expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
     expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
   });
+
+  test('footer Weekly Flag Briefing (mocked MailerLite) & ContactModal (mocked Resend, zero Jotform, 390x844 mobile zero-overflow)', async ({ page }) => {
+    const pageErrors = [];
+    const consoleErrors = [];
+    const briefingRequests = [];
+    const contactRequests = [];
+
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' && !isBenignExternalResourceError(msg)) {
+        const loc = msg.location()?.url ? ` (${msg.location().url})` : '';
+        consoleErrors.push(`${msg.text()}${loc}`);
+      }
+    });
+
+    await page.route('**/subscribeBriefing', async (route) => {
+      briefingRequests.push(route.request().postDataJSON());
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true }),
+      });
+    });
+
+    await page.route('**/sendContactEmail', async (route) => {
+      contactRequests.push(route.request().postDataJSON());
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true }),
+      });
+    });
+
+    // 1. Desktop flow: Briefing form + ContactModal + zero Jotform URLs
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+    await expect(page.locator('a[href*="jotform" i]')).toHaveCount(0);
+
+    const briefingForm = page.getByTestId('footer-briefing-form');
+    await briefingForm.scrollIntoViewIfNeeded();
+    await expect(briefingForm).toBeVisible();
+
+    // Client-side validation rejects invalid email without hitting endpoint
+    await page.getByTestId('footer-briefing-email').fill('not-an-email');
+    await page.getByTestId('footer-briefing-submit').click();
+    await expect(page.getByTestId('footer-briefing-error')).toBeVisible();
+    expect(briefingRequests).toHaveLength(0);
+
+    // Valid email submits cleanly to mocked subscribeBriefing endpoint
+    await page.getByTestId('footer-briefing-email').fill('family@example.com');
+    await page.getByTestId('footer-briefing-submit').click();
+    await expect(page.getByTestId('footer-briefing-success')).toContainText(
+      "You're subscribed to the Weekly Flag Briefing."
+    );
+    expect(briefingRequests).toEqual([{ email: 'family@example.com', website: '' }]);
+
+    // Open ContactModal from footer Contact button
+    const contactBtn = page.getByTestId('footer-contact-button');
+    await expect(contactBtn).toBeVisible();
+    await contactBtn.click();
+
+    const modal = page.getByTestId('contact-modal');
+    await expect(modal).toBeVisible();
+    await expect(modal).toHaveAttribute('role', 'dialog');
+    await expect(modal).toHaveAttribute('aria-modal', 'true');
+    await expect(modal.locator('a[href*="jotform" i]')).toHaveCount(0);
+
+    // Validate short message rejected inline
+    await modal.locator('#contact-name').fill('Alex Parent');
+    await modal.locator('#contact-email').fill('alex.parent@example.com');
+    await modal.locator('#contact-role').selectOption('Parent');
+    await modal.locator('#contact-message').fill('Too short');
+    await modal.getByTestId('contact-modal-submit').click();
+    await expect(modal.getByTestId('contact-modal-error')).toBeVisible();
+    expect(contactRequests).toHaveLength(0);
+
+    // Submit valid ContactModal message against mocked sendContactEmail endpoint
+    const sampleMsg = 'Checking clinic verification dates for our 2028 athlete.';
+    await modal.locator('#contact-message').fill(sampleMsg);
+    await expect(modal.getByTestId('contact-message-counter')).toHaveText(
+      `${sampleMsg.length} / 2,000`
+    );
+    await modal.getByTestId('contact-modal-submit').click();
+    await expect(modal.getByTestId('contact-modal-success')).toContainText(
+      "Message sent. We'll reply from support@rushlineratings.com."
+    );
+    expect(contactRequests).toEqual([
+      {
+        name: 'Alex Parent',
+        email: 'alex.parent@example.com',
+        role: 'Parent',
+        message: sampleMsg,
+        website: '',
+      },
+    ]);
+
+    // Close modal via Escape key
+    await page.keyboard.press('Escape');
+    await expect(modal).toHaveCount(0);
+
+    // 2. Mobile 390x844 check: zero horizontal overflow with ContactModal open & closed
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.getByTestId('footer-contact-button').scrollIntoViewIfNeeded();
+    await page.getByTestId('footer-contact-button').click();
+    await expect(page.getByTestId('contact-modal')).toBeVisible();
+
+    const mobileOpenOverflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(mobileOpenOverflow.scrollWidth).toBeLessThanOrEqual(mobileOpenOverflow.innerWidth);
+
+    await page.getByTestId('contact-modal-close').click();
+    await expect(page.getByTestId('contact-modal')).toHaveCount(0);
+
+    const mobileClosedOverflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(mobileClosedOverflow.scrollWidth).toBeLessThanOrEqual(mobileClosedOverflow.innerWidth);
+
+    expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+    expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+  });
 });

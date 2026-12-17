@@ -1234,5 +1234,37 @@ describe('DNA Flag Ratings — Firestore Security Rules Gate', () => {
       await assertFails(getDoc(doc(unauthDb, ...piiPath('player-1'))));
       await assertFails(getDocs(collection(unauthDb, ...piiPath())));
     });
+
+    it('Server-only _rateLimits collection: default-deny blocks all client reads and writes (including Admin)', async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await setDoc(doc(ctx.firestore(), '_rateLimits', 'subscribeBriefing_demoHash'), {
+          timestamps: [Date.now()],
+          updatedAt: Date.now(),
+        });
+      });
+
+      const unauthDb = testEnv.unauthenticatedContext().firestore();
+      const athleteDb = testEnv
+        .authenticatedContext(USERS.athlete.uid, { email: USERS.athlete.email, email_verified: true })
+        .firestore();
+      const parentDb = testEnv
+        .authenticatedContext(USERS.parent.uid, { email: USERS.parent.email, email_verified: true })
+        .firestore();
+      const scoutDb = testEnv
+        .authenticatedContext(USERS.scoutEdu.uid, { email: USERS.scoutEdu.email, email_verified: true })
+        .firestore();
+      const adminDb = testEnv
+        .authenticatedContext(USERS.admin.uid, { email: USERS.admin.email, email_verified: true })
+        .firestore();
+
+      for (const db of [unauthDb, athleteDb, parentDb, scoutDb, adminDb]) {
+        const rateRef = doc(db, '_rateLimits', 'subscribeBriefing_demoHash');
+        await assertFails(getDoc(rateRef));
+        await assertFails(getDocs(collection(db, '_rateLimits')));
+        await assertFails(setDoc(doc(db, '_rateLimits', 'sendContactEmail_spoof'), { timestamps: [] }));
+        await assertFails(updateDoc(rateRef, { timestamps: [] }));
+        await assertFails(deleteDoc(rateRef));
+      }
+    });
   });
 });

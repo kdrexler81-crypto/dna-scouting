@@ -21,3 +21,11 @@ export function getPlayerProfileUrl(playerId) {
   if (!playerId) return SITE_URL;
   return `${SITE_URL}/player/${encodeURIComponent(String(playerId).trim())}`;
 }
+
+export function getCloudFunctionUrl(functionName) {
+  if (import.meta.env.VITE_USE_EMULATOR === 'true') {
+    return `http://127.0.0.1:5001/demo-dna-test/us-central1/${functionName}`;
+  }
+  const projectId = (import.meta.env.VITE_FIREBASE_PROJECT_ID || 'dna-ranking-app').trim();
+  return `https://us-central1-${projectId}.cloudfunctions.net/${functionName}`;
+}

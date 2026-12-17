@@ -1,6 +1,6 @@
 // functions/index.js
 const { setGlobalOptions } = require("firebase-functions/v2");
-const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https");
 const { onDocumentWritten } = require("firebase-functions/v2/firestore");
 const { getFirestore } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
@@ -26,12 +26,21 @@ const {
   safeFetch,
   sanitizeExternalHttpUrl,
   assertAllowedImageProxyUrl,
+  validatePublicFormHeaders,
+  hashClientIp,
+  parseJsonBody,
+  validateBriefingPayload,
+  validateContactPayload,
+  buildContactEmailPayload,
 } = require("./securityHelpers");
 const {
   hasPreviewRelevantChange,
   syncLeaderboardPreviewForApp,
 } = require("./leaderboardPreview");
 const geminiApiKey = defineSecret("GEMINI_API_KEY");
+const mailerliteApiKey = defineSecret("MAILERLITE_API_KEY");
+const mailerliteBriefingGroupId = defineSecret("MAILERLITE_BRIEFING_GROUP_ID");
+const resendApiKey = defineSecret("RESEND_API_KEY");
 
 setGlobalOptions({ maxInstances: 10 });
 
@@ -74,6 +83,8 @@ const READ_RECEIPT_RATE_LIMIT_MAX = 120;
 const READ_RECEIPT_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 const PROXY_RATE_LIMIT_MAX = 30;
 const PROXY_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
+const PUBLIC_FORM_RATE_LIMIT_MAX = 5;
+const PUBLIC_FORM_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 
 if (admin.apps.length === 0) {
   admin.initializeApp();
@@ -1598,6 +1609,212 @@ exports.backfillLeaderboardPreview = onCall(
         message: err?.message || "Backfill failed.",
       });
       throw new HttpsError("internal", "Unable to backfill public leaderboard preview.");
+    }
+  }
+);
+
+// --- 14. FOOTER WEEKLY FLAG BRIEFING (MAILERLITE) ---
+exports.subscribeBriefing = onRequest(
+  {
+    cors: ALLOWED_ORIGINS,
+    maxInstances: 10,
+    secrets: [mailerliteApiKey, mailerliteBriefingGroupId],
+  },
+  async (req, res) => {
+    if (req.method !== "POST") {
+      res.set("Allow", "POST");
+      return res.status(405).json({ ok: false, error: "Method not allowed." });
+    }
+
+    const headerCheck = validatePublicFormHeaders(req, ALLOWED_ORIGINS);
+    if (!headerCheck.ok) {
+      return res.status(headerCheck.status).json({ ok: false, error: headerCheck.error });
+    }
+
+    const body = parseJsonBody(req);
+    if (!body) {
+      return res.status(400).json({ ok: false, error: "Invalid JSON request body." });
+    }
+
+    const validation = validateBriefingPayload(body);
+    if (validation.honeypot) {
+      return res.status(200).json({ ok: true });
+    }
+    if (validation.error) {
+      return res.status(400).json({ ok: false, error: validation.error });
+    }
+
+    const ipHash = hashClientIp(req);
+    try {
+      await enforceRateLimit(db, `subscribeBriefing_${ipHash}`, {
+        maxRequests: PUBLIC_FORM_RATE_LIMIT_MAX,
+        windowMs: PUBLIC_FORM_RATE_LIMIT_WINDOW_MS,
+        message: "Too many subscription attempts. Please try again in 15 minutes.",
+      });
+    } catch (err) {
+      if (err instanceof HttpsError && err.code === "resource-exhausted") {
+        return res.status(429).json({
+          ok: false,
+          error: "Too many subscription attempts. Please try again in 15 minutes.",
+        });
+      }
+      logger.error("subscribeBriefing rate limit error", { message: err?.message });
+      return res.status(500).json({
+        ok: false,
+        error: "Unable to complete subscription right now. Please try again later.",
+      });
+    }
+
+    const apiKey = String(mailerliteApiKey.value() || "").trim();
+    const groupId = String(mailerliteBriefingGroupId.value() || "").trim();
+    if (!apiKey || !groupId) {
+      logger.error("subscribeBriefing configuration error: missing required secret");
+      return res.status(500).json({
+        ok: false,
+        error: "Unable to complete subscription right now. Please try again later.",
+      });
+    }
+
+    try {
+      const upstream = await fetch("https://connect.mailerlite.com/api/subscribers", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          email: validation.email,
+          groups: [groupId],
+          status: "active",
+        }),
+        signal: AbortSignal.timeout(10000),
+      });
+
+      if (upstream.ok || upstream.status === 409) {
+        return res.status(200).json({ ok: true });
+      }
+
+      let upstreamText = "";
+      try {
+        upstreamText = await upstream.text();
+      } catch {
+        upstreamText = "";
+      }
+      if (upstream.status === 422 && /already|exists|subscribed/i.test(upstreamText)) {
+        return res.status(200).json({ ok: true });
+      }
+
+      logger.error("subscribeBriefing upstream failure", { status: upstream.status });
+      return res.status(502).json({
+        ok: false,
+        error: "Unable to complete subscription right now. Please try again later.",
+      });
+    } catch (err) {
+      logger.error("subscribeBriefing request error", {
+        name: err?.name,
+        message: err?.message,
+      });
+      return res.status(502).json({
+        ok: false,
+        error: "Unable to complete subscription right now. Please try again later.",
+      });
+    }
+  }
+);
+
+// --- 15. FOOTER CONTACT MODAL (RESEND) ---
+exports.sendContactEmail = onRequest(
+  {
+    cors: ALLOWED_ORIGINS,
+    maxInstances: 10,
+    secrets: [resendApiKey],
+  },
+  async (req, res) => {
+    if (req.method !== "POST") {
+      res.set("Allow", "POST");
+      return res.status(405).json({ ok: false, error: "Method not allowed." });
+    }
+
+    const headerCheck = validatePublicFormHeaders(req, ALLOWED_ORIGINS);
+    if (!headerCheck.ok) {
+      return res.status(headerCheck.status).json({ ok: false, error: headerCheck.error });
+    }
+
+    const body = parseJsonBody(req);
+    if (!body) {
+      return res.status(400).json({ ok: false, error: "Invalid JSON request body." });
+    }
+
+    const validation = validateContactPayload(body);
+    if (validation.honeypot) {
+      return res.status(200).json({ ok: true });
+    }
+    if (validation.error) {
+      return res.status(400).json({ ok: false, error: validation.error });
+    }
+
+    const ipHash = hashClientIp(req);
+    try {
+      await enforceRateLimit(db, `sendContactEmail_${ipHash}`, {
+        maxRequests: PUBLIC_FORM_RATE_LIMIT_MAX,
+        windowMs: PUBLIC_FORM_RATE_LIMIT_WINDOW_MS,
+        message: "Too many messages sent recently. Please try again in 15 minutes.",
+      });
+    } catch (err) {
+      if (err instanceof HttpsError && err.code === "resource-exhausted") {
+        return res.status(429).json({
+          ok: false,
+          error: "Too many messages sent recently. Please try again in 15 minutes.",
+        });
+      }
+      logger.error("sendContactEmail rate limit error", { message: err?.message });
+      return res.status(500).json({
+        ok: false,
+        error: "Unable to send your message right now. Please email support@rushlineratings.com directly.",
+      });
+    }
+
+    const apiKey = String(resendApiKey.value() || "").trim();
+    if (!apiKey) {
+      logger.error("sendContactEmail configuration error: missing required secret");
+      return res.status(500).json({
+        ok: false,
+        error: "Unable to send your message right now. Please email support@rushlineratings.com directly.",
+      });
+    }
+
+    try {
+      const payload = buildContactEmailPayload(validation.data);
+      const upstream = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(10000),
+      });
+
+      if (upstream.ok) {
+        return res.status(200).json({ ok: true });
+      }
+
+      logger.error("sendContactEmail upstream failure", { status: upstream.status });
+      return res.status(502).json({
+        ok: false,
+        error: "Unable to send your message right now. Please email support@rushlineratings.com directly.",
+      });
+    } catch (err) {
+      logger.error("sendContactEmail request error", {
+        name: err?.name,
+        message: err?.message,
+      });
+      return res.status(502).json({
+        ok: false,
+        error: "Unable to send your message right now. Please email support@rushlineratings.com directly.",
+      });
     }
   }
 );

@@ -1,12 +1,16 @@
 // src/components/Footer.jsx
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, MapPin, Camera, ArrowRight, CheckCircle2, X, FileText } from 'lucide-react';
-import { BRAND_ATTRIBUTION, SOCIAL_HANDLE, SUPPORT_EMAIL } from '../config/site';
+import { Mail, MapPin, Camera, ArrowRight, CheckCircle2, X, MessageSquare } from 'lucide-react';
+import {
+  BRAND_ATTRIBUTION,
+  SOCIAL_HANDLE,
+  SUPPORT_EMAIL,
+  getCloudFunctionUrl,
+} from '../config/site';
+import { ContactModal } from './ContactModal';
 
-// Optional: Paste your hosted MailerLite or Jotform links below anytime
-const MAILERLITE_FORM_URL = '';
-const CONTACT_FORM_URL = 'https://form.jotform.com/262914891648168';
+const BRIEFING_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const LEGAL_DOCS = {
   privacy: {
@@ -26,20 +30,61 @@ const LEGAL_DOCS = {
 export const Footer = () => {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
+  const [website, setWebsite] = useState('');
+  const [submittingBriefing, setSubmittingBriefing] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
+  const [briefingError, setBriefingError] = useState('');
+  const [contactOpen, setContactOpen] = useState(false);
   const [activeLegal, setActiveLegal] = useState(null); // 'privacy' | 'refund' | 'terms' | null
+  const handleCloseContact = useCallback(() => setContactOpen(false), []);
 
-  const handleSubscribe = (e) => {
+  const handleSubscribe = async (e) => {
     e.preventDefault();
-    if (!email.trim()) return;
+    if (submittingBriefing) return;
+    setBriefingError('');
 
-    if (MAILERLITE_FORM_URL) {
-      window.open(MAILERLITE_FORM_URL, '_blank', 'noopener,noreferrer');
-    } else {
-      window.location.href = `mailto:${SUPPORT_EMAIL}?subject=Subscribe%20to%20RushLine%20Weekly%20Briefing&body=Please%20add%20${encodeURIComponent(email.trim())}%20to%20the%20weekly%20girls%27%20flag%20football%20mailing%20list.`;
+    const cleanEmail = email.trim();
+    if (!cleanEmail || cleanEmail.length > 254 || !BRIEFING_EMAIL_REGEX.test(cleanEmail)) {
+      setBriefingError('Please enter a valid email address.');
+      return;
     }
-    setSubscribed(true);
-    setEmail('');
+
+    setSubmittingBriefing(true);
+    try {
+      const response = await fetch(getCloudFunctionUrl('subscribeBriefing'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          email: cleanEmail,
+          website,
+        }),
+      });
+
+      let payload = null;
+      try {
+        payload = await response.json();
+      } catch {
+        payload = null;
+      }
+
+      if (!response.ok || !payload?.ok) {
+        setBriefingError(
+          payload?.error || 'Unable to subscribe right now. Please try again shortly.'
+        );
+        return;
+      }
+
+      setSubscribed(true);
+      setEmail('');
+      setWebsite('');
+    } catch {
+      setBriefingError('Unable to subscribe right now. Please try again shortly.');
+    } finally {
+      setSubmittingBriefing(false);
+    }
   };
 
   return (
@@ -155,25 +200,68 @@ export const Footer = () => {
             </p>
 
             {subscribed ? (
-              <div className="flex items-center gap-2 text-xs font-bold text-[#00E5FF] bg-[#132F4C] border border-[#00E5FF]/40 rounded-xl p-3">
-                <CheckCircle2 size={15} /> You're subscribed!
+              <div
+                data-testid="footer-briefing-success"
+                className="flex items-start gap-2 text-xs font-bold text-[#00E5FF] bg-[#132F4C] border border-[#00E5FF]/40 rounded-xl p-3"
+              >
+                <CheckCircle2 size={15} className="shrink-0 mt-0.5" aria-hidden="true" />
+                <span>You&apos;re subscribed to the Weekly Flag Briefing.</span>
               </div>
             ) : (
-              <form onSubmit={handleSubscribe} className="space-y-2 pt-1">
+              <form
+                onSubmit={handleSubscribe}
+                noValidate
+                data-testid="footer-briefing-form"
+                className="space-y-2 pt-1"
+              >
+                {/* Visually hidden honeypot field */}
+                <input
+                  type="text"
+                  name="website"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="sr-only"
+                />
                 <input
                   type="email"
                   required
+                  aria-label="Email address for Weekly Flag Briefing"
+                  data-testid="footer-briefing-email"
+                  disabled={submittingBriefing}
                   placeholder="Enter your email..."
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-[#132F4C] border border-[#B8C4D0]/30 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-white placeholder:text-[#B8C4D0]/70 focus:outline-none focus:border-[#00E5FF]"
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (briefingError) setBriefingError('');
+                  }}
+                  className="w-full bg-[#132F4C] border border-[#B8C4D0]/30 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-white placeholder:text-[#B8C4D0]/70 focus:outline-none focus:border-[#00E5FF] disabled:opacity-60"
                 />
                 <button
                   type="submit"
-                  className="w-full py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-[#132F4C] hover:bg-[#007A99] border border-[#00E5FF]/50 flex items-center justify-center gap-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
+                  disabled={submittingBriefing}
+                  data-testid="footer-briefing-submit"
+                  className="w-full py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider text-white bg-[#132F4C] hover:bg-[#007A99] border border-[#00E5FF]/50 flex items-center justify-center gap-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF] disabled:opacity-60"
                 >
-                  Subscribe <ArrowRight size={13} />
+                  {submittingBriefing ? (
+                    'Subscribing...'
+                  ) : (
+                    <>
+                      Subscribe <ArrowRight size={13} />
+                    </>
+                  )}
                 </button>
+                {briefingError && (
+                  <p
+                    role="alert"
+                    data-testid="footer-briefing-error"
+                    className="text-[11px] font-semibold text-rose-300 pt-0.5"
+                  >
+                    {briefingError}
+                  </p>
+                )}
               </form>
             )}
           </div>
@@ -184,14 +272,14 @@ export const Footer = () => {
               Contact Info
             </h4>
             <div className="space-y-2.5 text-xs font-semibold">
-              <a
-                href={CONTACT_FORM_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#132F4C] hover:bg-[#007A99] border border-[#00E5FF]/40 text-white transition-colors"
+              <button
+                type="button"
+                data-testid="footer-contact-button"
+                onClick={() => setContactOpen(true)}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#132F4C] hover:bg-[#007A99] border border-[#00E5FF]/40 text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
               >
-                <FileText size={14} className="text-[#00E5FF]" /> Fill out our Contact Form
-              </a>
+                <MessageSquare size={14} className="text-[#00E5FF]" aria-hidden="true" /> Contact Us
+              </button>
               <a
                 href={`mailto:${SUPPORT_EMAIL}`}
                 className="flex items-center gap-2 text-[#B8C4D0] hover:text-white transition-colors pt-1"
@@ -218,6 +306,9 @@ export const Footer = () => {
           </div>
         </div>
       </footer>
+
+      {/* Contact Modal */}
+      <ContactModal isOpen={contactOpen} onClose={handleCloseContact} />
 
       {/* Legal Policy Modal */}
       {activeLegal && LEGAL_DOCS[activeLegal] && (

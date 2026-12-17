@@ -33,6 +33,13 @@ const {
   safeFetch,
   sanitizeExternalHttpUrl,
   assertAllowedImageProxyUrl,
+  CONTACT_ROLES,
+  validatePublicFormHeaders,
+  hashClientIp,
+  parseJsonBody,
+  validateBriefingPayload,
+  validateContactPayload,
+  buildContactEmailPayload,
 } = require('../functions/securityHelpers.js');
 const {
   MAX_INLINE_DATA_URL_CHARS,
@@ -1029,5 +1036,231 @@ describe('Public Leaderboard Preview Sanitizer & Cloud Function Security', () =>
     expect(hasPreviewRelevantChange(base, { ...base, isHidden: true })).toBe(true);
     expect(hasPreviewRelevantChange(base, { ...base, name: 'Taylor Updated' })).toBe(true);
     expect(hasPreviewRelevantChange(base, { ...base, avatar: 'https://cdn.example.com/new.jpg' })).toBe(true);
+  });
+});
+
+describe('Public Footer Endpoints — subscribeBriefing & sendContactEmail Hardening', () => {
+  it('exports subscribeBriefing and sendContactEmail onRequest endpoints without wildcard cors: true', () => {
+    expect(typeof functionsExports.subscribeBriefing).toBe('function');
+    expect(typeof functionsExports.sendContactEmail).toBe('function');
+    expect(functionsExports.subscribeBriefing?.__endpoint?.cors).not.toBe(true);
+    expect(functionsExports.sendContactEmail?.__endpoint?.cors).not.toBe(true);
+  });
+
+  it('hashClientIp extracts rightmost x-forwarded-for IP so spoofed leftmost values cannot bypass rate limits', () => {
+    const spoofed = hashClientIp({
+      headers: { 'x-forwarded-for': '198.51.100.99, 203.0.113.10' },
+    });
+    const spoofedArray = hashClientIp({
+      headers: { 'x-forwarded-for': ['198.51.100.99', ' 203.0.113.10 , '] },
+    });
+    const realIp = hashClientIp({ headers: { 'x-forwarded-for': '203.0.113.10' } });
+    const fakeLeftIp = hashClientIp({ headers: { 'x-forwarded-for': '198.51.100.99' } });
+    const socketFallback = hashClientIp({ ip: '198.51.100.22' });
+
+    expect(spoofed).toBe(realIp);
+    expect(spoofedArray).toBe(realIp);
+    expect(spoofed).not.toBe(fakeLeftIp);
+    expect(realIp).toHaveLength(32);
+    expect(realIp).not.toContain('203.0.113.10');
+    expect(socketFallback).not.toBe(realIp);
+  });
+
+  it('validatePublicFormHeaders enforces allowlisted origins and JSON Content-Type', () => {
+    const origins = ['https://www.rushlineratings.com', /^https:\/\/preview-[a-z0-9-]+\.rushlineratings\.com$/];
+
+    expect(
+      validatePublicFormHeaders(
+        {
+          headers: {
+            origin: 'https://www.rushlineratings.com',
+            'content-type': 'application/json; charset=utf-8',
+          },
+        },
+        origins
+      )
+    ).toEqual({ ok: true });
+
+    expect(
+      validatePublicFormHeaders(
+        {
+          headers: {
+            origin: 'https://preview-pr12.rushlineratings.com',
+            'content-type': 'APPLICATION/JSON; charset=utf-8',
+          },
+        },
+        origins
+      )
+    ).toEqual({ ok: true });
+
+    expect(
+      validatePublicFormHeaders(
+        {
+          headers: {
+            origin: 'https://evil.example.com',
+            'content-type': 'application/json',
+          },
+        },
+        origins
+      )
+    ).toMatchObject({ status: 403, error: 'Forbidden origin.' });
+
+    expect(
+      validatePublicFormHeaders(
+        {
+          headers: {
+            origin: 'https://www.rushlineratings.com',
+            'content-type': 'text/plain',
+          },
+        },
+        origins
+      )
+    ).toMatchObject({ status: 415, error: 'Content-Type must be application/json.' });
+
+    expect(
+      validatePublicFormHeaders(
+        {
+          headers: {
+            origin: 'https://www.rushlineratings.com',
+          },
+        },
+        origins
+      )
+    ).toMatchObject({ status: 415, error: 'Content-Type must be application/json.' });
+
+    expect(
+      validatePublicFormHeaders(
+        {
+          headers: {
+            'content-type': 'application/json',
+          },
+        },
+        origins
+      )
+    ).toEqual({ ok: true });
+  });
+
+  it('parseJsonBody parses plain objects and JSON strings safely, rejecting arrays and malformed JSON', () => {
+    expect(parseJsonBody({ body: { email: 'a@b.com' } })).toEqual({ email: 'a@b.com' });
+    expect(parseJsonBody({ body: '{"email":"a@b.com"}' })).toEqual({ email: 'a@b.com' });
+    expect(parseJsonBody({ body: '[1,2,3]' })).toBeNull();
+    expect(parseJsonBody({ body: '{bad-json' })).toBeNull();
+  });
+
+  it('validateBriefingPayload handles honeypot, normalizes valid email, and rejects invalid/CR-LF/oversized emails', () => {
+    expect(validateBriefingPayload({ email: 'bot@spam.com', website: 'https://spam.example' })).toEqual({
+      honeypot: true,
+    });
+    expect(validateBriefingPayload({ email: '  Parent@Example.COM  ', website: '' })).toEqual({
+      honeypot: false,
+      email: 'parent@example.com',
+    });
+
+    for (const bad of [
+      '',
+      'not-an-email',
+      'a@b',
+      'user@example.com\r\nBcc: evil@example.com',
+      `${'a'.repeat(245)}@example.com`,
+      null,
+    ]) {
+      const res = validateBriefingPayload({ email: bad, website: '' });
+      expect(res.honeypot).toBe(false);
+      expect(typeof res.error).toBe('string');
+    }
+  });
+
+  it('validateContactPayload enforces honeypot, name CR/LF stripping, role allowlist, and message bounds (10-2000)', () => {
+    expect(
+      validateContactPayload({
+        name: 'Bot',
+        email: 'bot@example.com',
+        role: 'Parent',
+        message: 'Spam message payload here',
+        website: 'http://bot.invalid',
+      })
+    ).toEqual({ honeypot: true });
+
+    const ok = validateContactPayload({
+      name: '  Coach\r\nJordan  ',
+      email: '  Coach@School.EDU ',
+      role: 'College Coach',
+      message: '  Interested in attending the upcoming NJ clinic.  ',
+      website: '',
+    });
+    expect(ok).toEqual({
+      honeypot: false,
+      data: {
+        name: 'Coach Jordan',
+        email: 'coach@school.edu',
+        role: 'College Coach',
+        message: 'Interested in attending the upcoming NJ clinic.',
+      },
+    });
+
+    expect(CONTACT_ROLES).toEqual([
+      'Athlete',
+      'Parent',
+      'College Coach',
+      'Event / Clinic Organizer',
+      'General Inquiry',
+    ]);
+
+    expect(
+      validateContactPayload({
+        name: 'A'.repeat(101),
+        email: 'ok@example.com',
+        role: 'Parent',
+        message: 'Valid message length here.',
+      }).error
+    ).toBeTruthy();
+
+    expect(
+      validateContactPayload({
+        name: 'Valid Name',
+        email: 'ok@example.com',
+        role: 'Unknown Role',
+        message: 'Valid message length here.',
+      }).error
+    ).toBeTruthy();
+
+    expect(
+      validateContactPayload({
+        name: 'Valid Name',
+        email: 'ok@example.com',
+        role: 'Athlete',
+        message: 'Too short',
+      }).error
+    ).toBeTruthy();
+
+    expect(
+      validateContactPayload({
+        name: 'Valid Name',
+        email: 'ok@example.com',
+        role: 'Athlete',
+        message: 'M'.repeat(2001),
+      }).error
+    ).toBeTruthy();
+  });
+
+  it('buildContactEmailPayload builds plain-text Resend payload with sanitized headers and zero HTML', () => {
+    const payload = buildContactEmailPayload({
+      name: 'Taylor Parent',
+      email: 'taylor@example.com',
+      role: 'Parent',
+      message: 'Question about clinic registration & profile verification.',
+      now: new Date('2026-12-16T18:00:00.000Z'),
+    });
+
+    expect(payload.from).toBe('RushLine Ratings <noreply@rushlineratings.com>');
+    expect(payload.to).toEqual(['support@rushlineratings.com']);
+    expect(payload.reply_to).toBe('taylor@example.com');
+    expect(payload.subject).toBe('[RushLine Contact - Parent] Taylor Parent');
+    expect(payload.html).toBeUndefined();
+    expect(payload.text).toContain('Name: Taylor Parent');
+    expect(payload.text).toContain('Email: taylor@example.com');
+    expect(payload.text).toContain('Role / Topic: Parent');
+    expect(payload.text).toContain('Timestamp (UTC): 2026-12-16T18:00:00.000Z');
+    expect(payload.text).toContain('Question about clinic registration & profile verification.');
   });
 });
