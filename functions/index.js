@@ -32,6 +32,9 @@ const {
   validateBriefingPayload,
   validateContactPayload,
   buildContactEmailPayload,
+  generateServerAccessCode,
+  validateSelfSignupPayload,
+  buildWelcomeEmailPayload,
 } = require("./securityHelpers");
 const {
   hasPreviewRelevantChange,
@@ -1815,6 +1818,241 @@ exports.sendContactEmail = onRequest(
         ok: false,
         error: "Unable to send your message right now. Please email support@rushlineratings.com directly.",
       });
+    }
+  }
+);
+
+// --- 16. SELF-REGISTRATION FOR FREE ATHLETE / PARENT PROFILES ---
+exports.registerSelfSignupProfile = onCall(
+  { cors: ALLOWED_ORIGINS, maxInstances: 10 },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Authentication required to create a profile.");
+    }
+
+    const uid = request.auth.uid;
+    const callerEmail =
+      typeof request.auth.token?.email === "string"
+        ? request.auth.token.email.trim().toLowerCase()
+        : "";
+    if (!callerEmail) {
+      throw new HttpsError(
+        "failed-precondition",
+        "Authenticated account must have an email address."
+      );
+    }
+
+    const validated = validateSelfSignupPayload(request.data || {});
+
+    await enforceRateLimit(db, `selfSignup_${uid}`, {
+      maxRequests: 5,
+      windowMs: 60 * 60 * 1000,
+      uid,
+      message: "Too many registration attempts. Please try again later.",
+    });
+
+    const collectionName = validated.role === "parent" ? "parents" : "athletes";
+    const userDocRef = db.doc(`artifacts/${validated.appId}/public/data/${collectionName}/${uid}`);
+    const athleteUserRef = db.doc(`artifacts/${validated.appId}/public/data/athletes/${uid}`);
+    const parentUserRef = db.doc(`artifacts/${validated.appId}/public/data/parents/${uid}`);
+    const recruiterUserRef = db.doc(`artifacts/${validated.appId}/public/data/recruiters/${uid}`);
+    const playersColRef = db.collection(`artifacts/${validated.appId}/public/data/players`);
+    const now = Date.now();
+    const generatedAccessCode = generateServerAccessCode();
+
+    try {
+      const result = await db.runTransaction(async (tx) => {
+        const [athleteUserSnap, parentUserSnap, recruiterUserSnap] = await Promise.all([
+          tx.get(athleteUserRef),
+          tx.get(parentUserRef),
+          tx.get(recruiterUserRef),
+        ]);
+
+        if (recruiterUserSnap.exists) {
+          throw new HttpsError(
+            "failed-precondition",
+            "Recruiter accounts cannot self-register an athlete profile."
+          );
+        }
+
+        for (const existingSnap of [athleteUserSnap, parentUserSnap]) {
+          if (existingSnap.exists) {
+            const existing = existingSnap.data() || {};
+            if (typeof existing.linkedAthleteId === "string" && existing.linkedAthleteId.trim()) {
+              return {
+                athleteId: existing.linkedAthleteId.trim(),
+                alreadyRegistered: true,
+              };
+            }
+          }
+        }
+
+        const newPlayerRef = playersColRef.doc();
+        const newPiiRef = getPlayerPiiRef(validated.appId, newPlayerRef.id);
+
+        // Public player doc: strictly NON-PII fields, explicit isVerified: false
+        const publicPlayerDoc = {
+          name: validated.athleteName,
+          primaryPos: validated.primaryPos,
+          gradYear: validated.gradYear,
+          city: validated.city,
+          state: validated.state,
+          externalClub: validated.externalClub,
+          isVerified: false,
+          isHidden: false,
+          profileHidden: false,
+          metrics: {},
+          combineHistory: [],
+          views: 0,
+          athleteUid: validated.role === "athlete" ? uid : null,
+          guardianUid: validated.role === "parent" ? uid : null,
+          hasGuardianEmail: Boolean(
+            validated.role === "parent" ? callerEmail : validated.guardianEmail
+          ),
+          createdAt: now,
+          updatedAt: now,
+        };
+
+        // Private minor PII doc: contact details & family access code isolated here ONLY
+        const privatePiiDoc = {
+          accessCode: generatedAccessCode,
+          athleteUid: validated.role === "athlete" ? uid : null,
+          guardianUid: validated.role === "parent" ? uid : null,
+          athleteEmail: validated.role === "athlete" ? callerEmail : "",
+          guardianEmail:
+            validated.role === "parent" ? callerEmail : validated.guardianEmail,
+          guardianName:
+            validated.role === "parent" ? validated.fullName : validated.guardianName,
+          athletePhone: validated.role === "athlete" ? validated.phone : "",
+          guardianPhone: validated.role === "parent" ? validated.phone : "",
+          updatedAt: now,
+        };
+        if (
+          validated.role === "parent" &&
+          (validated.address || validated.city || validated.state || validated.zip)
+        ) {
+          privatePiiDoc.familyAddress = {
+            address: validated.address,
+            city: validated.city,
+            state: validated.state,
+            zip: validated.zip,
+          };
+        }
+
+        tx.set(newPlayerRef, publicPlayerDoc);
+        tx.set(newPiiRef, privatePiiDoc);
+        tx.set(userDocRef, {
+          email: callerEmail,
+          uid,
+          role: validated.role,
+          fullName: validated.fullName,
+          phone: validated.phone,
+          linkedAthleteId: newPlayerRef.id,
+          linkedAt: now,
+          selfRegistered: true,
+        });
+
+        return {
+          athleteId: newPlayerRef.id,
+          alreadyRegistered: false,
+        };
+      });
+
+      return {
+        success: true,
+        athleteId: result.athleteId,
+        role: validated.role,
+        alreadyRegistered: result.alreadyRegistered,
+      };
+    } catch (err) {
+      logger.error("registerSelfSignupProfile Error:", err);
+      if (err instanceof HttpsError) throw err;
+      throw new HttpsError("internal", "Unable to create your profile right now.");
+    }
+  }
+);
+
+// --- 17. BRANDED WELCOME / CONFIRMATION EMAIL (RESEND) ---
+exports.sendWelcomeEmail = onCall(
+  {
+    cors: ALLOWED_ORIGINS,
+    maxInstances: 10,
+    secrets: [resendApiKey],
+  },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Authentication required.");
+    }
+
+    const uid = request.auth.uid;
+    const callerEmail =
+      typeof request.auth.token?.email === "string"
+        ? request.auth.token.email.trim().toLowerCase()
+        : "";
+    if (!callerEmail) {
+      return { ok: false, skipped: true };
+    }
+
+    const rawRole = typeof request.data?.role === "string" ? request.data.role.trim().toLowerCase() : "athlete";
+    const role = ["athlete", "parent", "recruiter"].includes(rawRole) ? rawRole : "athlete";
+    const name = sanitizeOptionalString(request.data?.name, "name", 120);
+
+    try {
+      await enforceRateLimit(db, `welcomeEmail_${uid}`, {
+        maxRequests: 2,
+        windowMs: 24 * 60 * 60 * 1000,
+        uid,
+        message: "Welcome email already sent recently.",
+      });
+    } catch (err) {
+      if (err instanceof HttpsError && err.code === "resource-exhausted") {
+        return { ok: true, deduplicated: true };
+      }
+      logger.error("sendWelcomeEmail rate limit error", { message: err?.message });
+      return { ok: false };
+    }
+
+    let apiKey = "";
+    try {
+      apiKey = String(resendApiKey.value() || "").trim();
+    } catch {
+      apiKey = "";
+    }
+    if (!apiKey) {
+      logger.warn("sendWelcomeEmail skipped: RESEND_API_KEY secret unavailable");
+      return { ok: false, skipped: true };
+    }
+
+    try {
+      const payload = buildWelcomeEmailPayload({
+        role,
+        name,
+        email: callerEmail,
+      });
+
+      const upstream = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(10000),
+      });
+
+      if (upstream.ok) {
+        return { ok: true };
+      }
+
+      logger.error("sendWelcomeEmail upstream failure", { status: upstream.status });
+      return { ok: false };
+    } catch (err) {
+      logger.error("sendWelcomeEmail request error", {
+        name: err?.name,
+        message: err?.message,
+      });
+      return { ok: false };
     }
   }
 );

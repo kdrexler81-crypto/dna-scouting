@@ -1,6 +1,6 @@
 // src/pages/RecruiterPortal.jsx
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, Link } from 'react-router-dom';
 import { collection, query, where, onSnapshot, doc, updateDoc, getDocs } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import {
@@ -18,7 +18,9 @@ import {
 import { Search, LayoutDashboard, GitCompare, Building, Star, Heart, MessageSquare, AtSign, Video, GripVertical, X, Send, Loader2, Shield, Download, Check, CheckCheck, Clock, HelpCircle, ArrowUpDown } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { TutorialModal } from '../components/TutorialModal';
+import { EmailVerificationBanner } from '../components/EmailVerificationBanner';
 import { VerificationBadge } from '../components/VerificationBadge';
+import { SUPPORT_EMAIL } from '../config/site';
 import { isAthleteVerified, getVerifiedEventAttribution } from '../config/verification';
 import { getBestEverMetrics, parsePositiveNumber } from '../utils/bestMetrics';
 import { safeHttpUrl } from '../utils/safeUrl';
@@ -372,7 +374,8 @@ const QuickDropZone = ({ id, label, tone = 'blue' }) => {
 
 
 export const RecruiterPortal = ({ onSelect }) => {
-  const { app, appId, db, players: allPlayers, recruiterData } = useApp();
+  const { app, appId, db, players: allPlayers, recruiterData, setRecruiterData } = useApp();
+  const isApprovedScout = recruiterData?.approved === true;
   const players = useMemo(
     () => (allPlayers || []).filter((p) => p.isHidden !== true),
     [allPlayers]
@@ -501,7 +504,7 @@ export const RecruiterPortal = ({ onSelect }) => {
       return true;
     }
   }, [tutorialStorageKey, dismissedTutorialKeys]);
-  const isTutorialOpen = manualTutorialOpen || !hasSeenTutorial;
+  const isTutorialOpen = isApprovedScout && (manualTutorialOpen || !hasSeenTutorial);
 
   const handleCloseTutorial = () => {
     if (tutorialStorageKey) {
@@ -541,10 +544,13 @@ export const RecruiterPortal = ({ onSelect }) => {
   useEffect(() => {
     if (!recruiterData?.uid || !db) return;
     
-    // 1. Listen to Board Data & Private Scout Notes
+    // 1. Listen to Board Data, Private Scout Notes & live approval status
     const unsubBoard = onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'recruiters', recruiterData.uid), (docSnap) => {
       if (docSnap.exists()) {
         const data = docSnap.data();
+        if (data.approved !== recruiterData?.approved && setRecruiterData) {
+          setRecruiterData({ ...data, uid: recruiterData.uid });
+        }
         if (data.board) {
           setBoardData({
             priority: Array.isArray(data.board.priority) ? data.board.priority : [],
@@ -558,16 +564,21 @@ export const RecruiterPortal = ({ onSelect }) => {
       }
     });
 
-    // 2. Listen to active Threads for this scout
-    const threadsQuery = query(collection(db, 'artifacts', appId, 'public', 'data', 'threads'), where("scoutId", "==", recruiterData.uid));
-    const unsubThreads = onSnapshot(threadsQuery, (snap) => {
-      const th = []; snap.forEach(doc => th.push({ id: doc.id, ...doc.data() }));
-      th.sort((a,b) => b.lastUpdate - a.lastUpdate);
-      setThreads(th);
-    });
+    // 2. Listen to active Threads ONLY once scout is approved (firestore.rules enforces isApprovedScout())
+    let unsubThreads = () => {};
+    if (isApprovedScout) {
+      const threadsQuery = query(collection(db, 'artifacts', appId, 'public', 'data', 'threads'), where("scoutId", "==", recruiterData.uid));
+      unsubThreads = onSnapshot(threadsQuery, (snap) => {
+        const th = []; snap.forEach(doc => th.push({ id: doc.id, ...doc.data() }));
+        th.sort((a,b) => b.lastUpdate - a.lastUpdate);
+        setThreads(th);
+      });
+    } else {
+      setThreads([]);
+    }
 
     return () => { unsubBoard(); unsubThreads(); };
-  }, [recruiterData, db, appId]);
+  }, [recruiterData?.uid, recruiterData?.approved, isApprovedScout, db, appId, setRecruiterData]);
 
   useEffect(() => {
     if (!recruiterData?.school || !db) return;
@@ -1017,6 +1028,76 @@ export const RecruiterPortal = ({ onSelect }) => {
 
   const totalBoardCount = boardData.priority.length + boardData.interested.length + boardData.pass.length;
 
+  if (!isApprovedScout) {
+    return (
+      <div className="w-full max-w-[1100px] mx-auto px-4 py-8 sm:py-12 animate-in fade-in">
+        <EmailVerificationBanner />
+        <div
+          data-testid="scout-pending-approval"
+          className="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden"
+        >
+          <div className="bg-[#0A192F] px-6 py-6 sm:px-8 border-b-2 border-[#00E5FF] flex items-center gap-4">
+            <div className="p-3.5 rounded-2xl bg-[#132F4C] border border-[#00E5FF]/40 text-[#00E5FF] shrink-0">
+              <Clock size={26} aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#00E5FF]">
+                College Coach Verification
+              </p>
+              <h1 className="text-xl sm:text-2xl font-extrabold text-white uppercase tracking-tight font-display">
+                Scout Account Pending Admin Approval
+              </h1>
+            </div>
+          </div>
+
+          <div className="p-6 sm:p-8 space-y-6">
+            <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 sm:p-5 space-y-1.5">
+              <p className="text-sm font-bold text-[#0A192F]">
+                Registered Program: {recruiterData?.school || 'College Program'}
+              </p>
+              <p className="text-xs text-slate-600">
+                Coach: <span className="font-semibold text-[#0A192F]">{recruiterData?.name || 'College Coach'}</span>{' '}
+                • Verified .edu Email:{' '}
+                <span className="font-semibold text-[#0A192F]">{recruiterData?.email}</span>
+              </p>
+            </div>
+
+            <div className="space-y-2 text-sm text-slate-600 leading-relaxed">
+              <p>
+                Your .edu recruiter registration has been received. To protect minor athletes and maintain NCAA/NAIA
+                compliance, RushLine staff verify every college coaching account before unlocking full prospect
+                databases, compliance inbox messaging, and program claim tools.
+              </p>
+              <p>
+                Once approved, this page unlocks automatically—no need to create another account. Need expedited
+                verification? Email{' '}
+                <a href={`mailto:${SUPPORT_EMAIL}`} className="font-bold text-[#007A99] hover:underline">
+                  {SUPPORT_EMAIL}
+                </a>
+                .
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+              <Link
+                to="/colleges"
+                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0A192F] hover:bg-[#132F4C] text-white text-xs font-extrabold uppercase tracking-wider inline-flex items-center justify-center transition-colors"
+              >
+                Browse College Directory
+              </Link>
+              <Link
+                to="/events"
+                className="min-h-[44px] px-5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-[#0A192F] text-xs font-extrabold uppercase tracking-wider inline-flex items-center justify-center transition-colors"
+              >
+                View Upcoming Combines
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <DndContext
       sensors={sensors}
@@ -1026,6 +1107,7 @@ export const RecruiterPortal = ({ onSelect }) => {
       onDragEnd={handleDragEnd}
     >
       <div className="w-full max-w-[1600px] mx-auto p-4 py-8 animate-in fade-in relative overflow-x-clip box-border">
+        <EmailVerificationBanner />
         <div className="bg-[#0A192F] rounded-2xl p-8 shadow-xl flex flex-col md:flex-row justify-between items-center gap-6 mb-8 border border-[#132F4C]">
           <div className="flex items-center gap-5">
             <div className="p-4 bg-[#132F4C] border border-[#00E5FF]/35 rounded-2xl"><Building size={28} className="text-[#00E5FF]" /></div>

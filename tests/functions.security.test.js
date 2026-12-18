@@ -40,6 +40,9 @@ const {
   validateBriefingPayload,
   validateContactPayload,
   buildContactEmailPayload,
+  generateServerAccessCode,
+  validateSelfSignupPayload,
+  buildWelcomeEmailPayload,
 } = require('../functions/securityHelpers.js');
 const {
   MAX_INLINE_DATA_URL_CHARS,
@@ -822,6 +825,8 @@ describe('Pass 4.1 Pre-Deploy Hardening — markMessageRead Approval Gate & Expl
       'importSeasonStats',
       'adminDeleteUser',
       'backfillLeaderboardPreview',
+      'registerSelfSignupProfile',
+      'sendWelcomeEmail',
     ];
     for (const fnName of activeCallables) {
       const corsOpt = functionsExports[fnName]?.__endpoint?.callableTrigger
@@ -1262,5 +1267,145 @@ describe('Public Footer Endpoints — subscribeBriefing & sendContactEmail Harde
     expect(payload.text).toContain('Role / Topic: Parent');
     expect(payload.text).toContain('Timestamp (UTC): 2026-12-16T18:00:00.000Z');
     expect(payload.text).toContain('Question about clinic registration & profile verification.');
+  });
+
+  it('exports registerSelfSignupProfile and sendWelcomeEmail callables without wildcard cors: true', () => {
+    expect(typeof functionsExports.registerSelfSignupProfile).toBe('function');
+    expect(typeof functionsExports.sendWelcomeEmail).toBe('function');
+    expect(functionsExports.registerSelfSignupProfile?.__endpoint?.cors).not.toBe(true);
+    expect(functionsExports.sendWelcomeEmail?.__endpoint?.cors).not.toBe(true);
+  });
+
+  it('generateServerAccessCode produces 10-char unambiguous uppercase codes', () => {
+    const code = generateServerAccessCode();
+    expect(code).toMatch(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{10}$/);
+  });
+
+  it('validateSelfSignupPayload validates Athlete and Parent inputs and rejects unsafe/invalid fields', () => {
+    const athleteOk = validateSelfSignupPayload({
+      appId: 'demo-dna-app',
+      role: 'athlete',
+      fullName: '  Maya\r\nRodriguez  ',
+      gradYear: '2028',
+      primaryPos: 'qb',
+      state: 'nj',
+      city: 'Morristown',
+      highSchoolOrClub: 'DNA Flag',
+      phone: '555-123-4567',
+      guardianEmail: 'Parent@Example.COM',
+    });
+    expect(athleteOk).toMatchObject({
+      appId: 'demo-dna-app',
+      role: 'athlete',
+      fullName: 'Maya Rodriguez',
+      athleteName: 'Maya Rodriguez',
+      gradYear: 2028,
+      primaryPos: 'QB',
+      state: 'NJ',
+      city: 'Morristown',
+      externalClub: 'DNA Flag',
+      phone: '555-123-4567',
+      guardianEmail: 'parent@example.com',
+    });
+
+    const parentOk = validateSelfSignupPayload({
+      appId: 'demo-dna-app',
+      role: 'parent',
+      fullName: 'Jordan Smith',
+      athleteName: 'Taylor Smith',
+      gradYear: 2029,
+      primaryPos: 'WR',
+      state: 'FL',
+    });
+    expect(parentOk.athleteName).toBe('Taylor Smith');
+    expect(parentOk.fullName).toBe('Jordan Smith');
+
+    expect(() =>
+      validateSelfSignupPayload({
+        appId: '../evil',
+        role: 'athlete',
+        fullName: 'Maya',
+        gradYear: 2028,
+        primaryPos: 'QB',
+        state: 'NJ',
+      })
+    ).toThrow(/Invalid appId/);
+
+    expect(() =>
+      validateSelfSignupPayload({
+        appId: 'demo-dna-app',
+        role: 'admin',
+        fullName: 'Maya',
+        gradYear: 2028,
+        primaryPos: 'QB',
+        state: 'NJ',
+      })
+    ).toThrow(/Invalid role/);
+
+    expect(() =>
+      validateSelfSignupPayload({
+        appId: 'demo-dna-app',
+        role: 'athlete',
+        fullName: 'Maya',
+        gradYear: 2010,
+        primaryPos: 'QB',
+        state: 'NJ',
+      })
+    ).toThrow(/graduation year/i);
+
+    expect(() =>
+      validateSelfSignupPayload({
+        appId: 'demo-dna-app',
+        role: 'athlete',
+        fullName: 'Maya',
+        gradYear: 2028,
+        primaryPos: 'QB',
+        state: 'New Jersey',
+      })
+    ).toThrow(/2-letter state/i);
+
+    expect(() =>
+      validateSelfSignupPayload({
+        appId: 'demo-dna-app',
+        role: 'athlete',
+        fullName: 'Maya',
+        gradYear: 2028,
+        primaryPos: 'QB',
+        state: 'NJ',
+        guardianEmail: 'bad-email',
+      })
+    ).toThrow(/parent\/guardian email/i);
+  });
+
+  it('buildWelcomeEmailPayload builds escaped role-tailored Resend payloads with RushLine sender & support reply-to', () => {
+    const athleteMail = buildWelcomeEmailPayload({
+      role: 'athlete',
+      name: '<script>alert(1)</script> Maya',
+      email: 'Maya@Example.com',
+    });
+    expect(athleteMail.from).toBe('RushLine Ratings <noreply@rushlineratings.com>');
+    expect(athleteMail.to).toEqual(['maya@example.com']);
+    expect(athleteMail.reply_to).toBe('support@rushlineratings.com');
+    expect(athleteMail.html).not.toContain('<script>');
+    expect(athleteMail.html).toContain('&lt;script&gt;alert(1)&lt;/script&gt; Maya');
+    expect(athleteMail.html).toContain('https://www.rushlineratings.com/athlete');
+    expect(athleteMail.html).toContain('https://www.rushlineratings.com/colleges');
+    expect(athleteMail.text).toContain('support@rushlineratings.com');
+
+    const parentMail = buildWelcomeEmailPayload({
+      role: 'parent',
+      name: 'Jordan Parent',
+      email: 'parent@example.com',
+    });
+    expect(parentMail.html).toContain('https://www.rushlineratings.com/parent');
+    expect(parentMail.html).toContain('https://www.rushlineratings.com/guides/recruiting-timeline');
+
+    const recruiterMail = buildWelcomeEmailPayload({
+      role: 'recruiter',
+      name: 'Coach Miller',
+      email: 'coach@university.edu',
+    });
+    expect(recruiterMail.html).toContain('https://www.rushlineratings.com/scout');
+    expect(recruiterMail.html).toContain('support@rushlineratings.com');
   });
 });

@@ -1225,4 +1225,49 @@ test.describe('RushLine Ratings — Production Build QC Gate', () => {
     expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
     expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
   });
+
+  test('dedicated /signup route supports athlete/parent/recruiter tabs, .edu inline guard, LoginModal CTA routing, and 390x844 mobile zero-overflow', async ({ page }) => {
+    const pageErrors = [];
+    const consoleErrors = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' && !isBenignExternalResourceError(msg)) {
+        const loc = msg.location()?.url ? ` (${msg.location().url})` : '';
+        consoleErrors.push(`${msg.text()}${loc}`);
+      }
+    });
+
+    // Desktop checks across all 3 role query params
+    for (const role of ['athlete', 'parent', 'recruiter']) {
+      await page.goto(`/signup?role=${role}`, { waitUntil: 'domcontentloaded' });
+      await expect(page.getByTestId(`signup-role-${role}`)).toHaveAttribute('aria-selected', 'true');
+      await expect(page.getByTestId('signup-trust-microcopy')).toBeVisible();
+    }
+
+    // Recruiter tab blocks mismatched passwords and non-.edu email inline without hitting Firebase Auth
+    await page.locator('#signup-coach-name').fill('Coach Example');
+    await page.locator('#signup-coach-title').fill('Head Coach');
+    await page.locator('#signup-email').fill('coach@gmail.com');
+    await page.locator('#signup-password').fill('ValidPass123!');
+    await page.locator('#signup-confirm-password').fill('DifferentPass123!');
+    await page.getByTestId('signup-submit').click();
+    await expect(page.getByTestId('signup-error')).toContainText(/Passwords do not match\./i);
+
+    await page.locator('#signup-confirm-password').fill('ValidPass123!');
+    await page.getByTestId('signup-submit').click();
+    await expect(page.getByTestId('signup-error')).toContainText(/valid \.edu university email/i);
+
+    // Mobile 390x844 zero-overflow check on /signup?role=athlete
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/signup?role=athlete', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('signup-submit')).toBeVisible();
+    const overflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.innerWidth);
+
+    expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+    expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+  });
 });

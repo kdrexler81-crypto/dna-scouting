@@ -1,5 +1,5 @@
 // src/context/AppContext.jsx
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator, onAuthStateChanged } from 'firebase/auth';
 import { getFirestore, collection, doc, getDoc, getDocs, query, where, onSnapshot, connectFirestoreEmulator } from 'firebase/firestore';
@@ -98,6 +98,25 @@ export const AppProvider = ({ children }) => {
   const [authRole, setAuthRole] = useState(null);
   const [recruiterData, setRecruiterData] = useState(null);
   const [familyData, setFamilyData] = useState(null);
+  const signupInProgressRef = useRef(false);
+
+  const beginSignup = useCallback(() => {
+    signupInProgressRef.current = true;
+  }, []);
+
+  const completeSignup = useCallback(({ user, role, recruiter = null, family = null }) => {
+    signupInProgressRef.current = false;
+    if (user) setAuthUser(user);
+    setAuthRole(role || null);
+    setRecruiterData(role === 'recruiter' ? recruiter : null);
+    setFamilyData(role === 'parent' || role === 'athlete' ? family : null);
+    setAuthLoading(false);
+  }, []);
+
+  const cancelSignup = useCallback(() => {
+    signupInProgressRef.current = false;
+    setAuthLoading(false);
+  }, []);
 
   // Track live Firebase Auth state & derive verified role from claims + Firestore
   useEffect(() => {
@@ -130,6 +149,12 @@ export const AppProvider = ({ children }) => {
       if (!u) {
         clearSessionAuth();
         if (!cancelled && currentSeq === seq) setAuthLoading(false);
+        return;
+      }
+
+      // While SignupPage is atomically writing the role/profile documents right after
+      // createUserWithEmailAndPassword, avoid racing and clearing authRole to null.
+      if (signupInProgressRef.current) {
         return;
       }
 
@@ -171,7 +196,7 @@ export const AppProvider = ({ children }) => {
           ]);
           if (cancelled || currentSeq !== seq) return;
 
-          if (recSnap?.exists() && recSnap.data()?.role === 'recruiter' && recSnap.data()?.approved === true) {
+          if (recSnap?.exists() && recSnap.data()?.role === 'recruiter') {
             setAuthRole('recruiter');
             setRecruiterData({ ...recSnap.data(), uid: u.uid });
             setFamilyData(null);
@@ -240,15 +265,15 @@ export const AppProvider = ({ children }) => {
           }
         }
 
-        // Signed in but no verified role (e.g., pending unapproved scout or unlinked user)
-        if (!cancelled && currentSeq === seq) {
+        // Signed in but no verified role (e.g., unlinked user)
+        if (!cancelled && currentSeq === seq && !signupInProgressRef.current) {
           setAuthRole(null);
           setRecruiterData(null);
           setFamilyData(null);
           setAuthLoading(false);
         }
       } catch {
-        if (!cancelled && currentSeq === seq) {
+        if (!cancelled && currentSeq === seq && !signupInProgressRef.current) {
           setAuthRole(null);
           setRecruiterData(null);
           setFamilyData(null);
@@ -441,7 +466,8 @@ export const AppProvider = ({ children }) => {
     authUser, authLoading,
     authRole, setAuthRole,
     recruiterData, setRecruiterData,
-    familyData, setFamilyData
+    familyData, setFamilyData,
+    beginSignup, completeSignup, cancelSignup
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

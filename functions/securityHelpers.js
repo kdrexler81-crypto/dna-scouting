@@ -1069,6 +1069,286 @@ function buildContactEmailPayload({ name, email, role, message, now = new Date()
   };
 }
 
+const ACCESS_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const ACCESS_CODE_LENGTH = 10;
+
+const SELF_SIGNUP_POSITIONS = Object.freeze([
+  "QB",
+  "WR",
+  "RB",
+  "DB",
+  "LB",
+  "RUSH",
+  "ATH",
+  "C",
+]);
+
+const WELCOME_EMAIL_ROLES = Object.freeze(["athlete", "parent", "recruiter"]);
+
+/**
+ * Generate a cryptographically random 10-character family access code.
+ */
+function generateServerAccessCode() {
+  const bytes = crypto.randomBytes(ACCESS_CODE_LENGTH);
+  let code = "";
+  for (let i = 0; i < ACCESS_CODE_LENGTH; i++) {
+    code += ACCESS_CODE_ALPHABET[bytes[i] % ACCESS_CODE_ALPHABET.length];
+  }
+  return code;
+}
+
+/**
+ * Validate self-registration payload for Athlete / Parent free signup.
+ * Enforces strict field bounds and strips CR/LF to prevent injection.
+ */
+function validateSelfSignupPayload(data) {
+  if (!data || typeof data !== "object") {
+    throw new HttpsError("invalid-argument", "Invalid registration payload.");
+  }
+
+  const appId = assertSafeId(data.appId, "appId");
+  const role = data.role;
+  if (role !== "athlete" && role !== "parent") {
+    throw new HttpsError("invalid-argument", "Invalid role. Expected 'athlete' or 'parent'.");
+  }
+
+  const rawFullName = typeof data.fullName === "string" ? data.fullName.replace(/[\r\n]+/g, " ").trim() : "";
+  if (!rawFullName || rawFullName.length > 120) {
+    throw new HttpsError("invalid-argument", "Please enter your full name (1-120 characters).");
+  }
+
+  const rawAthleteName =
+    role === "athlete"
+      ? rawFullName
+      : typeof data.athleteName === "string"
+      ? data.athleteName.replace(/[\r\n]+/g, " ").trim()
+      : "";
+  if (!rawAthleteName || rawAthleteName.length > 120) {
+    throw new HttpsError("invalid-argument", "Please enter the athlete's full name (1-120 characters).");
+  }
+
+  const gradYearNum = Number(String(data.gradYear ?? "").trim());
+  if (!Number.isInteger(gradYearNum) || gradYearNum < 2025 || gradYearNum > 2038) {
+    throw new HttpsError("invalid-argument", "Please select a valid graduation year (2025-2038).");
+  }
+
+  const primaryPos = typeof data.primaryPos === "string" ? data.primaryPos.trim().toUpperCase() : "";
+  if (!SELF_SIGNUP_POSITIONS.includes(primaryPos)) {
+    throw new HttpsError("invalid-argument", "Please select a valid primary position.");
+  }
+
+  const state = typeof data.state === "string" ? data.state.trim().toUpperCase() : "";
+  if (!/^[A-Z]{2}$/.test(state)) {
+    throw new HttpsError("invalid-argument", "Please enter a valid 2-letter state code.");
+  }
+
+  const city = sanitizeOptionalString(data.city, "city", 100);
+  const externalClub = sanitizeOptionalString(data.highSchoolOrClub ?? data.externalClub, "highSchoolOrClub", 150);
+  const phone = sanitizeOptionalString(data.phone, "phone", 40);
+  const address = sanitizeOptionalString(data.address, "address", 200);
+  const zip = sanitizeOptionalString(data.zip, "zip", 20);
+  const guardianName = sanitizeOptionalString(data.guardianName, "guardianName", 120);
+
+  let guardianEmail = "";
+  if (data.guardianEmail !== undefined && data.guardianEmail !== null && String(data.guardianEmail).trim() !== "") {
+    const parsedGuardianEmail = validateEmailInput(String(data.guardianEmail));
+    if (!parsedGuardianEmail) {
+      throw new HttpsError("invalid-argument", "Please enter a valid parent/guardian email address.");
+    }
+    guardianEmail = parsedGuardianEmail;
+  }
+
+  return {
+    appId,
+    role,
+    fullName: rawFullName,
+    athleteName: rawAthleteName,
+    gradYear: gradYearNum,
+    primaryPos,
+    state,
+    city,
+    externalClub,
+    phone,
+    address,
+    zip,
+    guardianName,
+    guardianEmail,
+  };
+}
+
+/**
+ * Build a role-tailored, mobile-friendly HTML + plain-text Resend welcome email payload.
+ */
+function buildWelcomeEmailPayload({ role, name, email }) {
+  const normalizedEmail = validateEmailInput(email);
+  if (!normalizedEmail) {
+    throw new HttpsError("invalid-argument", "A valid recipient email is required.");
+  }
+
+  const cleanRole = WELCOME_EMAIL_ROLES.includes(role) ? role : "athlete";
+  const cleanName = String(name || "")
+    .replace(/[\r\n]+/g, " ")
+    .trim()
+    .slice(0, 120);
+  const greetingName = cleanName || (cleanRole === "recruiter" ? "Coach" : "there");
+  const safeGreeting = escapeHtml(greetingName);
+
+  const roleConfigs = {
+    athlete: {
+      subject: "Welcome to RushLine Ratings — Your Athlete Locker Room Is Live",
+      eyebrow: "ATHLETE LOCKER ROOM",
+      headline: `Welcome to RushLine Ratings, ${greetingName}`,
+      intro:
+        "Your free Athlete Submitted profile is live right now. Complete your profile, share your film, and get ready for combine verification.",
+      ctaLabel: "Open Athlete Locker Room",
+      ctaUrl: "https://www.rushlineratings.com/athlete",
+      quickLinks: [
+        {
+          label: "Complete Your Profile & 10-Second Readiness Checklist",
+          url: "https://www.rushlineratings.com/athlete",
+        },
+        {
+          label: "Upload Highlight Film (Hudl, YouTube & Instagram Reels Guide)",
+          url: "https://www.rushlineratings.com/guides/film-guide",
+        },
+        {
+          label: "Browse the 320+ College Flag Football Directory",
+          url: "https://www.rushlineratings.com/colleges",
+        },
+        {
+          label: "Find an Official Combine to Earn Your RushLine Verified Shield",
+          url: "https://www.rushlineratings.com/events",
+        },
+      ],
+    },
+    parent: {
+      subject: "Welcome to RushLine Ratings — Your Parent Dashboard Is Ready",
+      eyebrow: "FAMILY COMPLIANCE DASHBOARD",
+      headline: `Welcome to RushLine Ratings, ${greetingName}`,
+      intro:
+        "Your parent account is active. You have full oversight over your athlete's profile, college coach messages, and recruiting milestones.",
+      ctaLabel: "Open Parent Dashboard",
+      ctaUrl: "https://www.rushlineratings.com/parent",
+      quickLinks: [
+        {
+          label: "Manage Athlete Profile & Compliance Inbox",
+          url: "https://www.rushlineratings.com/parent",
+        },
+        {
+          label: "Follow the 4-Year Flag Recruiting Timeline",
+          url: "https://www.rushlineratings.com/guides/recruiting-timeline",
+        },
+        {
+          label: "Browse the 320+ College Flag Football Directory",
+          url: "https://www.rushlineratings.com/colleges",
+        },
+        {
+          label: "Review NCAA, NAIA & NJCAA Eligibility Checklists",
+          url: "https://www.rushlineratings.com/guides/eligibility",
+        },
+      ],
+    },
+    recruiter: {
+      subject: "Welcome to RushLine Ratings — College Coach Portal Access",
+      eyebrow: "COLLEGE RECRUITER PORTAL",
+      headline: `Welcome to RushLine Ratings, ${greetingName}`,
+      intro:
+        "Thanks for registering with your .edu university address. Our staff reviews new college coach accounts quickly—once approved, your full prospect database, recruiting board, and program claim tools unlock automatically.",
+      ctaLabel: "Open Scout Portal",
+      ctaUrl: "https://www.rushlineratings.com/scout",
+      quickLinks: [
+        {
+          label: "Check Your Scout Portal Status & Claim Your Program",
+          url: "https://www.rushlineratings.com/scout",
+        },
+        {
+          label: "Explore the National Leaderboard & Verified Standards",
+          url: "https://www.rushlineratings.com/guides/verification-standards",
+        },
+        {
+          label: "View the 320+ School College Directory",
+          url: "https://www.rushlineratings.com/colleges",
+        },
+        {
+          label: "See Upcoming Verified Combines & Prospect Days",
+          url: "https://www.rushlineratings.com/events",
+        },
+      ],
+    },
+  };
+
+  const cfg = roleConfigs[cleanRole];
+  const linksHtml = cfg.quickLinks
+    .map(
+      (item) =>
+        `<li style="margin: 0 0 10px 0;"><a href="${item.url}" style="color: #007A99; font-weight: 600; text-decoration: none;">${escapeHtml(
+          item.label
+        )} &rarr;</a></li>`
+    )
+    .join("");
+  const linksText = cfg.quickLinks.map((item) => `- ${item.label}: ${item.url}`).join("\n");
+
+  const html = `<!doctype html>
+<html lang="en">
+  <body style="margin: 0; padding: 0; background-color: #f8fafc; font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0A192F;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f8fafc; padding: 24px 12px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 560px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden;">
+            <tr>
+              <td style="background-color: #0A192F; padding: 24px 28px; border-bottom: 3px solid #00E5FF;">
+                <p style="margin: 0 0 6px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #00E5FF; text-transform: uppercase;">${cfg.eyebrow}</p>
+                <h1 style="margin: 0; font-size: 22px; line-height: 1.25; font-weight: 800; color: #ffffff;">RushLine Ratings</h1>
+                <p style="margin: 4px 0 0 0; font-size: 11px; color: #B8C4D0; letter-spacing: 0.08em; text-transform: uppercase;">Powered by DNA Athletics</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 28px;">
+                <h2 style="margin: 0 0 12px 0; font-size: 19px; line-height: 1.3; font-weight: 800; color: #0A192F;">Hi ${safeGreeting},</h2>
+                <p style="margin: 0 0 20px 0; font-size: 14px; line-height: 1.6; color: #334155;">${escapeHtml(cfg.intro)}</p>
+                <p style="margin: 0 0 24px 0;">
+                  <a href="${cfg.ctaUrl}" style="display: inline-block; background-color: #007A99; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 13px 22px; border-radius: 10px;">${escapeHtml(cfg.ctaLabel)}</a>
+                </p>
+                <p style="margin: 0 0 10px 0; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #0A192F;">Quick-Start Links</p>
+                <ul style="margin: 0 0 22px 0; padding-left: 18px; font-size: 14px; line-height: 1.5; color: #334155;">
+                  ${linksHtml}
+                </ul>
+                <p style="margin: 0; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 12px; line-height: 1.6; color: #64748b;">
+                  Questions about profiles, verification, or college listings? Reply to this email or contact <a href="mailto:support@rushlineratings.com" style="color: #007A99; font-weight: 600; text-decoration: none;">support@rushlineratings.com</a>.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+
+  const text = [
+    `Hi ${greetingName},`,
+    "",
+    cfg.intro,
+    "",
+    `${cfg.ctaLabel}: ${cfg.ctaUrl}`,
+    "",
+    "Quick-Start Links:",
+    linksText,
+    "",
+    "Need help? Email support@rushlineratings.com.",
+    "— RushLine Ratings (Powered by DNA Athletics)",
+  ].join("\n");
+
+  return {
+    from: "RushLine Ratings <noreply@rushlineratings.com>",
+    to: [normalizedEmail],
+    reply_to: "support@rushlineratings.com",
+    subject: sanitizeEmailSubject(cfg.subject),
+    html,
+    text,
+  };
+}
+
 module.exports = {
   PROD_ALLOWED_ORIGINS,
   EMULATOR_ALLOWED_ORIGINS,
@@ -1105,4 +1385,9 @@ module.exports = {
   validateBriefingPayload,
   validateContactPayload,
   buildContactEmailPayload,
+  SELF_SIGNUP_POSITIONS,
+  WELCOME_EMAIL_ROLES,
+  generateServerAccessCode,
+  validateSelfSignupPayload,
+  buildWelcomeEmailPayload,
 };

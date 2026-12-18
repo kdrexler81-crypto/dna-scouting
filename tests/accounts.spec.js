@@ -632,22 +632,24 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await expect(page.getByText(CREDENTIALS.athlete.name).first()).toBeVisible({ timeout: 15000 });
 
-    // 1. Verify .edu enforcement on Scout Signup in LoginModal
+    // 1. Verify .edu enforcement via LoginModal's prominent Create Free Account CTA -> /signup?role=recruiter
     await openLoginModal(page, 'College Scout Login');
-    await page.getByRole('button', { name: /Don't have an account\? Create one\./i }).click();
-    await page.locator('input[placeholder="Enter email"]').fill('nonedu.coach@gmail.com');
-    await page.locator('input[placeholder="Enter password"]').fill('TestPass123!');
-    await page.locator('input[placeholder="Coach Jane Doe"]').fill('Fake Coach');
-    const collegeSelect = page.locator('select').first();
-    await collegeSelect.selectOption({ index: 1 });
-    await page.getByRole('button', { name: /Create Account/i }).click();
+    await page.getByTestId('login-modal-create-account').click();
+    await expect(page).toHaveURL(/\/signup\?role=recruiter/);
+    await page.locator('#signup-coach-name').fill('Fake Coach');
+    await page.locator('#signup-coach-title').fill('Head Coach');
+    await page.locator('#signup-email').fill('nonedu.coach@gmail.com');
+    await page.locator('#signup-password').fill('TestPass123!');
+    await page.locator('#signup-confirm-password').fill('TestPass123!');
+    await page.locator('#signup-college-select').selectOption({ index: 1 });
+    await page.getByTestId('signup-submit').click();
 
     await expect(
       page.getByText(/Access denied\. Scout accounts require a valid \.edu university email address\./i)
     ).toBeVisible();
 
-    // 2. Switch back to Scout Sign In and log in with approved .edu scout
-    await page.getByRole('button', { name: /Already registered\? Sign In\./i }).click();
+    // 2. Open Scout Sign In from /signup and log in with approved .edu scout
+    await page.getByTestId('signup-existing-signin').click();
     await page.locator('input[placeholder="Enter email"]').fill(CREDENTIALS.scout.email);
     await page.locator('input[placeholder="Enter password"]').fill(CREDENTIALS.scout.password);
     await page.getByRole('button', { name: /Authenticate & Enter/i }).click();
@@ -2327,5 +2329,214 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
     await expect(page.getByText(/Verified Metrics & Contact Locked/i)).toHaveCount(0);
 
     expect(consoleErrors, `Unexpected console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+  });
+
+  test('Dedicated Signup Flow (/signup): modal CTA deep-links, Athlete & Parent self-signup (isVerified: false + playerPii isolation + auto-login), Recruiter .edu gate & pending approval, email-already-in-use recovery', async ({ page }) => {
+    const consoleErrors = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        const text = msg.text();
+        if (/permission-denied|Missing or insufficient permissions/i.test(text)) {
+          consoleErrors.push(text);
+        }
+      }
+    });
+
+    // 1. LoginModal prominent "Create Free Account" CTA routes to /signup?role=... for all 3 roles
+    for (const { menuLabel, expectedRole } of [
+      { menuLabel: 'Athlete Login', expectedRole: 'athlete' },
+      { menuLabel: 'Parent Login', expectedRole: 'parent' },
+      { menuLabel: 'College Scout Login', expectedRole: 'recruiter' },
+    ]) {
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      await openLoginModal(page, menuLabel);
+      const cta = page.getByTestId('login-modal-create-account');
+      await expect(cta).toBeVisible();
+      await cta.click();
+      await expect(page).toHaveURL(new RegExp(`/signup\\?role=${expectedRole}`));
+      await expect(page.getByTestId(`signup-role-${expectedRole}`)).toHaveAttribute('aria-selected', 'true');
+    }
+
+    // 2. Trust & clarity microcopy + password mismatch + email-already-in-use recovery prompt on /signup?role=athlete
+    await page.goto('/signup?role=athlete', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('signup-trust-microcopy')).toContainText(/Athlete Submitted/i);
+    await expect(page.getByTestId('signup-trust-microcopy')).toContainText(/RushLine Verified/i);
+
+    await page.locator('#signup-full-name').fill('Duplicate Athlete');
+    await page.locator('#signup-email').fill(CREDENTIALS.athlete.email);
+    await page.locator('#signup-password').fill('ValidPass123!');
+    await page.locator('#signup-confirm-password').fill('MismatchPass123!');
+    await page.locator('#signup-state').fill('NJ');
+    await page.getByTestId('signup-submit').click();
+    await expect(page.getByTestId('signup-error')).toContainText(/Passwords do not match\./i);
+
+    await page.locator('#signup-confirm-password').fill('ValidPass123!');
+    await page.getByTestId('signup-submit').click();
+
+    await expect(page.getByTestId('signup-email-in-use')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('signup-recovery-signin')).toBeVisible();
+    await expect(page.getByTestId('signup-recovery-reset')).toBeVisible();
+
+    // 3. Valid Athlete self-signup -> creates Auth user, isVerified: false, PII only in playerPii, auto-login into Athlete Portal
+    const newAthleteEmail = 'maya.selfsignup@example.com';
+    await page.locator('#signup-full-name').fill('Maya SelfSignup');
+    await page.locator('#signup-phone').fill('555-867-5309');
+    await page.locator('#signup-email').fill(newAthleteEmail);
+    await page.locator('#signup-password').fill('AthleteNew123!');
+    await page.locator('#signup-confirm-password').fill('AthleteNew123!');
+    await page.locator('#signup-grad-year').selectOption('2028');
+    await page.locator('#signup-position').selectOption('QB');
+    await page.locator('#signup-state').fill('NJ');
+    await page.locator('#signup-city').fill('Morristown');
+    await page.locator('#signup-club').fill('DNA Flag');
+    await page.locator('#signup-guardian-email').fill('maya.parent@example.com');
+    await page.getByTestId('signup-submit').click();
+
+    await expect(page).toHaveURL(/\/athlete\?welcome=1/, { timeout: 15000 });
+    await expect(page.getByText(/Athlete Locker Room/i)).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('portal-welcome-banner')).toBeVisible();
+    await expect(page.getByTestId('email-verification-banner')).toBeVisible();
+    await expect(page.getByTestId('resend-verification-btn')).toBeVisible();
+    await expect(page.getByText(/10-Second Readiness Checklist/i).first()).toBeVisible({ timeout: 15000 });
+
+    // Confirm Firestore records: athletes/{uid}, public players/{id} with isVerified: false & ZERO PII, private playerPii/{id} with PII
+    const athletesListRes = await fetch(
+      `${FIRESTORE_EMULATOR_URL}/v1/projects/${PROJECT_ID}/databases/(default)/documents/artifacts/${APP_ID}/public/data/athletes`,
+      { headers: { Authorization: 'Bearer owner' } }
+    );
+    const athletesBody = await athletesListRes.json();
+    const createdAthleteRoleDoc = (athletesBody.documents || [])
+      .map((d) => {
+        const data = {};
+        for (const [k, v] of Object.entries(d.fields || {})) data[k] = fromFirestoreValue(v);
+        return data;
+      })
+      .find((d) => d.email === newAthleteEmail);
+
+    expect(createdAthleteRoleDoc).toBeTruthy();
+    expect(createdAthleteRoleDoc.selfRegistered).toBe(true);
+    expect(createdAthleteRoleDoc.linkedAthleteId).toBeTruthy();
+
+    const createdPlayerId = createdAthleteRoleDoc.linkedAthleteId;
+    const createdPlayerDoc = await getFirestoreDoc('players', createdPlayerId);
+    expect(createdPlayerDoc.exists).toBe(true);
+    expect(createdPlayerDoc.data.name).toBe('Maya SelfSignup');
+    expect(createdPlayerDoc.data.isVerified).toBe(false);
+    expect(createdPlayerDoc.data.athleteUid).toBe(createdAthleteRoleDoc.uid);
+    for (const forbiddenKey of [
+      'athleteEmail',
+      'guardianEmail',
+      'parentEmail',
+      'email',
+      'athletePhone',
+      'guardianPhone',
+      'accessCode',
+      'guardianName',
+      'familyAddress',
+    ]) {
+      expect(createdPlayerDoc.data).not.toHaveProperty(forbiddenKey);
+    }
+
+    const createdPiiDoc = await getPlayerPiiDoc(createdPlayerId);
+    expect(createdPiiDoc.exists).toBe(true);
+    expect(createdPiiDoc.data.athleteEmail).toBe(newAthleteEmail);
+    expect(createdPiiDoc.data.guardianEmail).toBe('maya.parent@example.com');
+    expect(createdPiiDoc.data.athletePhone).toBe('555-867-5309');
+    expect(createdPiiDoc.data.accessCode).toMatch(/^[A-Z0-9]{10}$/);
+
+    // Verify Firebase sendEmailVerification generated a VERIFY_EMAIL oobCode
+    const oobCodes = await getOobCodes();
+    expect(
+      oobCodes.some((c) => c.email === newAthleteEmail && c.requestType === 'VERIFY_EMAIL')
+    ).toBe(true);
+
+    // Verify cross-role duplicate prevention: existing athlete UID calling registerSelfSignupProfile as 'parent' returns existing athleteId without creating duplicate profile
+    const athleteAuth = await signInWithPasswordEmulator({
+      email: newAthleteEmail,
+      password: 'AthleteNew123!',
+    });
+    const crossRoleRes = await invokeCallable(
+      'registerSelfSignupProfile',
+      {
+        appId: APP_ID,
+        role: 'parent',
+        fullName: 'Duplicate Attempt',
+        athleteName: 'Duplicate Athlete',
+        gradYear: 2029,
+        primaryPos: 'WR',
+        state: 'NJ',
+      },
+      athleteAuth.idToken
+    );
+    expect(crossRoleRes.ok).toBe(true);
+    expect(crossRoleRes.body?.result?.alreadyRegistered).toBe(true);
+    expect(crossRoleRes.body?.result?.athleteId).toBe(createdPlayerId);
+
+    // Sign out before testing Parent & Recruiter signups
+    await logoutViaNavbar(page);
+
+    // 4. Valid Parent self-signup on /signup?role=parent -> lands directly in Parent Dashboard
+    const newParentEmail = 'jordan.parent@example.com';
+    await page.goto('/signup?role=parent', { waitUntil: 'domcontentloaded' });
+    await page.locator('#signup-full-name').fill('Jordan Parent');
+    await page.locator('#signup-athlete-name').fill('Chloe ParentSignup');
+    await page.locator('#signup-email').fill(newParentEmail);
+    await page.locator('#signup-password').fill('ParentNew123!');
+    await page.locator('#signup-confirm-password').fill('ParentNew123!');
+    await page.locator('#signup-grad-year').selectOption('2029');
+    await page.locator('#signup-position').selectOption('WR');
+    await page.locator('#signup-state').fill('FL');
+    await page.locator('#signup-parent-phone').fill('555-222-3333');
+    await page.getByTestId('signup-submit').click();
+
+    await expect(page).toHaveURL(/\/parent\?welcome=1/, { timeout: 15000 });
+    await expect(page.getByText(/Family Inbox/i)).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('portal-welcome-banner')).toBeVisible();
+
+    await logoutViaNavbar(page);
+
+    // 5. Recruiter signup: non-.edu blocked inline; valid .edu persists title, lands on /scout with Pending Admin Approval banner & zero permission-denied errors
+    await page.goto('/signup?role=recruiter', { waitUntil: 'domcontentloaded' });
+    await page.locator('#signup-coach-name').fill('Coach Pending');
+    await page.locator('#signup-coach-title').fill('Recruiting Coordinator');
+    await page.locator('#signup-email').fill('coach.blocked@gmail.com');
+    await page.locator('#signup-password').fill('CoachPass123!');
+    await page.locator('#signup-confirm-password').fill('CoachPass123!');
+    await page.locator('#signup-college-select').selectOption({ index: 1 });
+    await page.getByTestId('signup-submit').click();
+    await expect(page.getByTestId('signup-error')).toContainText(/valid \.edu university email/i);
+
+    await page.locator('#signup-email').fill('coach.pending@keiser.edu');
+    await page.getByTestId('signup-submit').click();
+    await expect(page).toHaveURL(/\/scout(\?.*)?$/, { timeout: 15000 });
+    await expect(page.getByTestId('scout-pending-approval')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('[data-tour="scout-search"]')).toHaveCount(0);
+
+    // Verify recruiter title persisted and recruiter UID cannot call registerSelfSignupProfile
+    const pendingCoachAuth = await signInWithPasswordEmulator({
+      email: 'coach.pending@keiser.edu',
+      password: 'CoachPass123!',
+    });
+    const pendingRecruiterDoc = await getFirestoreDoc('recruiters', pendingCoachAuth.body.localId);
+    expect(pendingRecruiterDoc.exists).toBe(true);
+    expect(pendingRecruiterDoc.data.title).toBe('Recruiting Coordinator');
+    expect(pendingRecruiterDoc.data.approved).toBe(false);
+
+    const recruiterSelfSignupRes = await invokeCallable(
+      'registerSelfSignupProfile',
+      {
+        appId: APP_ID,
+        role: 'athlete',
+        fullName: 'Coach Pretending',
+        gradYear: 2028,
+        primaryPos: 'QB',
+        state: 'FL',
+      },
+      pendingCoachAuth.idToken
+    );
+    expect(recruiterSelfSignupRes.ok).toBe(false);
+    expect(recruiterSelfSignupRes.body?.error?.status).toBe('FAILED_PRECONDITION');
+
+    expect(consoleErrors, `Unexpected permission-denied console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
   });
 });

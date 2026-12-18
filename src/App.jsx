@@ -14,6 +14,7 @@ import { AboutPage } from './pages/AboutPage';
 import { CollegeDirectory } from './pages/CollegeDirectory';
 import { CampCalendar } from './pages/CampCalendar';
 import { AccountManagement } from './pages/AccountManagement';
+import { SignupPage } from './pages/SignupPage';
 import { ForAthletesPage } from './pages/ForAthletesPage';
 import { ForParentsPage } from './pages/ForParentsPage';
 import { ForRecruitersPage } from './pages/ForRecruitersPage';
@@ -45,7 +46,7 @@ const displayFont = { fontFamily: "'Outfit', sans-serif" };
 const bodyFont = { fontFamily: "'Inter', sans-serif" };
 
 // --- UPGRADED REGISTRATION MODAL ---
-const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
+const LoginModal = ({ isOpen, onClose, onLoginSuccess, onNavigateToSignup, initialMode }) => {
   const { app, auth, db, appId, players, isFirebaseActive } = useApp();
   const { colleges } = useColleges(db, appId, isFirebaseActive);
 
@@ -234,7 +235,6 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
         if (mode === 'recruiter_login') {
           const docSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'recruiters', userCred.user.uid));
           if (docSnap.exists() && docSnap.data().role === 'recruiter') {
-            if (docSnap.data().approved !== true) { await signOut(auth); throw new Error("Your scout account is pending Admin approval."); }
             onLoginSuccess('recruiter', { ...docSnap.data(), uid: userCred.user.uid });
           } else { await signOut(auth); throw new Error("Not authorized as a recruiter."); }
         } else {
@@ -439,10 +439,46 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess, initialMode }) => {
           )}
 
           {!showReset && (mode.includes('recruiter') || mode.includes('parent') || mode.includes('athlete')) && (
-             <div className="mt-5 text-center">
-               <button type="button" onClick={() => { setMode(mode.includes('login') ? mode.replace('login', 'signup') : mode.replace('signup', 'login')); setError(''); setSuccessMsg(''); }} className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 transition-colors">
-                 {mode.includes('login') ? "Don't have an account? Create one." : "Already registered? Sign In."}
-               </button>
+             <div className="mt-6 pt-5 border-t border-slate-100 space-y-2.5 text-center">
+               {mode.includes('login') ? (
+                 <>
+                   <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                     New to RushLine Ratings?
+                   </p>
+                   <button
+                     type="button"
+                     data-testid="login-modal-create-account"
+                     onClick={() => {
+                       const targetRole = mode.includes('recruiter')
+                         ? 'recruiter'
+                         : mode.includes('parent')
+                         ? 'parent'
+                         : 'athlete';
+                       if (onNavigateToSignup) {
+                         onNavigateToSignup(targetRole);
+                       } else {
+                         setMode(mode.replace('login', 'signup'));
+                         setError('');
+                         setSuccessMsg('');
+                       }
+                     }}
+                     className="w-full min-h-[46px] px-4 py-3 rounded-xl border-2 border-[#0A192F] bg-white hover:bg-[#0A192F] text-[#0A192F] hover:text-white font-extrabold text-xs uppercase tracking-wider transition-colors shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
+                   >
+                     Create Free Account
+                     <span className="ml-1.5 font-semibold opacity-75">
+                       ({mode.includes('recruiter') ? 'Coach .edu' : mode.includes('parent') ? 'Parent' : 'Athlete'})
+                     </span>
+                   </button>
+                 </>
+               ) : (
+                 <button
+                   type="button"
+                   onClick={() => { setMode(mode.replace('signup', 'login')); setError(''); setSuccessMsg(''); }}
+                   className="text-xs font-bold text-[#007A99] hover:underline transition-colors"
+                 >
+                   Already registered? Sign In.
+                 </button>
+               )}
              </div>
           )}
         </div>
@@ -534,7 +570,7 @@ export default function App() {
     if (isFirebaseActive && db && dbStatus === "LIVE SYNC") { 
       try { 
         let updates = {};
-        if (authRole === 'recruiter' && recruiterData) {
+        if (authRole === 'recruiter' && recruiterData && recruiterData.approved === true) {
           const now = Date.now(); const twentyFourHours = 24 * 60 * 60 * 1000; const existingViews = p.recentViews || [];
           const recentlyViewed = existingViews.some(view => view.coach === recruiterData.name && (now - view.time) < twentyFourHours);
           if (!recentlyViewed) { const updatedViews = [...existingViews, { coach: recruiterData.name, school: recruiterData.school, time: now }].slice(-50); updates.views = increment(1); updates.recentViews = updatedViews; }
@@ -544,7 +580,25 @@ export default function App() {
     }
   };
 
+  const navigateToSignup = (role, returnToOverride = null) => {
+    const cleanRole = ['athlete', 'parent', 'recruiter'].includes(role) ? role : 'athlete';
+    const targetReturn = returnToOverride ?? pendingReturnTo;
+    setIsLoginModalOpen(false);
+    setPendingReturnTo(null);
+    const params = new URLSearchParams({ role: cleanRole });
+    if (typeof targetReturn === 'string' && targetReturn.startsWith('/') && !targetReturn.startsWith('//') && !targetReturn.startsWith('/signup')) {
+      params.set('returnTo', targetReturn);
+    }
+    navigate(`/signup?${params.toString()}`);
+    window.scrollTo(0, 0);
+  };
+
   const openModal = (mode, options = {}) => {
+    if (mode === 'athlete_signup' || mode === 'parent_signup' || mode === 'recruiter_signup') {
+      const role = mode.replace('_signup', '');
+      navigateToSignup(role, typeof options?.returnTo === 'string' ? options.returnTo : null);
+      return;
+    }
     setLoginModalMode(mode);
     setPendingReturnTo(typeof options?.returnTo === 'string' ? options.returnTo : null);
     setIsLoginModalOpen(true);
@@ -571,7 +625,8 @@ export default function App() {
       <LoginModal 
         isOpen={isLoginModalOpen} 
         onClose={() => { setIsLoginModalOpen(false); setPendingReturnTo(null); }} 
-        onLoginSuccess={handleLoginSuccess} 
+        onLoginSuccess={handleLoginSuccess}
+        onNavigateToSignup={navigateToSignup}
         initialMode={loginModalMode} 
       />
 
@@ -581,6 +636,7 @@ export default function App() {
           <Route path="/leaderboard" element={<PublicHub onSelect={handlePlayerSelect} onOpenLogin={openModal} />} />
           <Route path="/roster" element={<Navigate to="/leaderboard" replace />} />
           <Route path="/about" element={<AboutPage />} />
+          <Route path="/signup" element={<SignupPage onOpenLogin={openModal} />} />
           <Route path="/for-athletes" element={<ForAthletesPage onOpenLogin={openModal} />} />
           <Route path="/for-parents" element={<ForParentsPage onOpenLogin={openModal} />} />
           <Route path="/for-recruiters" element={<ForRecruitersPage onOpenLogin={openModal} />} />

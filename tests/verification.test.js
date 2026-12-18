@@ -72,6 +72,15 @@ describe('RushLine Verification Helper — isAthleteVerified()', () => {
         combineEvent: {},
       })
     ).toBe(false);
+
+    // Malformed speedVerifications arrays must never falsely mark an athlete as RushLine Verified
+    expect(isAthleteVerified({ name: 'Blank String Array', speedVerifications: [''] })).toBe(false);
+    expect(isAthleteVerified({ name: 'Whitespace Array', speedVerifications: ['   '] })).toBe(false);
+    expect(isAthleteVerified({ name: 'Null Array', speedVerifications: [null] })).toBe(false);
+    expect(isAthleteVerified({ name: 'Empty Object Array', speedVerifications: [{}] })).toBe(false);
+    expect(
+      isAthleteVerified({ name: 'Valid Non-Empty Array', speedVerifications: ['laser'] })
+    ).toBe(true);
   });
 
   it('handles un-backfilled vs. backfilled public_leaderboard/preview entries safely', () => {

@@ -9,7 +9,7 @@ import {
   BarChart3, Sparkles, Compass, ListChecks, Star, Square, CheckSquare, Flag, HelpCircle
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useColleges } from '../hooks/useColleges';
 import { useCollegeActions } from '../hooks/useCollegeActions';
 import { GraphicStudio } from '../components/GraphicStudio';
@@ -20,6 +20,7 @@ import { CollegeTradingCard, getQuestionnaireUrl } from '../components/CollegeTr
 import { CoachEmailModal } from '../components/CoachEmailModal';
 import { getPlayerProfileUrl } from '../config/site';
 import { TutorialModal } from '../components/TutorialModal';
+import { EmailVerificationBanner } from '../components/EmailVerificationBanner';
 import { getBestEverMetrics } from '../utils/bestMetrics';
 
 const displayFont = { fontFamily: "'Outfit', sans-serif" };
@@ -45,6 +46,18 @@ export const FamilyDashboard = ({ viewMode }) => {
   const { app, appId, db, isFirebaseActive, authUser, familyData: user, players, playerPiiById } = useApp();
   const { colleges: COLLEGES_DB } = useColleges(db, appId, isFirebaseActive);
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isWelcomeArrival = searchParams.get('welcome') === '1';
+  const [welcomeDismissed, setWelcomeDismissed] = useState(false);
+
+  const handleDismissWelcome = () => {
+    setWelcomeDismissed(true);
+    if (searchParams.has('welcome')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('welcome');
+      setSearchParams(next, { replace: true });
+    }
+  };
 
   const activeUid = authUser?.uid || user?.uid || null;
   const myLinkedAthlete = useMemo(() => {
@@ -132,7 +145,7 @@ export const FamilyDashboard = ({ viewMode }) => {
       return true;
     }
   }, [tutorialStorageKey, dismissedTutorialKeys]);
-  const isTutorialOpen = manualTutorialOpen || !hasSeenTutorial;
+  const isTutorialOpen = manualTutorialOpen || (!isWelcomeArrival && !hasSeenTutorial);
 
   const handleCloseTutorial = () => {
     if (tutorialStorageKey) {
@@ -627,6 +640,33 @@ export const FamilyDashboard = ({ viewMode }) => {
         </div>
       </div>
 
+      <EmailVerificationBanner />
+
+      {isWelcomeArrival && !welcomeDismissed && (
+        <div
+          data-testid="portal-welcome-banner"
+          className="mb-6 rounded-2xl border-2 border-[#00E5FF]/60 bg-[#0A192F] text-white px-5 py-4 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div className="space-y-1 min-w-0">
+            <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#00E5FF]">
+              Welcome to RushLine Ratings
+            </p>
+            <p className="text-sm font-bold text-white leading-snug">
+              {viewMode === 'parent'
+                ? 'Your Parent Dashboard is live. Review your athlete profile, recruiting roadmap, and compliance inbox below.'
+                : 'Your free Athlete Submitted profile is live now. Start with your 10-Second Readiness Checklist below to get recruiting-ready.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleDismissWelcome}
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-[#132F4C] hover:bg-[#007A99] border border-[#00E5FF]/40 text-xs font-bold uppercase tracking-wider text-white shrink-0 self-end sm:self-center transition-colors"
+          >
+            Got It
+          </button>
+        </div>
+      )}
+
       {(activeAthlete?.isHidden === true || myLinkedAthlete?.isHidden === true) && (
         <div className="w-full max-w-full overflow-hidden mb-6 bg-amber-50/80 border border-amber-200 rounded-2xl px-4 py-3.5 flex items-start sm:items-center gap-3">
           <div className="p-2 rounded-xl bg-white border border-amber-200 text-amber-600 shrink-0">
@@ -747,11 +787,18 @@ export const FamilyDashboard = ({ viewMode }) => {
       {viewMode === 'athlete' && (
         <div className="w-full max-w-full min-w-0 animate-in fade-in slide-in-from-right-4">
           {!activeAthlete ? (
-            <div className="w-full max-w-lg mx-auto overflow-hidden bg-white rounded-2xl p-6 sm:p-12 text-center border border-slate-200 shadow-xs mt-12">
-              <AlertCircle size={48} className="mx-auto text-amber-400 mb-4" />
-              <h3 className="text-xl font-extrabold uppercase tracking-tight text-slate-900" style={displayFont}>Profile Not Found</h3>
-              <p className="text-sm font-medium text-slate-500 mt-2 break-all sm:break-words">Your email ({user?.email}) is not linked to an active athlete roster spot.</p>
-            </div>
+            user?.athleteId && players.length === 0 ? (
+              <div className="w-full max-w-lg mx-auto overflow-hidden bg-white rounded-2xl p-8 sm:p-12 text-center border border-slate-200 shadow-xs mt-12">
+                <Loader2 size={36} className="mx-auto text-[#007A99] animate-spin mb-4" />
+                <h3 className="text-lg font-extrabold uppercase tracking-tight text-[#0A192F]" style={displayFont}>Loading Your Locker Room...</h3>
+              </div>
+            ) : (
+              <div className="w-full max-w-lg mx-auto overflow-hidden bg-white rounded-2xl p-6 sm:p-12 text-center border border-slate-200 shadow-xs mt-12">
+                <AlertCircle size={48} className="mx-auto text-amber-400 mb-4" />
+                <h3 className="text-xl font-extrabold uppercase tracking-tight text-slate-900" style={displayFont}>Profile Not Found</h3>
+                <p className="text-sm font-medium text-slate-500 mt-2 break-all sm:break-words">Your email ({user?.email}) is not linked to an active athlete roster spot.</p>
+              </div>
+            )
           ) : (
             <>
               {/* ATHLETE 6-TAB SUB-NAVIGATION — Midnight Navy + Electric Cyan Portal Bar */}
@@ -813,10 +860,12 @@ export const FamilyDashboard = ({ viewMode }) => {
               {/* TAB 0: MY PROFILE */}
               {athleteTab === 'profile' && (
                 <div className="w-full max-w-full min-w-0 space-y-6 animate-in fade-in">
-                  <SocialBioToolkit
-                    player={activeAthlete}
-                    profileUrl={getPublicProfileUrl(activeAthlete.id)}
-                  />
+                  <div className={isWelcomeArrival && !welcomeDismissed ? 'rounded-2xl ring-2 ring-[#00E5FF] ring-offset-2' : ''}>
+                    <SocialBioToolkit
+                      player={activeAthlete}
+                      profileUrl={getPublicProfileUrl(activeAthlete.id)}
+                    />
+                  </div>
                   <ProfilePage embeddedPlayerId={activeAthlete.id} isEmbedded />
                 </div>
               )}

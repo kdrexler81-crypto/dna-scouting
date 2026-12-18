@@ -13,6 +13,13 @@ export const UNVERIFIED_TOOLTIP =
 
 function hasNonEmptySpeedVerifications(sv) {
   if (!sv || typeof sv !== 'object') return false;
+  if (Array.isArray(sv)) {
+    return sv.some((v) =>
+      typeof v === 'string'
+        ? v.trim().length > 0
+        : Boolean(v && typeof v === 'object' && Object.keys(v).length > 0)
+    );
+  }
   return Object.values(sv).some(
     (v) => typeof v === 'string' && v.trim().length > 0
   );
