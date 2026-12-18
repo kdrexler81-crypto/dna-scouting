@@ -81,7 +81,7 @@ export const LandingInfoSections = ({ colleges = [] }) => {
             onClick={() => navigate('/colleges')}
             className="min-h-[44px] w-full sm:w-auto justify-center inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white bg-[#0A192F] hover:bg-[#132F4C] px-5 py-3 rounded-xl transition-colors shadow-xs self-stretch sm:self-auto"
           >
-            Browse All <span className="font-metric">{colleges.length || '300+'}</span> Schools <ArrowRight size={14} />
+            Browse All <span className="font-metric">{colleges.length > 0 ? colleges.length : '320+'}</span> Schools <ArrowRight size={14} />
           </button>
         </div>
 

@@ -3,6 +3,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronRight } from 'lucide-react';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { getSeoForPath } from '../config/seo';
 
 export const ALL_GUIDES = [
   {
@@ -44,7 +45,13 @@ export const GuideLayout = ({
   hubCta,
   children,
 }) => {
-  usePageMeta({ title: metaTitle, description: metaDescription });
+  const guideSeo = getSeoForPath(`/guides/${currentSlug}`);
+  usePageMeta({
+    ...guideSeo,
+    title: metaTitle || guideSeo.title,
+    description: metaDescription || guideSeo.description,
+    canonicalPath: `/guides/${currentSlug}`,
+  });
 
   const otherGuides = ALL_GUIDES.filter((g) => g.slug !== currentSlug);
 

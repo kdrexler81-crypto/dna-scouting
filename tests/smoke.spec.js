@@ -1270,4 +1270,118 @@ test.describe('RushLine Ratings — Production Build QC Gate', () => {
     expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
     expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
   });
+
+  test('Phase 2 SEO & Above-the-Fold Hero: hero CTAs, semantic H1, pre-rendered JSON-LD, zero hydration errors, and HTTP 200 robots.txt & sitemap.xml', async ({ page, request }) => {
+    const pageErrors = [];
+    const consoleErrors = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    page.on('console', (msg) => {
+      const text = msg.text();
+      if (
+        (msg.type() === 'error' && !isBenignExternalResourceError(msg)) ||
+        /hydration|did not match|Minified React error/i.test(text)
+      ) {
+        const loc = msg.location()?.url ? ` (${msg.location().url})` : '';
+        consoleErrors.push(`${text}${loc}`);
+      }
+    });
+
+    // 1. Verify /robots.txt and /sitemap.xml return HTTP 200 with canonical rushlineratings.com directives
+    const robotsRes = await request.get('/robots.txt');
+    expect(robotsRes.status()).toBe(200);
+    const robotsText = await robotsRes.text();
+    expect(robotsText).toContain('Sitemap: https://www.rushlineratings.com/sitemap.xml');
+    expect(robotsText).toContain('Disallow: /admin');
+    expect(robotsText).toContain('Disallow: /scout');
+    expect(robotsText).toContain('Disallow: /parent');
+    expect(robotsText).toContain('Disallow: /athlete');
+    expect(robotsText).toContain('Disallow: /account');
+
+    const sitemapRes = await request.get('/sitemap.xml');
+    expect(sitemapRes.status()).toBe(200);
+    const sitemapText = await sitemapRes.text();
+    expect(sitemapText).toContain('<loc>https://www.rushlineratings.com/</loc>');
+    expect(sitemapText).toContain('<loc>https://www.rushlineratings.com/for-athletes</loc>');
+    expect(sitemapText).toContain('<loc>https://www.rushlineratings.com/colleges</loc>');
+    expect(sitemapText).toContain('<loc>https://www.rushlineratings.com/events</loc>');
+    expect(sitemapText).toContain('<lastmod>');
+    expect(sitemapText).not.toContain('dnaflagratings.com');
+
+    // 2. Desktop (1280x800) & Mobile (390x844) hero CTAs, semantic H1, microcopy, and leaderboard peeking above the fold
+    for (const viewport of [
+      { width: 1280, height: 800 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+      const hero = page.getByTestId('homepage-hero');
+      await expect(hero.locator('h1')).toContainText(/Girls Flag Football Rankings & College Recruiting/i);
+
+      const signupCta = hero.getByTestId('hero-cta-signup');
+      await expect(signupCta).toBeVisible();
+      await expect(signupCta).toHaveText(/Create Free Profile/i);
+      await expect(signupCta).toHaveAttribute('href', '/signup?role=athlete');
+
+      const collegesCta = hero.getByTestId('hero-cta-colleges');
+      await expect(collegesCta).toBeVisible();
+      await expect(collegesCta).toHaveText(/Browse 320\+ Colleges/i);
+      await expect(collegesCta).toHaveAttribute('href', '/colleges');
+
+      await expect(hero.getByTestId('hero-cta-subcopy')).toContainText(
+        /Free Athlete Submitted profiles live today/i
+      );
+
+      // Confirm National Leaderboard heading peeks above the fold on both 1280x800 and 390x844
+      const leaderboardHeadingBox = await page
+        .getByRole('heading', { name: /National Leaderboard/i })
+        .boundingBox();
+      expect(
+        leaderboardHeadingBox && leaderboardHeadingBox.y < viewport.height,
+        `Expected National Leaderboard heading to peek above the fold at ${viewport.width}x${viewport.height}, got y=${leaderboardHeadingBox?.y}`
+      ).toBe(true);
+
+      const overflow = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.innerWidth);
+    }
+
+    // 3. Click hero CTAs to verify navigation
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.getByTestId('hero-cta-signup').click();
+    await expect(page).toHaveURL(/\/signup\?role=athlete$/);
+    await expect(page.getByTestId('signup-role-athlete')).toHaveAttribute('aria-selected', 'true');
+
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.getByTestId('hero-cta-colleges').click();
+    await expect(page).toHaveURL(/\/colleges$/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      'https://www.rushlineratings.com/colleges'
+    );
+
+    // 4. Verify JSON-LD structured data on /, /events, and /guides/film-guide
+    for (const check of [
+      { route: '/', expectedTypes: ['Organization', 'WebSite'] },
+      { route: '/events', expectedTypes: ['SportsEvent'] },
+      { route: '/guides/film-guide', expectedTypes: ['Article', 'FAQPage'] },
+    ]) {
+      await page.goto(check.route, { waitUntil: 'domcontentloaded' });
+      const rawLd = await page
+        .locator('script[type="application/ld+json"][data-rushline-jsonld="true"]')
+        .textContent();
+      expect(rawLd, `Missing JSON-LD on ${check.route}`).toBeTruthy();
+      for (const schemaType of check.expectedTypes) {
+        expect(rawLd, `Expected ${schemaType} JSON-LD on ${check.route}`).toContain(
+          `"@type":"${schemaType}"`
+        );
+      }
+    }
+
+    expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+    expect(consoleErrors, `Console / hydration errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+  });
 });

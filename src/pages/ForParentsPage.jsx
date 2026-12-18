@@ -3,6 +3,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { getSeoForPath } from '../config/seo';
 import { AdvisoryCouncilSection } from '../components/AdvisoryCouncilSection';
 import { HubScreenshotFrame } from '../components/hubs/HubScreenshotFrame';
 import { FourYearTimelineGraphic } from '../components/hubs/FourYearTimelineGraphic';
@@ -143,11 +144,7 @@ const CoachUnlockedFallback = () => (
 );
 
 export const ForParentsPage = ({ onOpenLogin }) => {
-  usePageMeta({
-    title: 'For Parents | College Girls Flag Football Recruiting Guide — RushLine Ratings',
-    description:
-      'Straightforward coach-to-parent guidance from RushLine Ratings (powered by DNA Athletics) on college girls flag football recruiting, cost clarity, minor safety, verified combine testing, and NCAA/NAIA eligibility.',
-  });
+  usePageMeta(getSeoForPath('/for-parents'));
 
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-clip bg-white text-slate-900 pb-20">

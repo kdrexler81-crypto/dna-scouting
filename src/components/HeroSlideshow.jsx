@@ -1,15 +1,13 @@
 // src/components/HeroSlideshow.jsx
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowDown } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 
-export const HeroSlideshow = ({ onScrollToLeaderboard }) => {
-  const navigate = useNavigate();
-
+export const HeroSlideshow = () => {
   return (
     <section
       data-testid="homepage-hero"
-      className="relative w-full py-10 sm:py-14 lg:py-16 flex items-center overflow-hidden bg-[#0A192F] border-b border-[#132F4C]"
+      className="relative w-full py-6 sm:py-8 lg:py-10 flex items-center overflow-hidden bg-[#0A192F] border-b border-[#132F4C]"
     >
       {/* Static RushLine Branded Background (text-free WebP) */}
       <img
@@ -35,7 +33,9 @@ export const HeroSlideshow = ({ onScrollToLeaderboard }) => {
         {/* Width-First Commanding Logo + Tight Subscript Lockup */}
         <div className="flex flex-col items-center">
           <h1 className="m-0 p-0 leading-none">
-            <span className="sr-only">RushLine Ratings</span>
+            <span className="sr-only">
+              RushLine Ratings — Girls Flag Football Rankings &amp; College Recruiting
+            </span>
             <img
               data-testid="hero-brand-logo"
               src="/images/brand/logo-dark.webp?v=2"
@@ -58,29 +58,37 @@ export const HeroSlideshow = ({ onScrollToLeaderboard }) => {
         {/* Deliberately Separated Narrower Tagline */}
         <p
           data-testid="hero-tagline"
-          className="mt-4 sm:mt-5 text-sm sm:text-lg font-medium text-slate-100 max-w-[310px] sm:max-w-xl leading-relaxed"
+          className="mt-3 sm:mt-3.5 text-sm sm:text-lg font-medium text-slate-100 max-w-[310px] sm:max-w-xl leading-snug"
         >
           The Standard for Verified Flag Football Rankings &amp; Recruiting.
         </p>
 
         {/* Primary Action Buttons */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-3.5 mt-6 sm:mt-8 w-full max-w-xs sm:max-w-none sm:w-auto">
-          <button
-            type="button"
-            onClick={onScrollToLeaderboard}
-            className="min-h-[44px] w-full sm:w-auto justify-center px-6 py-3 sm:py-3.5 rounded-xl bg-[#007A99] hover:bg-[#005F77] border border-[#00E5FF]/60 text-xs font-extrabold uppercase tracking-wider text-white inline-flex items-center gap-2 transition-colors shadow-lg cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-3.5 mt-4 sm:mt-5 w-full max-w-xs sm:max-w-none sm:w-auto">
+          <Link
+            to="/signup?role=athlete"
+            data-testid="hero-cta-signup"
+            className="min-h-[44px] w-full sm:w-auto justify-center px-6 py-2.5 sm:py-3 rounded-xl bg-[#007A99] hover:bg-[#005F77] border border-[#00E5FF]/70 text-xs font-extrabold uppercase tracking-wider text-white inline-flex items-center gap-2 transition-colors shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
           >
-            View Leaderboard <ArrowDown size={14} aria-hidden="true" />
-          </button>
+            Create Free Profile <ArrowRight size={14} aria-hidden="true" />
+          </Link>
 
-          <button
-            type="button"
-            onClick={() => navigate('/colleges')}
-            className="min-h-[44px] w-full sm:w-auto justify-center px-6 py-3 sm:py-3.5 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/25 text-white text-xs font-extrabold uppercase tracking-wider inline-flex items-center gap-2 transition-colors cursor-pointer"
+          <Link
+            to="/colleges"
+            data-testid="hero-cta-colleges"
+            className="min-h-[44px] w-full sm:w-auto justify-center px-6 py-2.5 sm:py-3 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/25 text-white text-xs font-extrabold uppercase tracking-wider inline-flex items-center gap-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
           >
-            College Directory
-          </button>
+            Browse 320+ Colleges
+          </Link>
         </div>
+
+        {/* Compact Verification Microcopy */}
+        <p
+          data-testid="hero-cta-subcopy"
+          className="mt-2.5 text-[11px] sm:text-xs font-medium text-[#B8C4D0] max-w-md leading-snug"
+        >
+          Free Athlete Submitted profiles live today &middot; Earn RushLine Verified status at any combine
+        </p>
       </div>
     </section>
   );

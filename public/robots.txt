@@ -6,5 +6,6 @@ Disallow: /scout
 Disallow: /parent
 Disallow: /athlete
 Disallow: /account
+Disallow: /api/
 
 Sitemap: https://www.rushlineratings.com/sitemap.xml

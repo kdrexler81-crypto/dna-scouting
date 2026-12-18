@@ -1,6 +1,8 @@
 // src/pages/AboutPage.jsx
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { getSeoForPath } from '../config/seo';
 import {
   Shield, Lock, Edit3, TrendingUp, Compass, HeartHandshake,
   Building, ChevronRight, GraduationCap, Trophy, Key, CheckCircle2,
@@ -93,6 +95,7 @@ const EXTRA_FEATURES = [
 ];
 
 export const AboutPage = () => {
+  usePageMeta(getSeoForPath('/about'));
   const navigate = useNavigate();
   const [lightboxImage, setLightboxImage] = useState(null);
 

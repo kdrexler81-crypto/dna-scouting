@@ -3,6 +3,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { getSeoForPath } from '../config/seo';
 import { HubScreenshotFrame } from '../components/hubs/HubScreenshotFrame';
 import { ScoringWeightVisual } from '../components/hubs/ScoringWeightVisual';
 import { VerificationBadge } from '../components/VerificationBadge';
@@ -125,11 +126,7 @@ const AthleteProfileFallback = () => (
 );
 
 export const ForAthletesPage = ({ onOpenLogin }) => {
-  usePageMeta({
-    title: 'For Athletes | Verified Girls Flag Football Profiles — RushLine Ratings',
-    description:
-      'Learn how verified combine measurables, RushLine Scores, and athlete recruiting profiles help girls flag football players connect with 320+ college programs.',
-  });
+  usePageMeta(getSeoForPath('/for-athletes'));
 
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-clip bg-white text-slate-900 pb-20">

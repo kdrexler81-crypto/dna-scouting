@@ -13,6 +13,8 @@ import { CollegeLogo } from '../components/CollegeLogo';
 import { CollegeTradingCard, getQuestionnaireUrl } from '../components/CollegeTradingCard';
 import { CoachEmailModal } from '../components/CoachEmailModal';
 import { getPlayerProfileUrl } from '../config/site';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { getSeoForPath } from '../config/seo';
 
 const DIVISIONS = [
   { value: 'All', label: 'All Divisions' },
@@ -33,6 +35,7 @@ const ensureHttps = (url = '') => {
 };
 
 export const CollegeDirectory = ({ onBack }) => {
+  usePageMeta(getSeoForPath('/colleges'));
   const navigate = useNavigate();
   const { db, appId, isFirebaseActive, authUser, authRole, players, playerPiiById, familyData, user } = useApp();
   const { colleges: COLLEGES_DB } = useColleges(db, appId, isFirebaseActive);
@@ -211,7 +214,7 @@ export const CollegeDirectory = ({ onBack }) => {
               College Women&apos;s Flag Football Database
             </h1>
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              Browse all <span className="font-metric font-bold text-[#0A192F]">{COLLEGES_DB.length}</span> active and emerging collegiate women&apos;s flag football programs across NCAA, NAIA, and JuCo divisions. Direct coaching staff contact info is visible to signed-in RushLine Ratings families and athletes.
+              Browse all <span className="font-metric font-bold text-[#0A192F]">{COLLEGES_DB.length > 0 ? COLLEGES_DB.length : '320+'}</span> active and emerging collegiate women&apos;s flag football programs across NCAA, NAIA, and JuCo divisions. Direct coaching staff contact info is visible to signed-in RushLine Ratings families and athletes.
             </p>
           </div>
         </div>

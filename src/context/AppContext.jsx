@@ -17,6 +17,18 @@ const EMULATOR_STATE_KEY = '__DNA_FIREBASE_EMULATORS_CONNECTED__';
 export let functions = null;
 
 const initFirebaseSync = () => {
+  if (typeof window === 'undefined') {
+    return {
+      app: null,
+      auth: null,
+      db: null,
+      functions: null,
+      storage: null,
+      appId: null,
+      isFirebaseActive: false,
+      firebaseInitDone: true,
+    };
+  }
   try {
     const useEmulator = import.meta.env.VITE_USE_EMULATOR === 'true';
     const config = useEmulator
@@ -84,9 +96,7 @@ export const AppProvider = ({ children }) => {
   const [firebase] = useState(initFirebaseSync);
   const [players, setPlayers] = useState([]);
   const [leaderboardPreview, setLeaderboardPreview] = useState(null);
-  const [leaderboardPreviewLoading, setLeaderboardPreviewLoading] = useState(() =>
-    Boolean(firebase.isFirebaseActive && firebase.db)
-  );
+  const [leaderboardPreviewLoading, setLeaderboardPreviewLoading] = useState(false);
   const [playerPiiById, setPlayerPiiById] = useState({});
   const [news, setNews] = useState([]);
   const [scouts, setScouts] = useState([]);

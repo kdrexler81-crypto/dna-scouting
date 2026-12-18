@@ -15,6 +15,7 @@ import { HomepageShowcase } from '../components/HomepageShowcase';
 import { AdvisoryCouncilSection } from '../components/AdvisoryCouncilSection';
 import { VerificationBadge } from '../components/VerificationBadge';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { getSeoForPath } from '../config/seo';
 import { isMiddleSchool, getGradeFromGradYear } from '../utils/dnaScore';
 import {
   isAthleteVerified,
@@ -61,15 +62,10 @@ const getNewsIcon = (news) => {
 };
 
 export const PublicHub = ({ onSelect, onOpenLogin }) => {
-  usePageMeta({
-    title: 'RushLine Ratings | Verified Flag Football Rankings & Recruiting',
-    description:
-      'The Standard for Verified Flag Football Rankings & Recruiting. Powered by DNA Athletics.',
-    ogTitle: 'RushLine Ratings — Powered by DNA Athletics',
-    ogDescription: 'The Standard for Verified Flag Football Rankings & Recruiting.',
-  });
-
   const location = useLocation();
+  const isLeaderboardPath = location.pathname === '/leaderboard';
+  usePageMeta(getSeoForPath(isLeaderboardPath ? '/leaderboard' : '/'));
+
   const {
     db,
     appId,
@@ -107,11 +103,11 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
     return () => unsub();
   }, [db, appId, isFirebaseActive]);
 
-  // 2. MIX IN EXTERNAL WEB NEWS
+  // 2. MIX IN EXTERNAL WEB NEWS (deterministic timestamps for clean SSR hydration)
   const webNews = [
-    { id: 'web1', title: "Flag Football Officially Added to the 2028 LA Olympic Games", category: "GLOBAL", timestamp: Date.now() - 86400000, source: 'web', link: "https://olympics.com" },
-    { id: 'web2', title: "NAIA Announces Continued Expansion of Women's Flag Football Programs", category: "COLLEGE", timestamp: Date.now() - 172800000, source: 'web', link: "https://naia.org" },
-    { id: 'web3', title: "NFL Pledges Additional Funding for High School Girls Flag Programs Nationwide", category: "INDUSTRY", timestamp: Date.now() - 432000000, source: 'web', link: "https://nfl.com/play60" }
+    { id: 'web1', title: "Flag Football Officially Added to the 2028 LA Olympic Games", category: "GLOBAL", timestamp: Date.parse('2026-12-16T12:00:00.000Z'), source: 'web', link: "https://olympics.com" },
+    { id: 'web2', title: "NAIA Announces Continued Expansion of Women's Flag Football Programs", category: "COLLEGE", timestamp: Date.parse('2026-12-15T12:00:00.000Z'), source: 'web', link: "https://naia.org" },
+    { id: 'web3', title: "NFL Pledges Additional Funding for High School Girls Flag Programs Nationwide", category: "INDUSTRY", timestamp: Date.parse('2026-12-12T12:00:00.000Z'), source: 'web', link: "https://nfl.com/play60" }
   ];
 
   const combinedFeed = [...newsFeed, ...webNews].sort((a, b) => b.timestamp - a.timestamp);
@@ -203,7 +199,7 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
       {isAuthenticated && <FeaturedAthleteBanner players={visiblePlayers} onSelect={onSelect} />}
 
       {/* 3. MAIN CONTENT: LEADERBOARD (LEFT) & LIVE NEWS WIRE (RIGHT) */}
-      <div ref={leaderboardRef} className="max-w-[1600px] mx-auto px-3.5 sm:px-6 py-8 sm:py-16 scroll-mt-28">
+      <div ref={leaderboardRef} className="max-w-[1600px] mx-auto px-3.5 sm:px-6 py-5 sm:py-8 scroll-mt-28">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
 
           {/* LEFT COLUMN: NATIONAL LEADERBOARD */}
@@ -216,7 +212,7 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
                       {isAuthenticated && divisionTab === 'MS' ? 'Middle School Leaderboard' : 'National Leaderboard'}
                     </h2>
                     <p className="text-xs font-medium text-slate-600 mt-1">
-                      {isAuthenticated
+                      {isAuthenticated && divisionRoster.length > 0
                         ? divisionTab === 'MS'
                           ? `${divisionRoster.length} grade-adjusted youth prospects (Grades 6–8)`
                           : `${divisionRoster.length} high school prospects ranked by RushLine Score`
@@ -245,12 +241,12 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
                   className="mt-4 flex flex-wrap items-center gap-2"
                 >
                   {!isAuthenticated && leaderboardPreviewLoading ? (
-                    <>
+                    <div aria-hidden="true" className="flex flex-wrap items-center gap-2">
                       <div className="h-7 w-32 rounded-lg bg-slate-200/80 animate-pulse" />
                       <div className="h-7 w-24 rounded-lg bg-slate-200/80 animate-pulse" />
                       <div className="h-7 w-36 rounded-lg bg-slate-200/80 animate-pulse" />
-                    </>
-                  ) : (
+                    </div>
+                  ) : headerTotalActive > 0 ? (
                     <>
                       <span className="inline-flex items-center gap-1.5 bg-white border border-[#B8C4D0] rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700">
                         <span className="font-metric font-extrabold text-[#0A192F]">{headerTotalActive}</span>
@@ -262,6 +258,18 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
                       </span>
                       <span className="inline-flex items-center gap-1.5 bg-white border border-[#B8C4D0] rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-600 font-metric">
                         {gradClassLabel}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="inline-flex items-center gap-1.5 bg-white border border-[#B8C4D0] rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700">
+                        <span className="font-extrabold text-[#0A192F]">National Rankings</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 bg-white border border-[#B8C4D0] rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700">
+                        <span className="font-extrabold text-[#007A99]">RushLine Verified</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 bg-white border border-[#B8C4D0] rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-600 font-metric">
+                        320+ College Programs
                       </span>
                     </>
                   )}
@@ -311,7 +319,7 @@ export const PublicHub = ({ onSelect, onOpenLogin }) => {
               {!isAuthenticated ? (
                 <div className="w-full max-w-full overflow-hidden">
                   {leaderboardPreviewLoading ? (
-                    <div className="divide-y divide-slate-100">
+                    <div aria-hidden="true" className="divide-y divide-slate-100">
                       {[1, 2, 3, 4, 5].map((n) => (
                         <div key={n} className="p-4 sm:px-6 flex items-center gap-3.5 animate-pulse">
                           <div className="w-8 h-5 bg-slate-200 rounded" />
