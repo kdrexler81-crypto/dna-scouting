@@ -14,6 +14,7 @@ import { AwardsSection } from '../components/AwardsSection';
 import { SeasonStatsSection } from '../components/SeasonStatsSection';
 import { VerificationBadge } from '../components/VerificationBadge';
 import { RushLineWordmark } from '../components/BrandMark';
+import { DeleteAccountModal } from '../components/DeleteAccountModal';
 import { getPlayerProfileUrl } from '../config/site';
 import { useApp } from '../context/AppContext';
 import { calculateDNAScore, getGradeFromGradYear, getTierLabel, isMiddleSchool } from '../utils/dnaScore';
@@ -238,6 +239,7 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
 
   // Modal & Editor State
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [deletingProfile, setDeletingProfile] = useState(false);
   const [editForm, setEditForm] = useState({});
@@ -730,21 +732,26 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
     }
   };
 
-  const handleDeleteAthleteProfile = async () => {
-    if (!db || !player?.id) return;
-    const confirmed = window.confirm(
-      `PERMANENT ACTION: Are you sure you want to permanently delete ${player.name}'s athlete profile? This cannot be undone.`
-    );
-    if (!confirmed) return;
+  const handleDeleteAthleteProfile = () => {
+    if (!db || !player?.id || deletingProfile) return;
+    setIsDeleteModalOpen(true);
+  };
+
+  const executeDeleteAthleteProfile = async () => {
+    if (!db || !player?.id) {
+      throw new Error('Profile could not be located for deletion.');
+    }
     setDeletingProfile(true);
     try {
       await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'players', player.id));
-      localStorage.removeItem(`dna_checklist_${player.id}`);
+      try {
+        localStorage.removeItem(`dna_checklist_${player.id}`);
+      } catch {
+        // Ignore storage restrictions
+      }
+      setIsDeleteModalOpen(false);
       setIsEditModalOpen(false);
-      alert(`${player.name}'s profile has been permanently deleted.`);
-      navigate('/');
-    } catch (err) {
-      alert('Failed to delete profile: ' + err.message);
+      navigate('/', { replace: true });
     } finally {
       setDeletingProfile(false);
     }
@@ -2072,6 +2079,23 @@ export const ProfilePage = ({ onBack, embeddedPlayerId, isEmbedded = false, onOp
           </div>
         </div>
       )}
+
+      <DeleteAccountModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => {
+          if (!deletingProfile) setIsDeleteModalOpen(false);
+        }}
+        onConfirm={executeDeleteAthleteProfile}
+        zIndexClass="z-[60]"
+        title="Delete Athlete Profile"
+        subtitle="Permanent profile removal — your login stays active"
+        description={`Are you sure you want to permanently delete ${player?.name || 'this athlete'}'s public scouting profile from RushLine Ratings? This cannot be undone.`}
+        affectedItems={[
+          `${player?.name || 'This athlete'}'s public scouting profile and metrics listing`,
+          'Saved recruiting checklist stored on this device',
+        ]}
+        confirmButtonLabel="Permanently Delete Profile"
+      />
     </div>
   );
 };

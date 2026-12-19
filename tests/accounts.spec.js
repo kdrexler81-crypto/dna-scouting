@@ -2539,4 +2539,269 @@ test.describe('DNA Flag Ratings — Isolated Emulator Account Flows', () => {
 
     expect(consoleErrors, `Unexpected permission-denied console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
   });
+
+  test('Mobile (390x844) Danger Zone Account Deletion: in-app modal, Cancel guard, inline re-auth on requires-recent-login, zero native dialogs', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    const nativeDialogs = [];
+    const pageErrors = [];
+    const consoleErrors = [];
+    page.on('dialog', async (dialog) => {
+      nativeDialogs.push(`${dialog.type()}: ${dialog.message()}`);
+      await dialog.dismiss();
+    });
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        const text = msg.text();
+        if (
+          !text.includes('_vercel/insights') &&
+          !text.includes('faviconV2') &&
+          !text.includes('s2/favicons') &&
+          !text.includes('CREDENTIAL_TOO_OLD_LOGIN_AGAIN') &&
+          !text.includes('INVALID_LOGIN_CREDENTIALS') &&
+          !text.includes('INVALID_PASSWORD') &&
+          !text.includes('Failed to load resource: the server responded with a status of 400')
+        ) {
+          consoleErrors.push(text);
+        }
+      }
+    });
+
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText(CREDENTIALS.disposable.name).first()).toBeVisible({ timeout: 15000 });
+
+    await loginViaModal(page, {
+      roleMenuLabel: 'Athlete Login',
+      email: CREDENTIALS.disposable.email,
+      password: CREDENTIALS.disposable.password,
+    });
+    await expect(page).toHaveURL(/\/athlete$/, { timeout: 15000 });
+    await dismissTutorialIfOpen(page);
+
+    // Navigate to Account Settings via mobile menu
+    await page.getByRole('button', { name: 'Open navigation menu' }).click();
+    await page.getByRole('button', { name: /Account Settings/i }).click();
+    await expect(page).toHaveURL(/\/account$/, { timeout: 10000 });
+
+    const dangerSection = page.getByTestId('danger-zone-section');
+    await expect(dangerSection).toBeVisible({ timeout: 10000 });
+
+    // Assert zero horizontal overflow on mobile /account
+    const pageOverflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(pageOverflow.scrollWidth).toBeLessThanOrEqual(pageOverflow.innerWidth + 1);
+
+    // 1. Open modal -> confirm button disabled until DELETE typed -> Cancel closes with zero deletion
+    const deleteCompleteBtn = page.getByTestId('delete-complete-account-button');
+    await deleteCompleteBtn.scrollIntoViewIfNeeded();
+    await deleteCompleteBtn.click();
+
+    const modal = page.getByTestId('delete-account-modal');
+    await expect(modal).toBeVisible();
+    await expect(modal).toHaveAttribute('role', 'dialog');
+    await expect(modal).toHaveAttribute('aria-modal', 'true');
+
+    // Assert zero horizontal overflow while modal is open at 390x844
+    const modalOverflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(modalOverflow.scrollWidth).toBeLessThanOrEqual(modalOverflow.innerWidth + 1);
+
+    const confirmInput = page.getByTestId('delete-account-confirm-input');
+    const submitBtn = page.getByTestId('delete-account-submit-button');
+    const cancelBtn = page.getByTestId('delete-account-cancel-button');
+
+    await expect(submitBtn).toBeDisabled();
+    await confirmInput.fill('DEL');
+    await expect(submitBtn).toBeDisabled();
+    await confirmInput.fill('DELETE');
+    await expect(submitBtn).toBeEnabled();
+
+    await cancelBtn.click();
+    await expect(modal).toBeHidden();
+    await expect(page).toHaveURL(/\/account$/);
+
+    // Verify Cancel did NOT delete profile or Auth account
+    const playerAfterCancel = await getFirestoreDoc('players', 'player-disposable');
+    expect(playerAfterCancel.exists).toBe(true);
+
+    // 2. Escape key closes modal cleanly
+    await deleteCompleteBtn.click();
+    await expect(modal).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
+
+    // 3. Simulate auth/requires-recent-login once on accounts:delete -> inline re-auth inside modal (no popups)
+    let interceptedDeleteOnce = false;
+    await page.route('**/accounts:delete**', async (route) => {
+      if (!interceptedDeleteOnce) {
+        interceptedDeleteOnce = true;
+        await route.fulfill({
+          status: 400,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            error: {
+              code: 400,
+              message: 'CREDENTIAL_TOO_OLD_LOGIN_AGAIN',
+              errors: [{ message: 'CREDENTIAL_TOO_OLD_LOGIN_AGAIN', domain: 'global', reason: 'invalid' }],
+            },
+          }),
+        });
+        return;
+      }
+      await route.continue();
+    });
+
+    await deleteCompleteBtn.click();
+    await expect(modal).toBeVisible();
+    await confirmInput.fill('DELETE');
+    await submitBtn.click();
+
+    // Modal should transition inline to password re-authentication (zero popups/dialogs)
+    const reauthForm = page.getByTestId('delete-account-reauth-form');
+    await expect(reauthForm).toBeVisible({ timeout: 10000 });
+    const reauthPassword = page.getByTestId('delete-account-reauth-password');
+    const reauthSubmit = page.getByTestId('delete-account-reauth-submit');
+
+    // Wrong password shows inline error inside modal
+    await reauthPassword.fill('WrongPassword999!');
+    await reauthSubmit.click();
+    await expect(page.getByTestId('delete-account-error')).toBeVisible({ timeout: 10000 });
+
+    // Correct password re-authenticates, retries deletion, signs out & redirects to /
+    await reauthPassword.fill(CREDENTIALS.disposable.password);
+    await reauthSubmit.click();
+
+    await expect(page).toHaveURL(/\/$/, { timeout: 15000 });
+    await expect(modal).toBeHidden();
+
+    // Verify backend cleanup: player doc deleted and Auth login removed
+    const playerAfterDelete = await getFirestoreDoc('players', 'player-disposable');
+    expect(playerAfterDelete.exists).toBe(false);
+    const athleteRoleAfterDelete = await getFirestoreDoc('athletes', seeded.disposableUser.uid);
+    expect(athleteRoleAfterDelete.exists).toBe(false);
+    const authSignIn = await signInWithPasswordEmulator(CREDENTIALS.disposable);
+    expect(authSignIn.ok).toBe(false);
+
+    expect(nativeDialogs, `Expected zero native browser dialogs, saw: ${nativeDialogs.join(' | ')}`).toEqual([]);
+    expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+    expect(consoleErrors, `Unexpected console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
+  });
+
+  test('Desktop (1280x800) Scout Danger Zone Account Deletion: in-app modal, Cancel guard, direct deletion, zero native dialogs', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    const nativeDialogs = [];
+    const pageErrors = [];
+    page.on('dialog', async (dialog) => {
+      nativeDialogs.push(`${dialog.type()}: ${dialog.message()}`);
+      await dialog.dismiss();
+    });
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText(CREDENTIALS.athlete.name).first()).toBeVisible({ timeout: 15000 });
+
+    await loginViaModal(page, {
+      roleMenuLabel: 'College Scout Login',
+      email: CREDENTIALS.scout.email,
+      password: CREDENTIALS.scout.password,
+    });
+    await expect(page).toHaveURL(/\/scout$/, { timeout: 15000 });
+    await dismissTutorialIfOpen(page);
+
+    await page.getByRole('button', { name: /^Account$/i }).click();
+    await expect(page).toHaveURL(/\/account$/, { timeout: 10000 });
+    await expect(page.getByTestId('danger-zone-section')).toBeVisible({ timeout: 10000 });
+
+    const desktopOverflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(desktopOverflow.scrollWidth).toBeLessThanOrEqual(desktopOverflow.innerWidth + 1);
+
+    const deleteScoutBtn = page.getByTestId('delete-scout-account-button');
+    await deleteScoutBtn.scrollIntoViewIfNeeded();
+    await deleteScoutBtn.click();
+
+    const modal = page.getByTestId('delete-account-modal');
+    await expect(modal).toBeVisible();
+    await expect(page.getByTestId('delete-account-submit-button')).toBeDisabled();
+
+    // Cancel preserves scout account
+    await page.getByTestId('delete-account-cancel-button').click();
+    await expect(modal).toBeHidden();
+    const recruiterAfterCancel = await getFirestoreDoc('recruiters', seeded.scoutUser.uid);
+    expect(recruiterAfterCancel.exists).toBe(true);
+
+    // Re-open, type DELETE, submit -> deletes recruiter doc & Auth user, redirects to /
+    await deleteScoutBtn.click();
+    await expect(modal).toBeVisible();
+    await page.getByTestId('delete-account-confirm-input').fill('DELETE');
+    await expect(page.getByTestId('delete-account-submit-button')).toBeEnabled();
+    await page.getByTestId('delete-account-submit-button').click();
+
+    await expect(page).toHaveURL(/\/$/, { timeout: 15000 });
+
+    const recruiterAfterDelete = await getFirestoreDoc('recruiters', seeded.scoutUser.uid);
+    expect(recruiterAfterDelete.exists).toBe(false);
+    const scoutSignIn = await signInWithPasswordEmulator(CREDENTIALS.scout);
+    expect(scoutSignIn.ok).toBe(false);
+
+    expect(nativeDialogs, `Expected zero native browser dialogs, saw: ${nativeDialogs.join(' | ')}`).toEqual([]);
+    expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+  });
+
+  test('Mobile (390x844) ProfilePage Edit Modal Permanently Delete uses in-app modal with zero native dialogs', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    const nativeDialogs = [];
+    const pageErrors = [];
+    page.on('dialog', async (dialog) => {
+      nativeDialogs.push(`${dialog.type()}: ${dialog.message()}`);
+      await dialog.dismiss();
+    });
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText(CREDENTIALS.disposable.name).first()).toBeVisible({ timeout: 15000 });
+
+    await loginViaModal(page, {
+      roleMenuLabel: 'Athlete Login',
+      email: CREDENTIALS.disposable.email,
+      password: CREDENTIALS.disposable.password,
+    });
+    await expect(page).toHaveURL(/\/athlete$/, { timeout: 15000 });
+    await dismissTutorialIfOpen(page);
+
+    await page.getByRole('button', { name: /Customize Profile/i }).click();
+    const deleteProfileBtn = page.getByRole('button', { name: /Permanently Delete/i });
+    await deleteProfileBtn.scrollIntoViewIfNeeded();
+    await deleteProfileBtn.click();
+
+    const modal = page.getByTestId('delete-account-modal');
+    await expect(modal).toBeVisible();
+    await expect(page.getByTestId('delete-account-submit-button')).toBeDisabled();
+
+    // Cancel closes delete modal without deleting profile
+    await page.getByTestId('delete-account-cancel-button').click();
+    await expect(modal).toBeHidden();
+    expect((await getFirestoreDoc('players', 'player-disposable')).exists).toBe(true);
+
+    // Re-open, type DELETE, confirm -> deletes profile and redirects cleanly without native alert
+    await deleteProfileBtn.click();
+    await expect(modal).toBeVisible();
+    await page.getByTestId('delete-account-confirm-input').fill('DELETE');
+    await page.getByTestId('delete-account-submit-button').click();
+
+    await expect(page).toHaveURL(/\/$/, { timeout: 15000 });
+    expect((await getFirestoreDoc('players', 'player-disposable')).exists).toBe(false);
+
+    expect(nativeDialogs, `Expected zero native browser dialogs, saw: ${nativeDialogs.join(' | ')}`).toEqual([]);
+    expect(pageErrors, `Uncaught page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+  });
 });

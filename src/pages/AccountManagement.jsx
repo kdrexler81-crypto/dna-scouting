@@ -1,5 +1,5 @@
 // src/pages/AccountManagement.jsx
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { doc, getDoc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 import {
@@ -11,6 +11,7 @@ import {
   sendPasswordResetEmail,
   deleteUser,
 } from 'firebase/auth';
+import { DeleteAccountModal } from '../components/DeleteAccountModal';
 import {
   Settings,
   User,
@@ -203,9 +204,18 @@ export const AccountManagement = ({ onLogout }) => {
   const [securityStatus, setSecurityStatus] = useState(null);
 
   // --- SECTION 5: CENTRALIZED DANGER ZONE STATE ---
-  const [dangerPassword, setDangerPassword] = useState('');
+  const [pendingDeleteAction, setPendingDeleteAction] = useState(null);
   const [deletingAction, setDeletingAction] = useState(null);
   const [dangerStatus, setDangerStatus] = useState(null);
+  const deletedProfileIdsRef = useRef(new Set());
+
+  const hasPasswordProvider = useMemo(() => {
+    const providers = firebaseUser?.providerData;
+    if (Array.isArray(providers) && providers.length > 0) {
+      return providers.some((p) => p?.providerId === 'password');
+    }
+    return Boolean(firebaseUser?.email);
+  }, [firebaseUser]);
 
   // Load account document from Firestore
   useEffect(() => {
@@ -771,8 +781,30 @@ export const AccountManagement = ({ onLogout }) => {
     });
   };
 
-  // --- RE-AUTHENTICATION HELPER FOR AUTH DELETION ---
-  const reauthenticateActiveUser = async () => {
+  // --- RE-AUTHENTICATION & DANGER ZONE HELPERS (MOBILE-SAFE IN-APP MODAL) ---
+  const RECENT_LOGIN_WINDOW_MS = 4.5 * 60 * 1000;
+
+  const ensureRecentLoginForDeletion = async (activeUser, reauthenticated) => {
+    if (reauthenticated) return;
+    try {
+      const tokenResult = await activeUser.getIdTokenResult();
+      const authTimeMs = tokenResult?.authTime ? Date.parse(tokenResult.authTime) : 0;
+      if (authTimeMs > 0 && Date.now() - authTimeMs > RECENT_LOGIN_WINDOW_MS) {
+        const recentLoginErr = new Error(
+          'For security, please verify your identity before deleting your account.'
+        );
+        recentLoginErr.code = 'auth/requires-recent-login';
+        throw recentLoginErr;
+      }
+    } catch (err) {
+      if (err?.code === 'auth/requires-recent-login') {
+        throw err;
+      }
+      // Fall through and let Firebase Auth enforce recency on deleteUser
+    }
+  };
+
+  const handleReauthenticateForDelete = async (password) => {
     const authInstance = app ? getAuth(app) : null;
     const activeUser = authInstance?.currentUser;
     if (!activeUser || !activeUser.email) {
@@ -780,156 +812,129 @@ export const AccountManagement = ({ onLogout }) => {
         'No active Firebase Authentication session found. Please sign in again.'
       );
     }
-    if (!dangerPassword) {
-      throw new Error(
-        'Please enter your current password in the Danger Zone to verify your identity before deleting your account.'
-      );
-    }
-    const credential = EmailAuthProvider.credential(
-      activeUser.email,
-      dangerPassword
-    );
+    const credential = EmailAuthProvider.credential(activeUser.email, password);
     await reauthenticateWithCredential(activeUser, credential);
-    return activeUser;
   };
 
-  // --- FAMILY OPTION 1: DELETE PUBLIC PROFILE ONLY ---
-  const handleDeletePublicProfileOnly = async () => {
+  const handleSignOutForReauth = async () => {
+    setPendingDeleteAction(null);
+    if (onLogout) {
+      await onLogout();
+    } else {
+      navigate('/', { replace: true });
+    }
+  };
+
+  const openDeleteModal = (action) => {
     setDangerStatus(null);
-    if (!linkedAthlete?.id || !db) {
+    if (action === 'profile_only' && (!linkedAthlete?.id || !db)) {
       setDangerStatus({
         type: 'error',
         text: 'No linked public athlete profile was found to delete.',
       });
       return;
     }
-
-    const confirmed = window.confirm(
-      `PERMANENT ACTION: Are you sure you want to permanently delete ${linkedAthlete.name}'s public athlete profile from RushLine Ratings? Your login credentials will remain active. This cannot be undone.`
-    );
-    if (!confirmed) return;
-
-    setDeletingAction('profile_only');
-    try {
-      await deleteDoc(
-        doc(db, 'artifacts', appId, 'public', 'data', 'players', linkedAthlete.id)
-      );
-      localStorage.removeItem(`dna_checklist_${linkedAthlete.id}`);
-      setDangerStatus({
-        type: 'success',
-        text: `${linkedAthlete.name}'s public athlete profile has been permanently deleted.`,
-      });
-    } catch (err) {
-      setDangerStatus({
-        type: 'error',
-        text: err?.message || 'Error deleting public athlete profile.',
-      });
-    } finally {
-      setDeletingAction(null);
-    }
+    setPendingDeleteAction(action);
   };
 
-  // --- FAMILY OPTIONS 2 & 3: DELETE LOGIN ONLY OR COMPLETE ACCOUNT & PROFILE ---
-  const handleDeleteFamilyAccount = async (alsoDeleteProfile) => {
+  const executePendingDelete = async ({ reauthenticated = false } = {}) => {
+    const action = pendingDeleteAction;
+    if (!action) return;
+
     setDangerStatus(null);
-    if (!dangerPassword) {
-      setDangerStatus({
-        type: 'error',
-        text: 'Please enter your current password below to confirm account deletion.',
-      });
-      return;
-    }
+    setDeletingAction(action);
 
-    const confirmMsg =
-      alsoDeleteProfile && linkedAthlete
-        ? `PERMANENT ACTION: This will permanently delete ${linkedAthlete.name}'s public athlete profile AND your login account (${primaryEmail}). This cannot be undone. Continue?`
-        : `PERMANENT ACTION: This will permanently delete your login account (${primaryEmail}) while leaving the public athlete profile intact. This cannot be undone. Continue?`;
-
-    if (!window.confirm(confirmMsg)) return;
-
-    setDeletingAction(alsoDeleteProfile ? 'complete' : 'login_only');
     try {
-      // 1. Re-authenticate BEFORE deleting any Firestore records
-      const activeUser = await reauthenticateActiveUser();
-
-      // 2. Optionally delete linked athlete profile
-      if (alsoDeleteProfile && linkedAthlete?.id && db) {
+      if (action === 'profile_only') {
+        if (!linkedAthlete?.id || !db) {
+          throw new Error('No linked public athlete profile was found to delete.');
+        }
+        const athleteName = linkedAthlete.name || 'Athlete';
         await deleteDoc(
           doc(db, 'artifacts', appId, 'public', 'data', 'players', linkedAthlete.id)
         );
-        localStorage.removeItem(`dna_checklist_${linkedAthlete.id}`);
+        deletedProfileIdsRef.current.add(linkedAthlete.id);
+        try {
+          localStorage.removeItem(`dna_checklist_${linkedAthlete.id}`);
+        } catch {
+          // Ignore storage restrictions
+        }
+        setPendingDeleteAction(null);
+        setDangerStatus({
+          type: 'success',
+          text: `${athleteName}'s public athlete profile has been permanently deleted.`,
+        });
+        return;
       }
 
-      // 3. Delete user document from 'families'
-      if (db && activeUser.uid) {
-        await deleteDoc(
-          doc(db, 'artifacts', appId, 'public', 'data', 'families', activeUser.uid)
-        ).catch(() => {});
+      const authInstance = app ? getAuth(app) : null;
+      const activeUser = authInstance?.currentUser;
+      if (!activeUser) {
+        throw new Error(
+          'No active Firebase Authentication session found. Please sign in again.'
+        );
       }
 
-      // 4. Delete Firebase Auth user
-      await deleteUser(activeUser);
+      // Check recent login BEFORE removing Firestore documents to avoid partial deletion
+      await ensureRecentLoginForDeletion(activeUser, reauthenticated);
 
-      if (onLogout) await onLogout();
-      navigate('/');
-    } catch (err) {
-      setDangerStatus({
-        type: 'error',
-        text: formatAuthError(err),
-      });
+      if (action === 'login_only' || action === 'complete') {
+        const alsoDeleteProfile = action === 'complete';
+
+        if (
+          alsoDeleteProfile &&
+          linkedAthlete?.id &&
+          db &&
+          !deletedProfileIdsRef.current.has(linkedAthlete.id)
+        ) {
+          await deleteDoc(
+            doc(db, 'artifacts', appId, 'public', 'data', 'players', linkedAthlete.id)
+          );
+          deletedProfileIdsRef.current.add(linkedAthlete.id);
+          try {
+            localStorage.removeItem(`dna_checklist_${linkedAthlete.id}`);
+          } catch {
+            // Ignore storage restrictions
+          }
+        }
+
+        if (db && activeUser.uid) {
+          await Promise.all([
+            deleteDoc(
+              doc(db, 'artifacts', appId, 'public', 'data', 'families', activeUser.uid)
+            ).catch(() => {}),
+            deleteDoc(
+              doc(db, 'artifacts', appId, 'public', 'data', 'parents', activeUser.uid)
+            ).catch(() => {}),
+            deleteDoc(
+              doc(db, 'artifacts', appId, 'public', 'data', 'athletes', activeUser.uid)
+            ).catch(() => {}),
+          ]);
+        }
+
+        await deleteUser(activeUser);
+        setPendingDeleteAction(null);
+        if (onLogout) await onLogout();
+        navigate('/', { replace: true });
+        return;
+      }
+
+      if (action === 'scout') {
+        if (db && activeUser.uid) {
+          await deleteDoc(
+            doc(db, 'artifacts', appId, 'public', 'data', 'recruiters', activeUser.uid)
+          ).catch(() => {});
+        }
+
+        await deleteUser(activeUser);
+        setPendingDeleteAction(null);
+        if (onLogout) await onLogout();
+        navigate('/', { replace: true });
+      }
     } finally {
       setDeletingAction(null);
     }
   };
-
-  // --- SCOUT: PERMANENTLY DELETE SCOUT ACCOUNT ---
-  const handleDeleteScoutAccount = async () => {
-    setDangerStatus(null);
-    if (!dangerPassword) {
-      setDangerStatus({
-        type: 'error',
-        text: 'Please enter your current password below to confirm scout account deletion.',
-      });
-      return;
-    }
-
-    const confirmed = window.confirm(
-      `PERMANENT ACTION: Are you sure you want to permanently delete your Scout Account (${primaryEmail}) and Recruiting Board? Make sure you have exported a CSV backup first. This cannot be undone.`
-    );
-    if (!confirmed) return;
-
-    setDeletingAction('scout');
-    try {
-      // 1. Re-authenticate BEFORE removing Firestore document
-      const activeUser = await reauthenticateActiveUser();
-
-      // 2. Delete scout document from 'recruiters'
-      if (db && activeUser.uid) {
-        await deleteDoc(
-          doc(db, 'artifacts', appId, 'public', 'data', 'recruiters', activeUser.uid)
-        ).catch(() => {});
-      }
-
-      // 3. Delete Firebase Auth user
-      await deleteUser(activeUser);
-
-      if (onLogout) await onLogout();
-      navigate('/');
-    } catch (err) {
-      setDangerStatus({
-        type: 'error',
-        text: formatAuthError(err),
-      });
-    } finally {
-      setDeletingAction(null);
-    }
-  };
-
-  const RoleIcon = roleTheme.Icon;
-  const inputClasses =
-    'w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:border-[#00E5FF] focus:bg-white transition-all';
-  const labelClasses =
-    'text-[10px] font-extrabold text-slate-400 uppercase tracking-widest block mb-1.5';
 
   const savedBoardCount =
     scoutBoard.priority.length +
@@ -938,6 +943,72 @@ export const AccountManagement = ({ onLogout }) => {
   const savedNotesCount = Object.values(scoutNotes || {}).filter(
     (v) => v && String(v).trim()
   ).length;
+
+  const deleteModalConfig = useMemo(() => {
+    if (pendingDeleteAction === 'profile_only') {
+      const athleteName = linkedAthlete?.name || 'your athlete';
+      return {
+        title: 'Delete Public Athlete Profile',
+        subtitle: 'Removes public profile only — your login stays active',
+        description: `Are you sure you want to permanently remove ${athleteName}'s public scouting profile from RushLine Ratings? Your login account will remain active, but this profile cannot be recovered.`,
+        affectedItems: [
+          `${athleteName}'s public scouting profile and leaderboard listing`,
+          'Saved recruiting checklist stored on this device',
+        ],
+        confirmButtonLabel: 'Permanently Delete Profile',
+      };
+    }
+    if (pendingDeleteAction === 'login_only') {
+      return {
+        title: 'Delete Login Account',
+        subtitle: 'Permanent login removal — public profile stays intact',
+        description:
+          'This permanently deletes your RushLine Ratings login credentials and account settings. Any linked public athlete profile will remain listed on the site.',
+        affectedItems: [
+          'Your Firebase login credentials and portal access',
+          'Account contact details and notification preferences',
+        ],
+        confirmButtonLabel: 'Permanently Delete Account',
+      };
+    }
+    if (pendingDeleteAction === 'complete') {
+      const athleteName = linkedAthlete?.name;
+      return {
+        title: 'Delete Complete Account & Profile',
+        subtitle: 'Permanent removal of both login and athlete profile',
+        description: athleteName
+          ? `This permanently deletes your login account and ${athleteName}'s public scouting profile from RushLine Ratings. This action cannot be undone.`
+          : 'This permanently deletes your login account and associated profile data from RushLine Ratings. This action cannot be undone.',
+        affectedItems: [
+          'Your Firebase login credentials and account settings',
+          athleteName
+            ? `${athleteName}'s public scouting profile and metrics listing`
+            : 'Associated athlete profile data',
+        ],
+        confirmButtonLabel: 'Permanently Delete Account',
+      };
+    }
+    if (pendingDeleteAction === 'scout') {
+      return {
+        title: 'Delete Scout Account',
+        subtitle: 'Permanent removal of scout credentials and recruiting board',
+        description:
+          'This permanently deletes your verified college scout account, recruiting board, and private staff notes. Export a CSV backup first if you want to keep your saved prospects.',
+        affectedItems: [
+          'Your verified scout login credentials',
+          `Recruiting board (${savedBoardCount} saved ${savedBoardCount === 1 ? 'prospect' : 'prospects'}) and private notes`,
+        ],
+        confirmButtonLabel: 'Permanently Delete Account',
+      };
+    }
+    return null;
+  }, [pendingDeleteAction, linkedAthlete, savedBoardCount]);
+
+  const RoleIcon = roleTheme.Icon;
+  const inputClasses =
+    'w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:border-[#00E5FF] focus:bg-white transition-all';
+  const labelClasses =
+    'text-[10px] font-extrabold text-slate-400 uppercase tracking-widest block mb-1.5';
 
   return (
     <div className="max-w-5xl mx-auto p-4 py-8 animate-in fade-in">
@@ -1623,7 +1694,10 @@ export const AccountManagement = ({ onLogout }) => {
 
           {/* 5. CENTRALIZED DANGER ZONE (DELETION) */}
           {(isFamily || isScout) && (
-            <section className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
+            <section
+              data-testid="danger-zone-section"
+              className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden"
+            >
               <div className="bg-rose-600 text-white p-6 sm:p-7 flex items-center gap-3.5">
                 <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
                   <AlertTriangle size={22} />
@@ -1645,27 +1719,10 @@ export const AccountManagement = ({ onLogout }) => {
                 <StatusBanner status={dangerStatus} />
                 <StatusBanner status={exportStatus} />
 
-                {/* Password Re-Authentication Input */}
-                <div className="bg-slate-50/70 border border-slate-200 rounded-xl p-5">
-                  <label className="text-[10px] font-black text-slate-700 uppercase tracking-widest block mb-2">
-                    Re-Authenticate With Current Password (Required to Delete Login Account)
-                  </label>
-                  <div className="relative max-w-md">
-                    <Lock
-                      size={15}
-                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                    />
-                    <input
-                      type="password"
-                      autoComplete="current-password"
-                      placeholder="Enter your current password to unlock deletion"
-                      value={dangerPassword}
-                      onChange={(e) => setDangerPassword(e.target.value)}
-                      className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:border-rose-500 transition-all"
-                    />
-                  </div>
-                  <p className="text-[11px] text-slate-500 font-medium mt-2">
-                    For your protection, Firebase requires verifying your current password before permanently deleting your authentication account.
+                <div className="bg-slate-50/70 border border-slate-200 rounded-xl p-4 flex items-start gap-3">
+                  <Lock size={15} className="text-[#007A99] shrink-0 mt-0.5" aria-hidden="true" />
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Selecting any permanent deletion option opens an in-app confirmation dialog where you will type <strong className="font-mono text-[#0A192F]">DELETE</strong> to confirm. If your sign-in session needs verification, you can re-authenticate directly inside the dialog.
                   </p>
                 </div>
 
@@ -1692,7 +1749,8 @@ export const AccountManagement = ({ onLogout }) => {
                       </div>
                       <button
                         type="button"
-                        onClick={handleDeletePublicProfileOnly}
+                        data-testid="delete-profile-only-button"
+                        onClick={() => openDeleteModal('profile_only')}
                         disabled={Boolean(deletingAction) || !linkedAthlete}
                         className="w-full bg-rose-100 hover:bg-rose-200 disabled:opacity-50 text-rose-800 font-bold py-3 px-4 rounded-xl uppercase tracking-wider text-[11px] flex items-center justify-center gap-1.5 transition-colors"
                       >
@@ -1718,13 +1776,14 @@ export const AccountManagement = ({ onLogout }) => {
                         >
                           Delete Login Only
                         </h3>
-                        <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                        <p className="text-xs text-slate-500 mt-1.5 leading-relaxed break-words">
                           Permanently removes your login credentials ({primaryEmail}) and account record, while leaving the athlete&apos;s public profile intact.
                         </p>
                       </div>
                       <button
                         type="button"
-                        onClick={() => handleDeleteFamilyAccount(false)}
+                        data-testid="delete-login-only-button"
+                        onClick={() => openDeleteModal('login_only')}
                         disabled={Boolean(deletingAction)}
                         className="w-full bg-slate-900 hover:bg-rose-600 disabled:opacity-50 text-white font-bold py-3 px-4 rounded-xl uppercase tracking-wider text-[11px] flex items-center justify-center gap-1.5 transition-colors"
                       >
@@ -1760,7 +1819,8 @@ export const AccountManagement = ({ onLogout }) => {
                       </div>
                       <button
                         type="button"
-                        onClick={() => handleDeleteFamilyAccount(true)}
+                        data-testid="delete-complete-account-button"
+                        onClick={() => openDeleteModal('complete')}
                         disabled={Boolean(deletingAction)}
                         className="w-full bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold py-3 px-4 rounded-xl uppercase tracking-wider text-[11px] flex items-center justify-center gap-1.5 shadow-sm transition-colors"
                       >
@@ -1820,7 +1880,7 @@ export const AccountManagement = ({ onLogout }) => {
                         >
                           Delete Scout Account
                         </h3>
-                        <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                        <p className="text-xs text-slate-500 mt-1.5 leading-relaxed break-words">
                           Permanently removes your verified scout credentials (
                           {primaryEmail}), recruiting board, and private staff notes.
                           This cannot be undone.
@@ -1828,7 +1888,8 @@ export const AccountManagement = ({ onLogout }) => {
                       </div>
                       <button
                         type="button"
-                        onClick={handleDeleteScoutAccount}
+                        data-testid="delete-scout-account-button"
+                        onClick={() => openDeleteModal('scout')}
                         disabled={Boolean(deletingAction)}
                         className="w-full bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold py-3 px-4 rounded-xl uppercase tracking-wider text-xs flex items-center justify-center gap-2 shadow-sm transition-colors"
                       >
@@ -1848,6 +1909,23 @@ export const AccountManagement = ({ onLogout }) => {
           )}
         </div>
       )}
+
+      <DeleteAccountModal
+        isOpen={Boolean(pendingDeleteAction && deleteModalConfig)}
+        onClose={() => {
+          if (!deletingAction) setPendingDeleteAction(null);
+        }}
+        onConfirm={executePendingDelete}
+        onReauthenticate={handleReauthenticateForDelete}
+        onSignOutForReauth={handleSignOutForReauth}
+        hasPasswordProvider={hasPasswordProvider}
+        title={deleteModalConfig?.title}
+        subtitle={deleteModalConfig?.subtitle}
+        description={deleteModalConfig?.description}
+        affectedItems={deleteModalConfig?.affectedItems}
+        accountEmail={primaryEmail}
+        confirmButtonLabel={deleteModalConfig?.confirmButtonLabel}
+      />
     </div>
   );
 };
